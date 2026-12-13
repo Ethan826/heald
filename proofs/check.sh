@@ -19,8 +19,15 @@
 set -u
 cd "$(dirname "$0")"
 gate="$PWD/../.claude/skills/proof-dossier/check-axioms.sh"
-log=$(mktemp "${TMPDIR:-/tmp}/heald-proofs.XXXXXX")
-trap 'rm -f "$log"' EXIT
+# Temporary files go in proofs/.tmp (ignored by git), never the system
+# temporary folder: tarlatan's sandbox allows writes only inside the
+# worktree, and check-axioms.sh calls mktemp, which follows TMPDIR.
+TMPDIR="$PWD/.tmp"
+export TMPDIR
+rm -rf "$TMPDIR"
+mkdir -p "$TMPDIR"
+log="$TMPDIR/gate.log"
+trap 'rm -rf "$TMPDIR"' EXIT
 
 fail() { echo "proofs: FAIL: $*" >&2; exit 1; }
 

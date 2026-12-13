@@ -3,8 +3,9 @@ node_modules/
 dist/
 coverage/
 
-# Lean build output
+# Lean build output and the proof gate's temporary files
 .lake/
+proofs/.tmp/
 
 # Local state and secrets
 .env
