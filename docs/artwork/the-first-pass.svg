@@ -1,0 +1,217 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" data-theme="light" role="img" aria-labelledby="title description">
+  <title id="title">The First Pass</title>
+  <desc id="description">A close view of a handloom. Warp threads rise through the eyes of their heddles, leaving an opening for a wooden shuttle with a red thread.</desc>
+  <defs>
+    <style>
+      .paper { color: #f2e8d3; }
+      .wash { color: #fbf2df; }
+      .ink { color: #49362d; }
+      .rule { color: #8e7966; }
+      .wood { color: #bb8557; }
+      .woodtop { color: #d4a776; }
+      .woodside { color: #926142; }
+      .woodlight { color: #e3bc8b; }
+      .metal { color: #766e60; }
+      .metalback { color: #998c78; }
+      .eyelight { color: #d7c9b2; }
+      .warpback { color: #a99570; }
+      .warplow { color: #998269; }
+      .warphi { color: #f6e2aa; }
+      .shadow { color: #4c342c; }
+      .red { color: #a83e31; }
+      .redlight { color: #d57055; }
+      .shuttle { color: #bc895a; }
+      svg[data-theme="dark"] .paper { color: #1c2932; }
+      svg[data-theme="dark"] .wash { color: #394851; }
+      svg[data-theme="dark"] .ink { color: #121e27; }
+      svg[data-theme="dark"] .rule { color: #a59a85; }
+      svg[data-theme="dark"] .wood { color: #9b6749; }
+      svg[data-theme="dark"] .woodtop { color: #ce9766; }
+      svg[data-theme="dark"] .woodside { color: #63463b; }
+      svg[data-theme="dark"] .woodlight { color: #e4ae75; }
+      svg[data-theme="dark"] .metal { color: #b4a993; }
+      svg[data-theme="dark"] .metalback { color: #888b83; }
+      svg[data-theme="dark"] .eyelight { color: #e4cc9e; }
+      svg[data-theme="dark"] .warpback { color: #8f948b; }
+      svg[data-theme="dark"] .warplow { color: #a18b74; }
+      svg[data-theme="dark"] .warphi { color: #fae2a3; }
+      svg[data-theme="dark"] .shadow { color: #060d18; }
+      svg[data-theme="dark"] .red { color: #ec775d; }
+      svg[data-theme="dark"] .redlight { color: #fca081; }
+      svg[data-theme="dark"] .shuttle { color: #c58d61; }
+    </style>
+    <radialGradient id="paper-wash" cx=".44" cy=".44" r=".61">
+      <stop class="wash" stop-color="currentColor"/>
+      <stop class="wash" offset="1" stop-color="currentColor" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="floor-shadow">
+      <stop class="shadow" stop-color="currentColor" stop-opacity=".30"/>
+      <stop class="shadow" offset="1" stop-color="currentColor" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="paper-grain" width="127" height="93" patternUnits="userSpaceOnUse">
+      <path class="ink" d="M10 28l3 -.4M19 39l3 -.4M90 31l1 -.4M64 4l2 -.4M93 5l2 -.4M13 42l3 -.4M66 43l4 -.4M108 8l3 -.4M67 89l4 -.4M121 61l1 -.4M48 77l1 -.4M1 70l2 -.4M97 17l1 -.4M68 2l1 -.4M63 26l2 -.4M108 37l3 -.4M123 26l4 -.4M58 11l2 -.4M43 16l1 -.4M5 68l4 -.4M15 21l3 -.4M57 3l2 -.4M56 7l2 -.4M118 5l2 -.4M72 46l4 -.4M30 21l1 -.4M60 40l4 -.4M94 64l1 -.4M22 69l1 -.4M105 39l4 -.4M73 74l3 -.4M74 11l1 -.4M99 5l1 -.4M76 38l2 -.4M30 37l3 -.4M43 11l1 -.4M32 85l1 -.4M52 38l2 -.4M55 9l3 -.4M102 62l1 -.4M2 24l3 -.4M58 21l2 -.4M90 12l2 -.4M111 8l1 -.4M17 85l1 -.4M34 7l2 -.4M71 39l1 -.4M19 50l1 -.4M8 25l2 -.4M76 5l3 -.4M63 1l3 -.4M65 68l3 -.4M89 42l2 -.4M122 47l1 -.4M63 62l3 -.4M123 32l1 -.4M80 42l1 -.4M68 74l1 -.4M66 30l2 -.4M29 50l1 -.4M49 75l1 -.4M93 48l2 -.4M25 66l4 -.4M17 78l4 -.4M88 45l1 -.4M83 48l2 -.4M18 80l4 -.4M32 1l3 -.4M64 4l2 -.4M14 1l2 -.4M76 22l3 -.4M100 41l1 -.4M100 54l4 -.4M119 29l2 -.4M59 52l1 -.4M11 41l3 -.4M56 22l4 -.4" fill="none" stroke="currentColor" stroke-width=".7" opacity=".13"/>
+    </pattern>
+    <pattern id="oak-grain" width="149" height="49" patternUnits="userSpaceOnUse" patternTransform="rotate(-13)">
+      <path class="ink" d="M142 18l4 -.35M40 37l7 -.35M55 31l16 -.35M78 35l15 -.35M32 2l5 -.35M136 24l6 -.35M114 9l4 -.35M66 20l15 -.35M76 45l17 -.35M61 1l10 -.35M115 10l9 -.35M39 4l7 -.35M60 27l6 -.35M63 6l9 -.35M2 39l16 -.35M20 19l6 -.35M34 20l9 -.35M97 34l9 -.35M126 24l9 -.35M121 37l8 -.35M5 37l17 -.35M127 26l18 -.35M66 46l16 -.35M38 23l9 -.35M90 34l9 -.35M27 23l13 -.35M98 39l8 -.35M51 44l18 -.35M25 41l4 -.35M8 43l7 -.35M94 37l9 -.35M4 35l12 -.35M71 18l14 -.35M19 15l7 -.35M115 19l20 -.35M108 43l8 -.35 M0 8q35-3 69-1t80 0M0 28q38 3 80 0t69 0M0 44q35-2 62-2t87 1"
+        fill="none" stroke="currentColor" stroke-width=".85" opacity=".32"/>
+    </pattern>
+    <g id="heddle">
+      <path d="M0-143C-2-110-1-48-1-19 M1 16C3 34 2 63 2 104"
+        fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round"/>
+      <path d="M-1-23C.5-14 9-12 8.5-3S4 12 1 21C-.7 14-9 8-8 1S-5-16-1-23Z"
+        fill="none" stroke="currentColor" stroke-width="3.15" stroke-linejoin="round"/>
+      <path class="eyelight" d="M-1-12Q-6-5-5 3 M1-92V-37 M2 51L2.5 82"
+        fill="none" stroke="currentColor" stroke-width=".8" opacity=".87"/>
+    </g>
+    <path id="rear-shaft-top" d="M148 161L667 42l18 13-523 124Z"/>
+    <path id="front-shaft-top" d="M184 238L757 107l15 14-574 136Z"/>
+    <path id="back-beam-top" d="M42 306L614 178l18 16L57 326Z"/>
+    <path id="breast-beam-top" d="M336 542L903 414l31 30-569 141Z"/>
+    <path id="shuttle-top" d="M694 367C727 348 745 316 783 306C826 294 887 300 952 281C926 309 913 339 868 350C814 363 750 350 694 367Z"/>
+  </defs>
+
+  <g id="ground">
+    <rect id="paper-field" class="paper" fill="currentColor" width="1200" height="640"/>
+    <path fill="url(#paper-wash)" d="M0 0h1200v640H0z"/>
+    <path fill="url(#paper-grain)" d="M-1200-1200h3600v3040h-3600z"/>
+  </g>
+  <g id="composition">
+    <g id="print-frame">
+      <path class="rule" d="M28.5 28.5h1143v583H28.5z" fill="none" stroke="currentColor" opacity=".42"/>
+      <path class="rule" d="M34 64V34h30m1072 0h30v30M34 576v30h30m1072 0h30v-30" fill="none" stroke="currentColor" opacity=".53"/>
+    </g>
+    <ellipse cx="655" cy="490" rx="428" ry="117" fill="url(#floor-shadow)" transform="rotate(-12 655 490)"/>
+
+    <g id="loom-frame" stroke-linejoin="round">
+      <path class="woodside" d="M59 310L61 355 372 604 387 580 357 545Z M612 185l7 35 293 254 13-30-28-23Z" fill="currentColor"/>
+      <path class="woodtop" d="M50 309l25-6 311 251-23 22ZM610 187l26-6 289 244-22 10Z" fill="currentColor"/>
+      <path class="ink" d="M61 345L351 577m-260-230 226 186M632 213l253 215m-225-205 179 152" fill="none" stroke="currentColor" opacity=".34"/>
+      <use href="#back-beam-top" class="woodtop" fill="currentColor"/>
+      <path class="woodside" d="M57 326L632 194l-2 20L59 349Z" fill="currentColor"/>
+      <use href="#back-beam-top" fill="url(#oak-grain)"/>
+      <path class="woodlight" d="M58 324L626 195" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".8"/>
+      <path class="woodside" d="M208 397L741 275l9 7-533 125Z M244 475l534-121 10 8-534 125Z" fill="currentColor"/>
+      <path class="ink" d="M218 405l529-123m-493 203 530-123" fill="none" stroke="currentColor" opacity=".55"/>
+    </g>
+
+    <g id="unseparated-warp" class="warpback" fill="none" stroke="currentColor" stroke-linecap="round">
+      <path d="M581.9 191.8L745.9 265.1" stroke-width="1.71"/>
+      <path d="M553.2 197.9L679.2 192.7" stroke-width="1.53"/>
+      <path d="M524.5 205.4L688.5 278.3" stroke-width="1.35"/>
+      <path d="M495.8 212.3L621.8 205.9" stroke-width="2.07"/>
+      <path d="M467.1 218.1L631.1 291.5" stroke-width="1.89"/>
+      <path d="M438.4 224.8L564.4 219.0" stroke-width="1.71"/>
+      <path d="M409.7 230.7L573.7 304.6" stroke-width="1.53"/>
+      <path d="M381.0 237.3L507.0 232.2" stroke-width="1.35"/>
+      <path d="M352.3 244.1L516.3 317.8" stroke-width="2.07"/>
+      <path d="M323.6 252.0L449.6 245.4" stroke-width="1.89"/>
+      <path d="M294.9 257.0L458.9 330.9" stroke-width="1.71"/>
+      <path d="M266.2 263.8L392.2 258.5" stroke-width="1.53"/>
+      <path d="M237.5 271.0L401.5 344.1" stroke-width="1.35"/>
+      <path d="M208.8 277.0L334.8 271.7" stroke-width="2.07"/>
+      <path d="M180.1 283.6L344.1 357.3" stroke-width="1.89"/>
+      <path d="M151.4 291.4L277.4 284.8" stroke-width="1.71"/>
+      <path d="M122.7 296.8L286.7 370.4" stroke-width="1.53"/>
+      <path d="M94.0 304.1L220.0 298.0" stroke-width="1.35"/>
+    </g>
+    <g id="lower-heddles" class="metalback">
+      <use href="#heddle" transform="translate(745.9 265.1) rotate(0.0)"/>
+      <use href="#heddle" transform="translate(688.5 278.3) rotate(-1.0)"/>
+      <use href="#heddle" transform="translate(631.1 291.5) rotate(0.5)"/>
+      <use href="#heddle" transform="translate(573.7 304.6) rotate(-0.5)"/>
+      <use href="#heddle" transform="translate(516.3 317.8) rotate(1.0)"/>
+      <use href="#heddle" transform="translate(458.9 330.9) rotate(0.0)"/>
+      <use href="#heddle" transform="translate(401.5 344.1) rotate(-1.0)"/>
+      <use href="#heddle" transform="translate(344.1 357.3) rotate(0.5)"/>
+      <use href="#heddle" transform="translate(286.7 370.4) rotate(-0.5)"/>
+    </g>
+    <g id="lifted-heddles" class="metal">
+      <use href="#heddle" transform="translate(679.2 192.7) rotate(-0.5)"/>
+      <use href="#heddle" transform="translate(621.8 205.9) rotate(1.0)"/>
+      <use href="#heddle" transform="translate(564.4 219.0) rotate(0.0)"/>
+      <use href="#heddle" transform="translate(507.0 232.2) rotate(-1.0)"/>
+      <use href="#heddle" transform="translate(449.6 245.4) rotate(0.5)"/>
+      <use href="#heddle" transform="translate(392.2 258.5) rotate(-0.5)"/>
+      <use href="#heddle" transform="translate(334.8 271.7) rotate(1.0)"/>
+      <use href="#heddle" transform="translate(277.4 284.8) rotate(0.0)"/>
+      <use href="#heddle" transform="translate(220.0 298.0) rotate(-1.0)"/>
+    </g>
+
+    <g id="upper-shaft-rails">
+      <path class="woodside" d="M162 179L685 55l-1 20-520 124Z M198 257l574-136-2 21-570 139Z" fill="currentColor"/>
+      <use href="#rear-shaft-top" class="woodtop" fill="currentColor"/>
+      <use href="#front-shaft-top" class="woodtop" fill="currentColor"/>
+      <use href="#rear-shaft-top" fill="url(#oak-grain)"/>
+      <use href="#front-shaft-top" fill="url(#oak-grain)"/>
+      <path class="woodlight" d="M165 179L680 57M201 257l567-134" fill="none" stroke="currentColor" stroke-width="1.75"/>
+      <path class="ink" d="M187 187l73-17m16-4 33-8m114-26 107-25m-297 161 51-12m23-5 95-23m116-27 82-20m14-3 52-12"
+        fill="none" stroke="currentColor" stroke-width="1.15" opacity=".53"/>
+    </g>
+
+    <g id="front-beam">
+      <path class="woodside" d="M365 585l569-141-4 33-565 133-17-15-12-53Z" fill="currentColor"/>
+      <use href="#breast-beam-top" class="woodtop" fill="currentColor"/>
+      <use href="#breast-beam-top" fill="url(#oak-grain)"/>
+      <path class="woodlight" d="M366 582l563-138" fill="none" stroke="currentColor" stroke-width="2" opacity=".83"/>
+      <path class="ink" d="M401 597l121-28m21-4 47-11m31-6 176-43m40-9 66-16 M388 588l64-15m160-39 111-27m22-6 43-10"
+        fill="none" stroke="currentColor" stroke-width="1.1" opacity=".42"/>
+    </g>
+    <g id="lower-warp" class="warplow" fill="none" stroke-linecap="round">
+      <path class="ink" d="M740.9 259.1L872.9 428.1q7 10 8 20" stroke="currentColor" stroke-width="3.11" opacity="0.23"/>
+      <path d="M740.9 259.1L872.9 428.1q7 10 8 20" stroke="currentColor" stroke-width="1.66"/>
+      <path class="ink" d="M683.5 272.3L815.5 441.3q7 10 8 20" stroke="currentColor" stroke-width="3.43" opacity="0.23"/>
+      <path d="M683.5 272.3L815.5 441.3q7 10 8 20" stroke="currentColor" stroke-width="1.98"/>
+      <path class="ink" d="M626.1 285.5L758.1 454.5q7 10 8 20" stroke="currentColor" stroke-width="3.11" opacity="0.23"/>
+      <path d="M626.1 285.5L758.1 454.5q7 10 8 20" stroke="currentColor" stroke-width="1.66"/>
+      <path class="ink" d="M568.7 298.6L700.7 467.6q7 10 8 20" stroke="currentColor" stroke-width="3.43" opacity="0.23"/>
+      <path d="M568.7 298.6L700.7 467.6q7 10 8 20" stroke="currentColor" stroke-width="1.98"/>
+      <path class="ink" d="M511.3 311.8L643.3 480.8q7 10 8 20" stroke="currentColor" stroke-width="3.11" opacity="0.23"/>
+      <path d="M511.3 311.8L643.3 480.8q7 10 8 20" stroke="currentColor" stroke-width="1.66"/>
+      <path class="ink" d="M453.9 324.9L585.9 493.9q7 10 8 20" stroke="currentColor" stroke-width="3.43" opacity="0.23"/>
+      <path d="M453.9 324.9L585.9 493.9q7 10 8 20" stroke="currentColor" stroke-width="1.98"/>
+      <path class="ink" d="M396.5 338.1L528.5 507.1q7 10 8 20" stroke="currentColor" stroke-width="3.11" opacity="0.23"/>
+      <path d="M396.5 338.1L528.5 507.1q7 10 8 20" stroke="currentColor" stroke-width="1.66"/>
+      <path class="ink" d="M339.1 351.3L471.1 520.3q7 10 8 20" stroke="currentColor" stroke-width="3.43" opacity="0.23"/>
+      <path d="M339.1 351.3L471.1 520.3q7 10 8 20" stroke="currentColor" stroke-width="1.98"/>
+      <path class="ink" d="M281.7 364.4L413.7 533.4q7 10 8 20" stroke="currentColor" stroke-width="3.11" opacity="0.23"/>
+      <path d="M281.7 364.4L413.7 533.4q7 10 8 20" stroke="currentColor" stroke-width="1.66"/>
+    </g>
+    <g id="lifted-warp" class="warphi" fill="none" stroke-linecap="round">
+      <path class="ink" d="M674.2 186.7L844.2 434.7q7 10 8 20" stroke="currentColor" stroke-width="3.15" opacity="0.38"/>
+      <path d="M674.2 186.7L844.2 434.7q7 10 8 20" stroke="currentColor" stroke-width="1.70"/>
+      <path class="ink" d="M616.8 199.9L786.8 447.9q7 10 8 20" stroke="currentColor" stroke-width="3.53" opacity="0.38"/>
+      <path d="M616.8 199.9L786.8 447.9q7 10 8 20" stroke="currentColor" stroke-width="2.08"/>
+      <path class="ink" d="M559.4 213.0L729.4 461.0q7 10 8 20" stroke="currentColor" stroke-width="3.15" opacity="0.38"/>
+      <path d="M559.4 213.0L729.4 461.0q7 10 8 20" stroke="currentColor" stroke-width="1.70"/>
+      <path class="ink" d="M502.0 226.2L672.0 474.2q7 10 8 20" stroke="currentColor" stroke-width="3.53" opacity="0.38"/>
+      <path d="M502.0 226.2L672.0 474.2q7 10 8 20" stroke="currentColor" stroke-width="2.08"/>
+      <path class="ink" d="M444.6 239.4L614.6 487.4q7 10 8 20" stroke="currentColor" stroke-width="3.15" opacity="0.38"/>
+      <path d="M444.6 239.4L614.6 487.4q7 10 8 20" stroke="currentColor" stroke-width="1.70"/>
+      <path class="ink" d="M387.2 252.5L557.2 500.5q7 10 8 20" stroke="currentColor" stroke-width="3.53" opacity="0.38"/>
+      <path d="M387.2 252.5L557.2 500.5q7 10 8 20" stroke="currentColor" stroke-width="2.08"/>
+      <path class="ink" d="M329.8 265.7L499.8 513.7q7 10 8 20" stroke="currentColor" stroke-width="3.15" opacity="0.38"/>
+      <path d="M329.8 265.7L499.8 513.7q7 10 8 20" stroke="currentColor" stroke-width="1.70"/>
+      <path class="ink" d="M272.4 278.8L442.4 526.8q7 10 8 20" stroke="currentColor" stroke-width="3.53" opacity="0.38"/>
+      <path d="M272.4 278.8L442.4 526.8q7 10 8 20" stroke="currentColor" stroke-width="2.08"/>
+      <path class="ink" d="M215.0 292.0L385.0 540.0q7 10 8 20" stroke="currentColor" stroke-width="3.15" opacity="0.38"/>
+      <path d="M215.0 292.0L385.0 540.0q7 10 8 20" stroke="currentColor" stroke-width="1.70"/>
+    </g>
+
+    <g id="shuttle" stroke-linejoin="round">
+      <path class="shadow" d="M697 373q66-20 146-17 45 4 105-69-28 71-89 85-71 8-162 1Z" fill="currentColor" opacity=".30"/>
+      <path class="woodside" d="M694 367q56-16 119-13 75 0 139-73l-7 16q-44 69-120 69-90-2-131 1Z" fill="currentColor"/>
+      <use href="#shuttle-top" class="shuttle" fill="currentColor" stroke="currentColor" stroke-width="3"/>
+      <use href="#shuttle-top" fill="url(#oak-grain)"/>
+      <path class="ink" d="M754 344q16-22 44-26l77-12q-12 20-35 25l-75 15Z" fill="currentColor"/>
+      <path class="woodlight" d="M713 359q38-20 59-38 29-18 77-15m-93 41 80-13q28-3 41-27m12 4q28-9 47-21" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".85"/>
+      <path class="woodtop" d="M769 337l90-20-1-3-90 20Z" fill="currentColor"/>
+      <path class="red" d="M785 328q5 4 2 10l47-10q4-7-2-12Z" fill="currentColor"/>
+      <path class="redlight" d="M791 328l2 8m3-9 2 8m3-9 2 7m3-8 2 7m3-9 2 8m3-9 2 8m3-9 2 8m3-9 2 8"
+        fill="none" stroke="currentColor" stroke-width="1.2"/>
+      <path class="ink" d="M726 363q44-7 110-7 46 0 84-41" fill="none" stroke="currentColor" stroke-width="1.05" opacity=".55"/>
+      <path class="red" d="M820 323c21 10 36 31 66 31 35 0 43-23 69-24 24-1 43 18 72 6 18-8 12-30-6-25-9 3-12 13-4 18"
+        fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+      <path class="redlight" d="M879 353q22 4 44-10m34-13q14 1 29 6" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

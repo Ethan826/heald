@@ -3,8 +3,10 @@
 Written 2026-12-13 by fourth-out's coordinator, for the Claude session
 that picks heald up. Read `vision.md` (a draft until the owner approves
 it), then `docs/prior-art.md`, `docs/use-cases.md` and `docs/lean.md`.
-Nothing here is built yet: there is no code, no `package.json`, and no
-commit. The folder is a git repository with nothing committed.
+Update, 2026-12-13: the owner approved `vision.md`, and the bootstrap
+below is done (`docs/plans/2026-12-13-bootstrap.md`). `AGENTS.md` now
+describes the repository; this file stays as the record of how it
+started.
 
 ## The owner's decisions so far (2026-12-13)
 

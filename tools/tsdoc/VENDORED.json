@@ -1,0 +1,20 @@
+{
+  "source": "https://github.com/Ethan826/skills",
+  "tag": "v2.0.0",
+  "commit": "15640e22b8272b0d7ce4b470bf01a5015b526007",
+  "path": "checks/readable-functional-code-tsdoc/ (tsdoc-gate.ts from skills/readable-functional-code/tsdoc/, LICENSE from the root)",
+  "own": [
+    "check.sh"
+  ],
+  "files": {
+    "LICENSE": "76e5143c7e30f9b135c74ac1a970ff9854ec7678e5e48bb55d3bcb5141a2e316",
+    "bun.lock": "91f763c091e70c8633ae0ecf220f265c0639ffc02bf11a69fbea9bca4510af29",
+    "cases.ts": "74756f9697e7ed8ad47f5a99974e9cf280703d3b11163ad2b8c3b550a7a19a4c",
+    "fixtures/clean/helper.ts": "20eec9d6f8fd933a3faa591bfe665178f1b3905896b1ad19287c27182410dbd9",
+    "fixtures/clean/ledger.ts": "0c71f67d7b190a579a35bac2839777ac10e2ad5687ed22e2dda1d05378171687",
+    "fixtures/dirty/mixed.ts": "9ab37889b38a8c3dd097c65996b18d0e30c9bfee58e66999686239cf5a42afaa",
+    "fixtures/unparseable/broken.ts": "1c8684b2f1ffd963a09b74ef51beab6cec4091b5f240624f8c1115a79ddbb32a",
+    "package.json": "58be08f046f71bd820578351a94fbc74b0f447be6c20809fe4a0b9750c0bb697",
+    "tsdoc-gate.ts": "23f0f556fdea7a31790cf52d5fc51beeaf0b04f5f34e8861f2535ae92e8e32f1"
+  }
+}

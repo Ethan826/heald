@@ -1,0 +1,36 @@
+// The project has no Node type package (as in tarlatan): each Node call a
+// test uses is declared here, so a new one is a reviewed line rather than
+// the whole of Node arriving with a dependency. These declare what the
+// vendored-copy and artwork tests use: reading files as bytes or text,
+// reading directories, reading a link without following it, and SHA-256.
+declare module "node:fs" {
+  /** Reads the whole file at `path` as bytes; throws when it cannot be read. */
+  export function readFileSync(path: string): Uint8Array
+  /** Reads the whole file at `path` as UTF-8 text; throws when it cannot be read. */
+  export function readFileSync(path: string, encoding: "utf8"): string
+  /** The names of the entries in the directory at `path`, without `.` and `..`. */
+  export function readdirSync(path: string): ReadonlyArray<string>
+  /** What `lstat` reports about one entry, without following a link. */
+  export interface EntryStats {
+    /** Whether the entry is a directory. */
+    isDirectory(): boolean
+    /** Whether the entry is a symbolic link. */
+    isSymbolicLink(): boolean
+  }
+  /** Describes the entry at `path` itself, never what a link points to. */
+  export function lstatSync(path: string): EntryStats
+  /** The text stored in the symbolic link at `path`; throws when `path` is not a link. */
+  export function readlinkSync(path: string): string
+}
+
+declare module "node:crypto" {
+  /** A running digest; feed it with {@link Hash.update}, then read it once with {@link Hash.digest}. */
+  export interface Hash {
+    /** Adds `data` to the digest and returns the same digest. */
+    update(data: Uint8Array): Hash
+    /** The digest of everything added, in lowercase hex. */
+    digest(encoding: "hex"): string
+  }
+  /** Starts a digest with the named algorithm, such as `"sha256"`. */
+  export function createHash(algorithm: "sha256"): Hash
+}

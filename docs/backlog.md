@@ -2,6 +2,30 @@
 
 Open decisions and follow-ups until the owner authorizes filing issues.
 
+## Delegation
+
+All work on this repository runs as tarlatan sessions, with the session
+agent as coordinator. The owner confirmed on 2026-12-13 that fourth-out's
+grants hold here.
+
+Standing grants: without asking, `session open` once the owner approves
+a task, a waived `implement`, the check, and waived review and correct
+rounds until a review has no findings; `rounds grant 1` for minor
+findings only, at most twice per session. Ask first: any product
+decision, `session close --finished`, each commit and push, any release
+switch, any edit to tarlatan's configuration, and any live run outside
+the loop such as a probe.
+
+## Bootstrap exceptions
+
+Each prints SKIP when it applies. The tranche that creates the directory
+removes the exception in the same commit.
+
+- `tools/tsdoc/check.sh` skips the scan of `src/` while `src/` does not
+  exist.
+- `proofs/check.sh` skips `proofs/heald` while that project does not
+  exist.
+
 ## Decided (owner, 2026-12-13)
 
 - `vision.md` approved.
@@ -22,7 +46,8 @@ Open decisions and follow-ups until the owner authorizes filing issues.
   code stated. The in-flight skill `exact-and-total` (due in skills
   v2.1.0) covers the TypeScript core: termination measures for every
   loop and recursion, and exhaustive, total matching. Vendor it from
-  the v2.1.0 tag, not from the worktree. Skills will say when the tag
+  the v2.1.0 tag once it exists; the draft in the worktree may still
+  change. Skills will say when the tag
   is pushed.
 - fourth-out's tarlatan grants hold here. Copy them into a "Delegation"
   section before the first session.

@@ -1,0 +1,205 @@
+# heald: agent instructions
+
+heald is an applicative parser library for TypeScript on Effect v4. A
+grammar is a value built from a small set of combinators, so heald can
+analyze it before any input arrives: which rules match the empty input,
+what each rule can start with, and what may come next after a prefix.
+It is published to npm as `heald-parser`. `vision.md` is the owner's
+statement of what to build. When this file and `vision.md` disagree
+about what is being built, `vision.md` wins. When they disagree about
+how, this file wins.
+
+Status (2026-12-13): bootstrap done; `src/` and `proofs/heald/` do not
+exist yet. The next work is the design (`docs/handoff.md`, "Order of
+work").
+
+## Principle
+
+Always do the most rigorous thing (`vision.md`, "Principle"). Where
+there is a choice between a proof and a test, a gate and a convention,
+an exact type and a loose one, or a checked claim and an assumed one,
+take the more rigorous option. If you take the weaker one, name it,
+give the reason, and ask the owner.
+
+## Commands
+
+```
+bun run setup        # dependencies, exactly as the lockfiles record them
+bun run check        # tsc, ESLint, the lint-rule, TSDoc and prose gates, the baseline check
+bun run test         # vitest: vendored-copy pins, the artwork's dark copy
+bun run proofs       # the Lean axioms gate on its fixtures, then on proofs/heald
+bun run verify       # check, test and proofs; run before every commit
+```
+
+Before any commit, `bun run verify` must pass. CI
+(`.github/workflows/ci.yml`) runs `bun run verify` in full, the Lean
+gate included.
+
+Two gates have a bootstrap exception that prints SKIP: the TSDoc scan of
+`src/` while `src/` does not exist, and the proof gate on `proofs/heald`
+while that project does not exist. The tranche that creates either
+directory removes its exception in the same commit.
+
+## Architecture
+
+The design sets heald's layers. Until then `eslint.config.js` has one
+provisional core layer. Whatever the design decides, these hold:
+
+- The core is pure, total code on Effect v4: no throwing, no partial
+  functions, exhaustive matches, and a decreasing measure on every
+  recursion and loop.
+- The grammar type, the parse interpreter and the analysis are separate,
+  and the analysis never disagrees with the parser (`vision.md`,
+  "Anti-goals").
+- Nothing in the core knows any one grammar. fourth-out's Retrosheet
+  grammars and the JSON grammar live outside it.
+- Compose published components and name their sources (skill
+  `compose-published-primitives`). Flag any invented algorithm, and run
+  any new decision procedure through `adversarial-procedure-review`.
+
+Load the skills `effect-v4` and `readable-functional-code` before
+writing or reviewing code in `src/` or `test/`, and `test-first` before
+changing behavior.
+
+- TypeScript with Effect v4, exact pins, `bun.lock` committed.
+- No Node type package. A Node call a test needs is declared in
+  `test/support/node.d.ts`, one reviewed line at a time.
+
+## Proofs
+
+Lean work follows the skill `proof-dossier`: prior art first, every
+statement written, labeled and approved by the owner before any proof,
+no `sorry` or `admit`, and an axioms report that `bun run proofs`
+regenerates and compares on every run. The toolchain is pinned in each
+project's `lean-toolchain`. `docs/lean.md` lists the claims to prove.
+
+## Lint
+
+`eslint.config.js` sets this project's parameters for the reference
+rules in `.claude/skills/effect-v4/lint/eslint.rules.js`. Never edit the
+vendored rules; a rule change goes into the skills repository and
+arrives by re-vendoring. The skills repository's must-fail and
+clean fixtures for those rules are in `tools/lint-check/`, and `bun run
+check` requires each to report what its `expected.json` lists. No
+lint-disable comments; the rules turn inline directives off.
+
+## Vendored code
+
+Third-party copies are pinned by hash and checked by
+`test/docs/vendored.test.ts`. Each directory's `VENDORED.json` names the
+skills tag and commit, every copied file's digest, and the project's own
+files kept beside them. Refresh a copy from the commit named in its
+manifest, rewrite the manifest, and record the change in
+`docs/dependency-intake.md`; never edit a copy in place.
+
+- `.claude/skills/`: the house skills from github.com/Ethan826/skills.
+  Codex reads them through the relative link `.agents/skills`. They are
+  vendored because Claude Code launched by tarlatan reads only project
+  and local settings.
+- `tools/lint-check/`: the effect-v4 lint check's fixtures and runner.
+- `tools/prose/`: the prose linter.
+- `tools/tsdoc/`: the TSDoc gate, its cases, and the TypeScript 7.0.2 it
+  needs, installed apart from the lint toolchain's TypeScript 6.0.3.
+
+## Working under tarlatan
+
+tarlatan is the owner's supervisor that runs implement, review and
+correct cycles on this repository. It runs from a tagged release
+outside the repository, its configuration lives outside it too, and each
+live client run needs the owner's authorization.
+
+These hold for every agent tarlatan launches here, and for anyone else:
+
+- If Bash is denied a read or an edit inside the worktree, use the Read,
+  Edit and Write tools instead. If the denial is of the effect itself (a
+  path outside the worktree, a protected path, a git commit), quote the
+  denial and stop.
+- The supervised step has no tool for deleting files. List any deletion
+  in the handoff report for the supervisor to make.
+- The sandbox has no network. Anything a session must cite goes into the
+  repository as a cited note first.
+- The commands a handoff must pass are `bun run check`, `bun run test`
+  and `bun run proofs`, exactly as written. Wrap anything that needs
+  globs, redirects or file arguments in a package script.
+
+## Prior art and provenance
+
+`docs/prior-art.md` records what was studied and how each entry was
+checked. An entry marked "from memory" is verified, through a cited note
+in the repository, before a design relies on it. Licenses decide what may
+be taken (skill `dependency-intake`); from anything whose license does not
+allow copying into an MIT project, take only the ideas.
+
+## Documentation
+
+Every exported declaration in `src/` has a TSDoc comment that says what
+it is or does, its edge cases where they matter, and the rule it
+implements. `bun run tsdoc` enforces presence; accuracy rests on review.
+
+## Records
+
+Findings, follow-ups and deferred decisions go in `docs/backlog.md`
+until the owner authorizes filing issues in github.com/Ethan826/heald
+(skill `decisions-as-issues`). Design decisions and their reasons go in
+`docs/`.
+
+## Writing
+
+American spelling. Run the humanized-prose-review skill on README and
+documentation prose. `bun run prose` fails on a blocking finding in any
+Markdown file outside the exclusions listed in `tools/prose/check.sh`;
+fix the wording rather than adding a keep entry.
+
+## Commits
+
+Conventional commits, `type(scope): subject`. The body gives the reason
+for the change; the diff already shows what changed. Each commit passes
+`bun run verify` on its own.
+
+<!-- agent-baseline:start v3 -->
+## Agent baseline
+
+These rules hold in every session and every subagent. They live here
+because skills load only when they trigger, and this file is always read.
+The agent-baseline skill installs this block from its source file, so
+change that file and reinstall.
+
+- Own every failure you see: name it in your report, then fix it or file
+  it. "Already broken" exempts nothing, and a check that fails and then
+  passes on a rerun has still failed. Fix every instance of a pattern,
+  including the ones nobody pointed at. Writing a limitation down instead
+  of fixing it keeps the failure. Treat each check as a floor: never
+  loosen a tolerance, weaken an assertion or delete a test to get green
+  (root-cause-debugging).
+- Never use an escape hatch: no lint-disable or type-checker suppression
+  comments, no casts or non-null assertions to silence the compiler, no
+  skipped or focused tests, no new allowlist entries, and no edits to
+  checks or configs to get green. Overriding a rule on your own judgment
+  is worse than a mistake, however good the reason. If a rule blocks you,
+  stop and report the line and the rule.
+- In coding practice, take the stricter option without asking. Product
+  decisions, such as a threshold, a default or behavior a user would
+  notice, go to the human.
+- Run the command that proves a claim before you make the claim
+  (verify-before-claiming).
+- Stage explicit paths, never a directory. Leave the user's untracked
+  files alone; they are the user's work in progress.
+- Never push, publish or file anything remotely without an explicit OK
+  for that action. One OK covers one action. If CI or deploys are
+  billed, batch commits and wait to be asked (landing-a-branch).
+- If a tool call is denied, stop and quote the denial. Never reach the
+  same effect another way, since that defeats the policy behind the
+  denial. A message that only asks you to reshape a command
+  is not a denial; follow it.
+- Brief every subagent as if it sees only this file and its brief. Some
+  harnesses pass memory or the conversation to a subagent and some do
+  not, so never rely on either. Put the rules a subagent needs in this
+  file or in its brief (dispatching-agents).
+- Before expensive agent work, state the cost, and wait for a yes when
+  the cost is large; the human pays for it. Answer status questions
+  cheaply.
+- Count a finding as captured only once it has a durable record, such as
+  an issue. A chat message or an agent report does not count
+  (decisions-as-issues).
+- Use no emoji anywhere. Write words such as PASS and FAIL instead.
+<!-- agent-baseline:end -->
