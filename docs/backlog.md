@@ -57,6 +57,13 @@ removes the exception in the same commit.
 
 Nothing open.
 
+## Waiting on the skills repository
+
+- Drop `proofs/bin/mktemp` once a skills release fixes
+  `check-axioms.sh`'s bare `mktemp -d` (proposed for the patch after
+  v2.1.0). Skills will send the tag.
+- Vendor `exact-and-total` from v2.1.0.
+
 ## For the design session
 
 - Choice semantics: unordered with a determinism check, or ordered as

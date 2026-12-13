@@ -1,0 +1,12 @@
+#!/bin/sh
+# mktemp shim for the proof gate. On macOS, `mktemp -d` with no template
+# ignores TMPDIR and writes to the per-user system temporary folder, which
+# tarlatan's sandbox does not allow. check-axioms.sh, vendored unchanged,
+# calls exactly that form, so this shim sends it to $TMPDIR. Every other
+# form goes to the system mktemp untouched. proofs/check.sh puts this
+# directory first on PATH and checks that the shim took effect.
+# Remove it when the skills repository's check-axioms.sh passes a template.
+if [ "$#" -eq 1 ] && [ "$1" = "-d" ]; then
+  exec /usr/bin/mktemp -d "${TMPDIR:?TMPDIR must be set}/tmp.XXXXXX"
+fi
+exec /usr/bin/mktemp "$@"

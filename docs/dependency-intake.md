@@ -87,7 +87,8 @@ reference config was checked against
   repository tested.
 - What, from commit `15640e22b8272b0d7ce4b470bf01a5015b526007`,
   unmodified:
-  - `.claude/skills/`: `agent-baseline`, `effect-v4`,
+  - `.claude/skills/`: `agent-baseline`, `decision-core-architecture`,
+    `effect-v4`,
     `readable-functional-code`, `proof-dossier`,
     `compose-published-primitives`, `adversarial-procedure-review`,
     `gate-integrity`, `test-first` and `dependency-intake`. The plan

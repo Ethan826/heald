@@ -42,8 +42,15 @@ directory removes its exception in the same commit.
 
 ## Architecture
 
-The design sets heald's layers. Until then `eslint.config.js` has one
-provisional core layer. Whatever the design decides, these hold:
+Use the decision-core architecture (skill `decision-core-architecture`):
+a pure, total core of decisions under a thin facade that holds no logic.
+heald is a library, so it has no app shell and no Native layer, and the
+facade is its public API: the modules a user imports, which convert and
+delegate and decide nothing. The likely shape is the grammar type and
+its invariants in Domain, the parse and analysis interpreters in
+Features, and Runtime and Program empty or absent, but the design sets
+the layer table. Until then `eslint.config.js` has one provisional core
+layer. Whatever the design decides, these hold:
 
 - The core is pure, total code on Effect v4: no throwing, no partial
   functions, exhaustive matches, and a decreasing measure on every
@@ -58,8 +65,9 @@ provisional core layer. Whatever the design decides, these hold:
   any new decision procedure through `adversarial-procedure-review`.
 
 Load the skills `effect-v4` and `readable-functional-code` before
-writing or reviewing code in `src/` or `test/`, and `test-first` before
-changing behavior.
+writing or reviewing code in `src/` or `test/`,
+`decision-core-architecture` before placing a new module or designing a
+boundary, and `test-first` before changing behavior.
 
 - TypeScript with Effect v4, exact pins, `bun.lock` committed.
 - No Node type package. A Node call a test needs is declared in

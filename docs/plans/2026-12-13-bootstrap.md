@@ -101,7 +101,17 @@ departed from it:
 
 - `property-based-testing` is not in the skills repository at v2.0.0,
   so it is not vendored. `test-first` and `dependency-intake` were added,
-  since implementation sessions need both.
+  since implementation sessions need both, and
+  `decision-core-architecture`, the owner's architecture, which the plan
+  left out by mistake.
+- CI runs on Ubuntu, where `sh` is dash, so `bun run baseline` calls the
+  bash-only `baseline.sh` with `bash`.
+- On macOS, `mktemp -d` with no template ignores TMPDIR, and the vendored
+  `check-axioms.sh` uses that form, so the tarlatan sandbox refused its
+  writes. `proofs/bin/mktemp` redirects that one form into `proofs/.tmp`,
+  and `proofs/check.sh` fails if the redirect does not hold. The skills
+  repository has proposed the fix for its next patch; the shim goes when
+  that release is vendored.
 - The TSDoc gate needs TypeScript 7.0.2 and the lint toolchain needs
   6.0.3, so the gate runs from `tools/tsdoc/` with its own vendored
   lockfile. `bun run setup` installs both.

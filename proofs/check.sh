@@ -21,7 +21,7 @@ cd "$(dirname "$0")"
 gate="$PWD/../.claude/skills/proof-dossier/check-axioms.sh"
 # Temporary files go in proofs/.tmp (ignored by git), never the system
 # temporary folder: tarlatan's sandbox allows writes only inside the
-# worktree, and check-axioms.sh calls mktemp, which follows TMPDIR.
+# worktree, and check-axioms.sh makes its work directory with mktemp.
 TMPDIR="$PWD/.tmp"
 export TMPDIR
 rm -rf "$TMPDIR"
@@ -30,6 +30,17 @@ log="$TMPDIR/gate.log"
 trap 'rm -rf "$TMPDIR"' EXIT
 
 fail() { echo "proofs: FAIL: $*" >&2; exit 1; }
+
+# macOS mktemp ignores TMPDIR for a bare `mktemp -d`, which check-axioms.sh
+# uses; proofs/bin/mktemp redirects it. Prove the redirect holds before
+# relying on it.
+PATH="$PWD/bin:$PATH"
+export PATH
+probe=$(mktemp -d) || fail "mktemp -d failed"
+case $probe in
+  "$TMPDIR"/*) rmdir "$probe" ;;
+  *) fail "mktemp -d wrote outside $TMPDIR: $probe" ;;
+esac
 
 # run <project> <library>: runs the gate on one library, output to $log.
 run() {
