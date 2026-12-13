@@ -10,14 +10,14 @@ what may be taken (skill `dependency-intake`).
 
 Versions and dates from `npm view`, checked 2026-12-13.
 
-| Library | Version, date, license | Style | What heddle takes |
+| Library | Version, date, license | Style | What heald takes |
 | --- | --- | --- | --- |
 | parser-ts (gcanti) | 0.7.0, April 2023, MIT | Monadic (`chain`) with Applicative and Alt instances; needs fp-ts | Its module split and its error shape. See below. |
 | parsimmon | 1.18.1, June 2022, MIT | Monadic combinators | Little. |
 | arcsecond | 5.0.0, September 2022, MIT | Monadic combinators | Little. |
 | typescript-parsec (Microsoft) | 0.3.4, March 2023, MIT | Combinators over a separate lexer | The lexer and parser split, to consider. |
-| Chevrotain | 13.3.0, December 2026, Apache-2.0 | LL(k), grammar written as code it can inspect | Error recovery and "content assist" (expected tokens) for editors: the main competitor, and the bar heddle's analysis must reach. |
-| Peggy | 5.1.1, October 2026, MIT | PEG parser generator | The PEG reading of ordered choice, to contrast with heddle's. |
+| Chevrotain | 13.3.0, December 2026, Apache-2.0 | LL(k), grammar written as code it can inspect | Error recovery and "content assist" (expected tokens) for editors: the main competitor, and the bar heald's analysis must reach. |
+| Peggy | 5.1.1, October 2026, MIT | PEG parser generator | The PEG reading of ordered choice, to contrast with heald's. |
 
 Effect 4.1.4 (checked in fourth-out's `node_modules`) has no module for
 parsing text. Its `SchemaParser` decodes Schema values. There is no
@@ -43,7 +43,7 @@ Checked by cloning github.com/gcanti/parser-ts at its 0.7.0 commit
 Much of the source is doc comments. About 90 exports, 48 from `Parser`.
 On failure it reports a position and the expected tokens merged from
 the alternatives that failed there. It cannot analyze a grammar before
-parsing, because its grammars are built with `chain`. heddle should
+parsing, because its grammars are built with `chain`. heald should
 expect a similar size plus one interpreter: roughly 1,000 to 1,500
 source lines and as many test lines (coordinator's estimate).
 
@@ -53,7 +53,7 @@ All from memory; verify each before citing it in a design.
 
 - `Earley` (Haskell, Olle Fredriksson): grammars as applicative values
   run by an Earley parser, which also reports expected tokens. Closest
-  to heddle's aim in another language.
+  to heald's aim in another language.
 - `uu-parsinglib` (Utrecht): applicative parsers with error correction,
   from Swierstra's work.
 - `optparse-applicative`: the standard example of an applicative whose
@@ -71,7 +71,7 @@ title, venue, year) before relying on it.
 - S. D. Swierstra and L. Duponcheel, "Deterministic, Error-Correcting
   Combinator Parsers", Advanced Functional Programming, 1996. Applicative
   parsers analyzed ahead of time to build lookahead tables. The source
-  of heddle's central idea.
+  of heald's central idea.
 - C. McBride and R. Paterson, "Applicative Programming with Effects",
   Journal of Functional Programming, 2008. The applicative interface and
   its laws.
@@ -84,7 +84,7 @@ title, venue, year) before relying on it.
   Combinators for the Real World", 2001. Error messages from merged
   expected sets.
 - B. Ford, "Parsing Expression Grammars", POPL 2004. Ordered choice; the
-  semantics heddle must decide for or against.
+  semantics heald must decide for or against.
 - Aho, Lam, Sethi and Ullman, "Compilers: Principles, Techniques, and
   Tools", 2nd edition, 2006. Nullable and FIRST sets as fixpoints, and
   left-recursion detection.
@@ -101,7 +101,7 @@ Proposals for the design session; none is decided.
 
 - Choice: the applicative literature takes unordered choice, so the
   analysis can reason about both branches, while PEG takes ordered
-  choice. heddle has to pick one and say why; the analysis is simplest
+  choice. heald has to pick one and say why; the analysis is simplest
   for unordered choice with a determinism check.
 - Lexing: one level (characters) or two (tokens, then grammar). The
   expected-token report reads better over tokens.

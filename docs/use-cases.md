@@ -1,7 +1,7 @@
 # Use cases
 
-heddle is general purpose. Its first user is fourth-out, and that use
-sets the bar, but nothing in heddle's core may know about baseball.
+heald is general purpose. Its first user is fourth-out, and that use
+sets the bar, but nothing in heald's core may know about baseball.
 
 ## First user: fourth-out's raw editor
 
@@ -25,10 +25,10 @@ editor"). That needs two grammars:
 
 fourth-out's `docs/references/retrosheet-notes.md` records the codes,
 read from Retrosheet's event file page on 2026-12-13. A copy of the
-grammar's shape is enough for heddle's tests; heddle never depends on
+grammar's shape is enough for heald's tests; heald never depends on
 fourth-out.
 
-What the editor needs from heddle:
+What the editor needs from heald:
 
 | Need | Example |
 | --- | --- |
@@ -38,15 +38,17 @@ What the editor needs from heddle:
 | Known quirks accepted with a name | fourth-out's prior art notes that boxball-rs accepts divergences found in real records and gives each one a name |
 | Small and fast enough for every keystroke | lines are under 100 characters |
 
-fourth-out's Format layer will take heddle as a dependency, reviewed in
+fourth-out's Format layer will take heald as a dependency, reviewed in
 its `docs/dependency-intake.md`. Its backlog records the decision
 (`docs/backlog.md`, "Retrosheet parsing").
 
-## Second grammar, to show heddle is general
+## Second grammar, to show heald is general
 
-Proposed, for the owner to choose: JSON (well known, recursive, with a
-published grammar to check against) or a small configuration language.
-It must need no change to heddle's core.
+JSON, chosen by the owner on 2026-12-13. It is well known and recursive,
+with a published grammar (RFC 8259) to check against, and `JSON.parse`
+serves as an oracle: on generated inputs, heald and `JSON.parse` must
+accept and reject the same strings. It must need no change to heald's
+core.
 
 ## Other uses the analysis serves
 

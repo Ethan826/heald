@@ -1,18 +1,19 @@
-# Handoff: starting heddle in a new session
+# Handoff: starting heald in a new session
 
 Written 2026-12-13 by fourth-out's coordinator, for the Claude session
-that picks heddle up. Read `vision.md` (a draft until the owner approves
+that picks heald up. Read `vision.md` (a draft until the owner approves
 it), then `docs/prior-art.md`, `docs/use-cases.md` and `docs/lean.md`.
 Nothing here is built yet: there is no code, no `package.json`, and no
 commit. The folder is a git repository with nothing committed.
 
 ## The owner's decisions so far (2026-12-13)
 
-- heddle is a general-purpose project of its own; fourth-out will use
+- heald is a general-purpose project of its own; fourth-out will use
   it as a dependency.
 - It is an applicative parser on Effect v4 whose grammar can be
   analyzed before input arrives.
-- The name is heddle.
+- The name was heddle; on 2026-12-13 the owner renamed it heald,
+  because `heddle` is taken on npm.
 - New projects live in `~/Desktop/projects/<name>`, with their tarlatan
   siblings beside them (see "tarlatan" below).
 - All work runs through tarlatan, as it does in fourth-out ("I do want
@@ -26,7 +27,7 @@ commit. The folder is a git repository with nothing committed.
 2. Bootstrap the repository (below). Show the owner the plan and its
    cost first; a bootstrap is coordinator work, done directly, since
    tarlatan needs a repository with gates before it can run.
-3. Bring heddle under tarlatan (below).
+3. Bring heald under tarlatan (below).
 4. First tranche: the design, as fourth-out did it. The coordinator
    runs design-brainstorming with the owner in the conversation, writes
    a tarlatan task for the design document, and a session writes the
@@ -48,7 +49,7 @@ commit. The folder is a git repository with nothing committed.
 fourth-out was bootstrapped on 2026-12-03. Copy its shape and leave
 its baseball behind. Look at these files in `~/Desktop/fourth-out`:
 
-| fourth-out file | What heddle takes |
+| fourth-out file | What heald takes |
 | --- | --- |
 | `AGENTS.md`, `CLAUDE.md` | The structure, and the agent-baseline block installed by the skill `agent-baseline`. Rewrite the project parts. |
 | `package.json` | The scripts (`check`, `test`, `verify`, a CI script) and exact pins. Effect there is 4.1.4; durable-effect is on 4.1.5; the skill `effect-v4` was checked against 4.2.1. Choose the pin through skill `dependency-intake`. |
@@ -75,20 +76,20 @@ owner's OK. fourth-out's onboarding is the model; its record is in
 `~/Desktop/fourth-out/docs/backlog.md`, "tarlatan onboarding", and its
 files are:
 
-| fourth-out | heddle (proposed) |
+| fourth-out | heald (proposed) |
 | --- | --- |
-| `~/.config/tarlatan/fourth-out.json` | `~/.config/tarlatan/heddle.json` |
-| `~/.config/tarlatan/tl-fourth-out` (wrapper; refuses unless the release worktree is at its pinned commit and clean) | `~/.config/tarlatan/tl-heddle` |
-| `~/.config/tarlatan/check-fourth-out.sh` (`bun run verify` in the worktree) | `~/.config/tarlatan/check-heddle.sh` |
-| `~/.config/tarlatan/probe-fourth-out.sh` (one Claude launch in the editing profile) | `~/.config/tarlatan/probe-heddle.sh` |
-| `~/Desktop/fourth-out-state` (state and Codex home) | `~/Desktop/projects/heddle-state` |
-| `~/Desktop/fourth-out-wt/work` (supervisor worktree, branch `tarlatan/work`) | `~/Desktop/projects/heddle-wt/work` |
-| `~/Desktop/fourth-out-checks` (check logs and run outputs) | `~/Desktop/projects/heddle-checks` |
+| `~/.config/tarlatan/fourth-out.json` | `~/.config/tarlatan/heald.json` |
+| `~/.config/tarlatan/tl-fourth-out` (wrapper; refuses unless the release worktree is at its pinned commit and clean) | `~/.config/tarlatan/tl-heald` |
+| `~/.config/tarlatan/check-fourth-out.sh` (`bun run verify` in the worktree) | `~/.config/tarlatan/check-heald.sh` |
+| `~/.config/tarlatan/probe-fourth-out.sh` (one Claude launch in the editing profile) | `~/.config/tarlatan/probe-heald.sh` |
+| `~/Desktop/fourth-out-state` (state and Codex home) | `~/Desktop/projects/heald-state` |
+| `~/Desktop/fourth-out-wt/work` (supervisor worktree, branch `tarlatan/work`) | `~/Desktop/projects/heald-wt/work` |
+| `~/Desktop/fourth-out-checks` (check logs and run outputs) | `~/Desktop/projects/heald-checks` |
 
 The steps, in order: write the configuration (pins `claude` 2.1.331
 and `codex` `codex-cli 0.170.0`, the verified Codex pin of v0.3.9, as
 fourth-out has), the wrapper, and the check and probe scripts;
-`tl-heddle worktree create`; copy `node_modules` into the worktree (copy,
+`tl-heald worktree create`; copy `node_modules` into the worktree (copy,
 never link); the Codex login when the first Codex launch asks for it;
 then the probe, which must show `bun run check` and `bun run test`
 passing inside the editing profile.
@@ -108,5 +109,5 @@ Lessons from fourth-out's onboarding:
 ## The delegation
 
 fourth-out's standing grants are in its `docs/backlog.md`,
-"Delegation". Ask the owner whether the same grants hold for heddle,
-and record the answer in heddle's own backlog before the first session.
+"Delegation". Ask the owner whether the same grants hold for heald,
+and record the answer in heald's own backlog before the first session.

@@ -1,18 +1,17 @@
-# heddle
+# heald
 
-Status: a draft. The coordinator of fourth-out wrote it on 2026-12-13
-from a conversation with the owner. The owner edits it and approves it
-before any design work starts. Once approved, this file is the owner's
-statement of what to build, and it wins over every other document here
-on what is being built.
+Status: approved by the owner on 2026-12-13. The coordinator of
+fourth-out wrote it that day from a conversation with the owner. It is
+the owner's statement of what to build, and it wins over every other
+document here on what is being built.
 
 ## What it is
 
-heddle is a parser library for TypeScript on Effect v4, in the
+heald is a parser library for TypeScript on Effect v4, in the
 applicative style of Haskell and PureScript. A grammar is a value. It is
 built from a small set of combinators, and nothing about its structure
 depends on the input. Because the whole grammar is known before any
-input arrives, heddle can do two things with it:
+input arrives, heald can do two things with it:
 
 1. parse input, reporting where a failure happened and which tokens
    would have been accepted there;
@@ -25,8 +24,9 @@ editor needs to check a line as it is typed, offer completions, and say
 "expected a base number or `H` here" while the line is still half
 written.
 
-On a loom, the heddles are threaded before any weft goes in, and at
-each pass they decide which threads can lift. The name is that idea.
+On a loom, the healds (heddles) are threaded before any weft goes in,
+and at each pass they decide which threads can lift. The name is that
+idea.
 
 ## Why
 
@@ -45,15 +45,22 @@ each pass they decide which threads can lift. The name is that idea.
 ## What success looks like
 
 - fourth-out's Retrosheet pitch-string and event-field grammars are
-  written in heddle and give live errors with positions and expected
+  written in heald and give live errors with positions and expected
   tokens.
-- A second grammar of a different shape (proposed: JSON, or a
-  configuration language) is written in heddle with no change to its
-  core, to show the library is general.
-- The claims heddle makes about its analysis hold, and the ones that
+- A second grammar of a different shape, JSON, is written in heald
+  with no change to its core, to show the library is general.
+- The claims heald makes about its analysis hold, and the ones that
   are hard to test are proved (see `docs/lean.md`).
 - It reads like idiomatic Effect v4 code: data-first and data-last
   forms, `Result` for outcomes, TSDoc on every export.
+
+## Principle
+
+Always do the most rigorous thing (owner, 2026-12-13). Where there is a
+choice between a proof and a test, a gate and a convention, an exact
+type and a loose one, or a checked claim and an assumed one, heald takes
+the more rigorous option. A session that takes the weaker option names
+it, gives the reason, and asks the owner.
 
 ## Goals
 
@@ -73,7 +80,7 @@ each pass they decide which threads can lift. The name is that idea.
 - Monadic bind. A grammar whose shape depends on parsed values cannot be
   analyzed ahead of time. If a user needs context sensitivity, they
   parse in two passes.
-- Left recursion. heddle detects a left-recursive grammar and refuses
+- Left recursion. heald detects a left-recursive grammar and refuses
   it by name.
 - Speed competitive with a generated LR parser. Grammars are expected to
   be small, such as editor lines and configuration.
@@ -88,10 +95,10 @@ each pass they decide which threads can lift. The name is that idea.
 - Baseball, or any one grammar, in the core.
 - A second functional-programming library beside Effect.
 
-## Open for the owner
+## Decided by the owner (2026-12-13)
 
-- License (fourth-out is MIT).
-- Whether to publish to npm, and the name: `heddle` is taken on npm
-  (checked 2026-12-13), so a scoped name such as `@<owner-scope>/heddle`,
-  or `heddles`, which was free that day.
-- Whether the Lean work in `docs/lean.md` is in scope for 1.0.
+- License: MIT.
+- Publish to npm: yes, as `heald`, which was free on npm that day.
+  `heald` is the older English word for a heddle; `heddle` was taken.
+- The second grammar is JSON.
+- Lean: in scope, and early rather than after 1.0 (`docs/lean.md`).
