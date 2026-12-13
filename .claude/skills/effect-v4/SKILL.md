@@ -21,6 +21,10 @@ the house readability rules for TypeScript, for a project that has
 adopted them. public-api-argument-shape
 covers the parameters of your own public functions. gate-integrity covers
 how to make the enforcing tests in the last section trustworthy.
+[exact-and-total](../exact-and-total/SKILL.md) states, for any language, the principles behind this
+skill's Schema decoding, `Match` on tags and typed errors: exact types,
+input decoded once at the boundary, no swallowed errors and exhaustive
+case analysis. This skill keeps the Effect detail.
 
 ## Versions
 

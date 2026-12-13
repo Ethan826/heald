@@ -26,6 +26,11 @@ and `| r` leaves a record or row open to further fields. See
 purescript-rows-and-newtypes for the same rules written out in
 PureScript, with rows, `Variant` errors and newtypes.
 
+[exact-and-total](../exact-and-total/SKILL.md) states, for any language, the principles behind the
+total core and decoding a boundary value once: input parsed at the
+boundary into exact types, no partial functions or divergence in the
+core, and no swallowed errors.
+
 ## The layers
 
 Name each layer for what would make it change. A name that only gives a

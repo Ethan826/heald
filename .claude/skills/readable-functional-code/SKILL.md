@@ -25,6 +25,9 @@ restyle code the task didn't touch.
 Related skills: decision-core-architecture says where pure functions go
 in an application, and purescript-rows-and-newtypes covers how their
 types record requirements and errors.
+[exact-and-total](../exact-and-total/SKILL.md) states the shared principles these rules assume: exact
+types, no partial functions, no swallowed errors and exhaustive case
+analysis.
 
 ## Versions
 

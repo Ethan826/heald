@@ -62,7 +62,6 @@ Nothing open.
 - Drop `proofs/bin/mktemp` once a skills release fixes
   `check-axioms.sh`'s bare `mktemp -d` (proposed for the patch after
   v2.1.0). Skills will send the tag.
-- Vendor `exact-and-total` from v2.1.0.
 
 ## For the design session
 

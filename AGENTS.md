@@ -61,9 +61,10 @@ The table is `eslint.layers.json`; ESLint enforces it, and
 `docs/diagrams/layers.ts` draws it, with a test that fails if the two
 differ. These also hold:
 
-- The core is pure, total code on Effect v4: no throwing, no partial
-  functions, exhaustive matches, and a decreasing measure on every
-  recursion and loop.
+- The core is pure, total code on Effect v4 (skill `exact-and-total`):
+  no throwing, no partial functions, exhaustive matches, and a
+  structurally smaller argument or a decreasing natural-number measure
+  on every recursion and loop.
 - The grammar type, the parse interpreter and the analysis are separate,
   and the analysis never disagrees with the parser (`vision.md`,
   "Anti-goals").
@@ -73,8 +74,8 @@ differ. These also hold:
   `compose-published-primitives`). Flag any invented algorithm, and run
   any new decision procedure through `adversarial-procedure-review`.
 
-Load the skills `effect-v4` and `readable-functional-code` before
-writing or reviewing code in `src/` or `test/`,
+Load the skills `effect-v4`, `readable-functional-code` and
+`exact-and-total` before writing or reviewing code in `src/` or `test/`,
 `decision-core-architecture` before placing a new module or designing a
 boundary, and `test-first` before changing behavior.
 

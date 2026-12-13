@@ -21,6 +21,10 @@ catches vacuous ones; verify-before-claiming governs what a green run
 lets you say; adversarial-procedure-review covers oracle grammars and
 classifier injection; agent-baseline forbids agents to widen a gate;
 landing-a-branch covers deferring pushes when CI or deploys are billed.
+[exact-and-total](../exact-and-total/SKILL.md) applies the same refusal to code: as a gate fails closed
+on what it cannot resolve, code refuses input it cannot read exactly.
+Its enforcement table lists lint and compiler settings with their blind
+spots.
 
 Reference files, read when the section that links them applies:
 

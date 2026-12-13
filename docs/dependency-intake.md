@@ -78,20 +78,21 @@ reference config was checked against
 - Pinning: exact; `tools/tsdoc/check.sh` fails if the installed version
   differs from the pin.
 
-## Vendored code (github.com/Ethan826/skills, tag v2.0.0)
+## Vendored code (github.com/Ethan826/skills, tag v2.1.0)
 
 - Why: Claude Code launched by tarlatan reads only project and local
   settings, and Codex reads `.agents/skills`, so the house skills reach
   a supervised agent only as copies in the repository. The gates' fixtures
   and runners come from the same commit, so the gates test what the skills
   repository tested.
-- What, from commit `15640e22b8272b0d7ce4b470bf01a5015b526007`,
-  unmodified:
+- What, from commit `20813d257d969b6f97e7cea7b6f8becd84017cb7` (tag
+  v2.1.0), unmodified:
   - `.claude/skills/`: `agent-baseline`, `decision-core-architecture`,
     `effect-v4`,
     `readable-functional-code`, `proof-dossier`,
     `compose-published-primitives`, `adversarial-procedure-review`,
-    `gate-integrity`, `test-first` and `dependency-intake`. The plan
+    `gate-integrity`, `test-first`, `dependency-intake` and
+    `exact-and-total`. The plan
     named `property-based-testing`, which the skills repository does not
     hold.
   - `tools/lint-check/`: `checks/effect-v4-lint` (runner, module check,
@@ -104,8 +105,10 @@ reference config was checked against
   every copied file and the project's own files kept beside them;
   `test/docs/vendored.test.ts` fails on any difference.
 - Refresh: `git archive` the new tag, rewrite the manifests, rerun
-  `bun run verify`, and record the tag here. `exact-and-total` joins at
-  skills v2.1.0.
+  `bun run verify`, and record the tag here. History: vendored at
+  v2.0.0 on 2026-12-13, then moved to v2.1.0 the same day to add
+  `exact-and-total`; between the two tags only skill documents changed,
+  and the gates' copies are identical.
 - License: MIT. A copy of the skills repository's `LICENSE` sits in each
   vendored directory, listed in its manifest.
 
