@@ -12,7 +12,7 @@ the design before any implementation tranche is written.
 Effect v4 whose grammars can be analyzed before input arrives, so that
 an editor can check a line as it is typed and say what may come next.
 Read `vision.md`, AGENTS.md, `docs/use-cases.md`, `docs/lean.md`,
-`docs/prior-art.md` and both notes under `docs/references/` in full.
+`docs/prior-art.md` and all three notes under `docs/references/` in full.
 
 The owner cannot judge parsing theory on its merits and said so. The
 design is credible only if it rests on four anchors, which the owner
@@ -53,7 +53,8 @@ and says which entry it starts from. A decision that is not algorithmic
 (a layer, a name, a file) cites the ruling or repository document that
 settles it. The Retrosheet grammar fragments are illustrations built
 from `docs/use-cases.md`, labeled as such; they need not cover all of
-Retrosheet.
+Retrosheet. The `K` / `K+…` pair is a constructed example (the use-case
+note gives the event shape but no such pair).
 
 The owner settled the questions below with the coordinator on
 2026-12-13. The design works them out in enough detail that a builder
@@ -206,10 +207,12 @@ Tai and Milton 1979). An expected set read after such moves can be
 wrong in either direction (task review F3). In `S → x A b | y A c`,
 `A → a | ε`, the exact set after `x` is `{a, b}`; a global FOLLOW for
 `A` includes `c`, and if `c` triggers the empty move for `A`, the
-remaining stack is `b`, whose FIRST set lacks `a`. The design traces
-both an extra and a missing completion from such moves, keeps apart an
-error at lookahead `c` and an expected-next query after the invalid
-prefix `xc`, and says how heald computes the set so that it meets the
+remaining stack is `b`, whose FIRST set lacks `a`. The trace shows
+three observations apart: the global prediction row for `A`, which
+holds the extra `c`; the syntax error at lookahead `c`, whose exact
+expectations are `{a, b}`, against the `{b}` left after the wrong empty
+move; and the answer for the invalid prefix `xc`, which is a diagnostic.
+The design says how heald computes the set so that it meets the
 exact specification, citing a published method where one exists (for
 example full LL(1), entry 11, section 8.2.4) and proving it in Lean.
 
@@ -270,8 +273,9 @@ missing, extra or stale entry.
 The design compares heald's proof
 plan with Lasser et al.'s verified LL(1) generator (entry 3),
 Krishnaswami and Yallop (entry 2) and Edelmann et al. (entry 4), and
-says what heald takes from each (definitions, proof structure,
-termination arguments) and what it does differently.
+says what heald takes from each and what it does differently, at the
+level the notes describe. A termination measure or proof structure the
+notes do not give is heald's own, labeled so.
 
 ### C7. Conflicts and refusals, precisely
 
@@ -359,6 +363,71 @@ test` and `bun run proofs` in the editing profile, and all three passed
 (task review F1). The proof gate writes only under `proofs/`. The
 design session may run scratch experiments under its own temporary
 directory and must not commit them.
+
+A Codex reviewer runs with its own home directory, where elan's Lean
+toolchain is not visible, so `bun run proofs` can fail in a review
+sandbox when Lake tries to download Lean (second task review F1). That
+is a property of the environment; the tree is not at fault. The coordinator runs the owner's
+check, `bun run verify`, outside the sandbox after every step and
+records the result as a session ruling; reviewers read that ruling.
+T01 does without Mathlib: its Lean blocks need not elaborate during T01
+(C14).
+
+### C14. The approval text and its life
+
+The Lean blocks in section 10 that are headed "Statement" are the
+approval text of ruling 14: each a definition or a theorem signature,
+complete, with no elided arguments. Other Lean is a sketch and says so.
+They need not elaborate in T01, since T01 has no Mathlib. The first
+proof tranche elaborates them verbatim against pinned Mathlib before
+proving anything. A change needed for that, or later, that alters what
+a statement means returns to the owner for approval; a change of syntax
+only is recorded in the dossier. The finished dossier is reviewed by the
+owner before any implementation relies on it (ruling 14). The design
+tracks proof status (proposed, then proved) apart from provenance
+(published, derived, experimentally checked, unresolved).
+
+### C15. Terminals: equality, classes and payloads
+
+Terminals reach the grammar two ways: a single terminal matched by the
+supplied equality, and a class matched by a decidable predicate (such
+as "any digit", which the character helpers need). The design says how
+classes enter FIRST and FOLLOW sets (for code points, for example, as
+finite unions of ranges), how the LL(1) check compares two classes, and
+how both reach the Mathlib translation, whose rules form a finite set:
+for a finite alphabet (code points are finite) by expansion or an
+equivalent construction, and otherwise by a stated restriction. A
+terminal parser yields the actual input token, never a representative,
+so a `map` that reads a field the equality ignores sees the input's
+value (second task review F6). The test alphabet has tokens that are
+distinct but equal under the supplied equality, and they must change
+observable results: competing alternatives on them conflict, one
+alternative accepts either, and a `map` reading the ignored field
+returns the input's value.
+
+### C16. Independent evidence at the grammar boundary
+
+The translation from heald's grammar to the lowered form that the
+analysis, the parser and the oracle all read can drop an alternative
+without any of them noticing (second task review F7). The design adds
+evidence that does not go through that translation: hand-written
+expected results for source-level grammars, or an interpretation of the
+source grammar itself. The correspondence gate is tested on missing,
+extra, stale and empty inventories. The oracle's bound has a separating
+case: enumerating inputs only up to length two against `S → a b c` must
+still offer `b` after `a`. T01 runs no executable checks; its evidence
+is hand traces, labeled as such, and every executable check is
+proposed for a named tranche.
+
+### C17. Mathlib in CI and in the sandbox
+
+The first tranche that needs Mathlib (second task review F8) brings its
+intake record, pins Mathlib and every dependency Lake resolves, and
+works in both places it runs: offline in the supervisor worktree, with
+the cache fetched beforehand, and from a clean checkout in CI, where
+`check-axioms.sh` starts with `lake clean`. The tranche that adds the
+compiled Lean runner for the differential tests says where it builds and
+how that build relates to the proof gate's clean build.
 
 ## What the design must contain
 
@@ -466,6 +535,12 @@ reviewer checks each row.
 | Each provenance row gives an exact source entry and section, or says adapted with the changed invariant, or invented with the reason and the standard alternative. | A published source cited for a rule it does not contain; an adapted algorithm labeled faithful. |
 | The Retrosheet grammar in the examples follows `docs/use-cases.md` and is marked as test material outside the core. | Baseball terms in a Domain or Features type; a fixture that offers `1` after `S8/L8LM.1-`. |
 | The JSON grammar is restated as LL(1) and shown equivalent to RFC 8259's, and `JSON.parse` agreement is scoped to well-formed UTF-16. | The RFC grammar used as written; a differential test that expects heald to accept what `JSON.parse` accepts with a raw unpaired surrogate. |
+| Error precedence follows ruling 13 in both orders. | With grammar `S → a`, the input `x` then an unpaired surrogate reported as malformed text, or the reverse order reported as a syntax error. |
+| The LL(1) check accepts what it should. | A check that refuses the LL(1) grammar `S → a R`, `R → ε \| b` (sound only by rejecting too much). |
+| Expected-next ignores nonproductive branches and reaches past the oracle's bound. | An offer that only a nonproductive branch supports; an oracle bounded at length two that loses `b` after `a` in `S → a b c`. |
+| Parsing stays linear with a growing nullable tail. | `S → a S A \| ε`, `A → ε` on `aⁿ` taking time quadratic in `n` from rescanning the tail. |
+| JSON accepts well-formed text that RFC 8259 admits, over the character instance's input domain. | A grammar that rejects the six-character string `"\uDEAD"`. |
+| Terminals equal under the supplied equality behave as C15 says. | A `map` that sees a representative token in place of the input's. |
 | The diff is the design file alone. | Any other file changed. |
 
 ## Task review
@@ -486,6 +561,20 @@ asked for changes. Each finding is answered here:
 | F9 oracle and evidence timing | C10, sections 15 and 16 |
 | F10 gates for later tranches | C11, section 17 |
 | F11 approval boundaries | rulings 13 and 14, C4 |
+
+A second review (`mxmfz2rm-ykcto`) of the revised task asked for
+further changes:
+
+| Finding | Answer |
+| --- | --- |
+| F1 offline Lean | C13 |
+| F2 prose review | the coordinator runs the humanized-prose-review skill on the design before the owner reads it; the session runs the prose gate |
+| F3 approval text | C14 |
+| F4 source claims | "Sources", C6 |
+| F5 FOLLOW failure modes | C1 |
+| F6 terminal equality | C15 |
+| F7 independent evidence | C16 |
+| F8 Mathlib in CI | C17 |
 
 ## Rules
 
