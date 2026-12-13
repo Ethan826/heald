@@ -98,7 +98,10 @@ it, gives the reason, and asks the owner.
 ## Decided by the owner (2026-12-13)
 
 - License: MIT.
-- Publish to npm: yes, as `heald`, which was free on npm that day.
-  `heald` is the older English word for a heddle; `heddle` was taken.
+- The project is heald, the older English word for a heddle; `heddle`
+  was taken on npm.
+- Publish to npm: yes, as `heald-parser`. npm refused `heald` as too
+  similar to the existing package `read`, and the owner declined a
+  personal scope.
 - The second grammar is JSON.
 - Lean: in scope, and early rather than after 1.0 (`docs/lean.md`).

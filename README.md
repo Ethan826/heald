@@ -5,7 +5,7 @@ a value that can be analyzed before any input arrives, so heald can
 say where a parse failed and what may come next, which is what an
 editor needs to check a line as it is typed.
 
-Nothing is built yet. Start with `docs/handoff.md`.
+Published to npm as `heald-parser`. Nothing is built yet. Start with `docs/handoff.md`.
 
 | File | Holds |
 | --- | --- |

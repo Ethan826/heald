@@ -6,7 +6,9 @@ Open decisions and follow-ups until the owner authorizes filing issues.
 
 - `vision.md` approved.
 - License: MIT.
-- Publish to npm: yes, as `heald` (`heddle` is taken).
+- Publish to npm: yes, as `heald-parser`. `heddle` is taken, and npm
+  refused `heald` as too similar to `read`. A `0.0.0` placeholder
+  reserves the name.
 - The second grammar is JSON.
 - The project folder will be renamed from `heddle` to `heald` by the
   owner, later. Paths in these docs already say `heald`.
