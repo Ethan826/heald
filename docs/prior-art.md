@@ -1,7 +1,9 @@
 # Prior art
 
 Gathered on 2026-12-13 by fourth-out's coordinator. Each entry says how
-it was checked. "Checked" means read or measured that day. "From
+it was checked. The papers and books were checked later the same day:
+The checked citations are in `docs/references/parsing-sources.md`, which
+supersedes the "from memory" entries below wherever the two differ. "Checked" means read or measured that day. "From
 memory" means it was not checked, and the first design session verifies
 it before relying on it. Nothing here is copied code; licenses decide
 what may be taken (skill `dependency-intake`).
