@@ -60,8 +60,8 @@ Nothing open.
 ## Waiting on the skills repository
 
 - Drop `proofs/bin/mktemp` once a skills release fixes
-  `check-axioms.sh`'s bare `mktemp -d` (proposed for the patch after
-  v2.1.0). Skills will send the tag.
+  `check-axioms.sh`'s bare `mktemp -d` (due in skills v2.2.0). Skills
+  will send the tag.
 
 ## For the design session
 
