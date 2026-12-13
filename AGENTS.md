@@ -26,9 +26,10 @@ give the reason, and ask the owner.
 ```
 bun run setup        # dependencies, exactly as the lockfiles record them
 bun run check        # tsc, ESLint, the lint-rule, TSDoc and prose gates, the baseline check
-bun run test         # vitest: vendored-copy pins, the artwork's dark copy
+bun run test         # vitest: vendored-copy pins, the artwork, the layer drawing
 bun run proofs       # the Lean axioms gate on its fixtures, then on proofs/heald
 bun run verify       # check, test and proofs; run before every commit
+bun run diagram      # rewrite docs/diagrams/layers.svg after editing layers.ts
 ```
 
 Before any commit, `bun run verify` must pass. CI
@@ -45,12 +46,20 @@ directory removes its exception in the same commit.
 Use the decision-core architecture (skill `decision-core-architecture`):
 a pure, total core of decisions under a thin facade that holds no logic.
 heald is a library, so it has no app shell and no Native layer, and the
-facade is its public API: the modules a user imports, which convert and
-delegate and decide nothing. The likely shape is the grammar type and
-its invariants in Domain, the parse and analysis interpreters in
-Features, and Runtime and Program empty or absent, but the design sets
-the layer table. Until then `eslint.config.js` has one provisional core
-layer. Whatever the design decides, these hold:
+facade is its public API. The owner approved these layers on
+2026-12-13:
+
+| Layer | Holds | May import |
+| --- | --- | --- |
+| Domain | The grammar as plain data, smart constructors and invariants; positions, diagnostics, conflicts, checked grammars | nothing |
+| Features | Nullable, FIRST, FOLLOW, the LL(1) check, the predictive parser, expected-next; each mirrors one Lean function | Domain |
+| Format | Strings to Unicode code points with line, column and offset; the character helpers; diagnostics rendered as text | Domain, and the result types of Features |
+| Facade | The public API: data-first and data-last forms, TSDoc, re-exports | Domain, Features, Format |
+
+heald does no input or output, so it has no Runtime or Program layer.
+The table is `eslint.layers.json`; ESLint enforces it, and
+`docs/diagrams/layers.ts` draws it, with a test that fails if the two
+differ. These also hold:
 
 - The core is pure, total code on Effect v4: no throwing, no partial
   functions, exhaustive matches, and a decreasing measure on every

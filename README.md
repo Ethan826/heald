@@ -25,3 +25,14 @@ no library code yet. Start with `AGENTS.md`, then `docs/handoff.md`.
 | `docs/dependency-intake.md` | Every dependency and vendored copy, with its review |
 | `docs/plans/` | Approved plans |
 | [`docs/artwork/`](docs/artwork/) | The First Pass and instructions for exporting it |
+
+## Architecture
+
+![Concentric rings: Domain at the center, then Features and Format, then the facade, with an arrow pointing inward](docs/diagrams/layers.svg)
+
+heald follows the decision-core architecture: a pure, total core under
+a facade that holds no logic. Imports point inward. Domain imports
+nothing, Features imports only Domain, and Format imports Domain and the
+result types of Features. Dashed rings hold no code yet. The drawing is
+generated from `docs/diagrams/layers.ts`, so run `bun run diagram` after
+editing it; a test fails if it disagrees with the lint layer table.

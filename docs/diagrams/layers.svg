@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 812 472" width="812" height="472" role="img" aria-labelledby="t">
+<title id="t">Layers of heald: Domain at the center, then Features and Format, then the facade; imports point inward</title>
+<style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; fill: #1f2328; }
+    .name { font-size: 15px; font-weight: 600; }
+    .note, .small { font-size: 12px; fill: #59636e; }
+    .ring { stroke: #59636e; stroke-width: 1.5; }
+    .planned { stroke-dasharray: 6 5; }
+    .divider { stroke: #59636e; stroke-width: 1.5; }
+    .arrow { stroke: #1f2328; stroke-width: 2; fill: none; }
+    .arrowhead { fill: #1f2328; }
+    .f0 { fill: #ddf4ff; }
+    .f1 { fill: #dafbe1; }
+    .f2 { fill: #fff8c5; }
+    .f3 { fill: #ffeff7; }
+    .f4 { fill: #f6f8fa; }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #f0f6fc; }
+      .note, .small { fill: #9198a1; }
+      .ring, .divider { stroke: #9198a1; }
+      .arrow { stroke: #f0f6fc; }
+      .arrowhead { fill: #f0f6fc; }
+      .f0 { fill: #0d2a4a; }
+      .f1 { fill: #12361f; }
+      .f2 { fill: #3a3210; }
+      .f3 { fill: #3b1d33; }
+      .f4 { fill: #1e2530; }
+    }
+  </style>
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path class="arrowhead" d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<circle class="ring f2 planned" cx="236" cy="236" r="216"/>
+<circle class="ring f1 planned" cx="236" cy="236" r="166"/>
+<circle class="ring f0 planned" cx="236" cy="236" r="70"/>
+<line class="divider" x1="236" y1="70" x2="236" y2="166"/><line class="divider" x1="236" y1="306" x2="236" y2="402"/>
+<text x="236" y="228" text-anchor="middle"><tspan class="name" x="236">Domain</tspan><tspan class="note" x="236" dy="16">grammars (planned)</tspan></text>
+<text x="118" y="228" text-anchor="middle"><tspan class="name" x="118">Format</tspan><tspan class="note" x="118" dy="16">text (planned)</tspan></text>
+<text x="354" y="228" text-anchor="middle"><tspan class="name" x="354">Features</tspan><tspan class="note" x="354" dy="16">decisions (planned)</tspan></text>
+<text x="236" y="39" text-anchor="middle"><tspan class="name" x="236">Facade</tspan><tspan class="note" x="236" dy="16">public API (planned)</tspan></text>
+<line class="arrow" x1="383.08" y1="383.08" x2="289.74" y2="289.74" marker-end="url(#head)"/>
+<text class="name" x="512" y="40">Facade</text>
+<text class="small" x="512" y="57">imports Domain, Features, Format</text>
+<text class="name" x="512" y="92">Format</text>
+<text class="small" x="512" y="109">imports Domain, Features</text>
+<text class="name" x="512" y="144">Features</text>
+<text class="small" x="512" y="161">imports Domain</text>
+<text class="name" x="512" y="196">Domain</text>
+<text class="small" x="512" y="213">imports nothing</text>
+<text class="small" x="512" y="272">Domain holds grammars as data. Features</text>
+<text class="small" x="512" y="289">checks, parses and analyzes them. Format</text>
+<text class="small" x="512" y="306">turns strings into characters and renders</text>
+<text class="small" x="512" y="323">diagnostics, importing only the result types</text>
+<text class="small" x="512" y="340">of Features. The facade is the public API</text>
+<text class="small" x="512" y="357">and decides nothing. Every import points</text>
+<text class="small" x="512" y="374">inward. heald does no input or output, so it</text>
+<text class="small" x="512" y="391">has no Runtime or Program layer and no app</text>
+<text class="small" x="512" y="408">shell.</text>
+</svg>

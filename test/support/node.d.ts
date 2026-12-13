@@ -1,8 +1,9 @@
 // The project has no Node type package (as in tarlatan): each Node call a
 // test uses is declared here, so a new one is a reviewed line rather than
 // the whole of Node arriving with a dependency. These declare what the
-// vendored-copy and artwork tests use: reading files as bytes or text,
-// reading directories, reading a link without following it, and SHA-256.
+// vendored-copy, artwork and layer tests use: reading files as bytes or
+// text, reading directories, checking that a path exists, reading a link
+// without following it, and SHA-256.
 declare module "node:fs" {
   /** Reads the whole file at `path` as bytes; throws when it cannot be read. */
   export function readFileSync(path: string): Uint8Array
@@ -21,6 +22,8 @@ declare module "node:fs" {
   export function lstatSync(path: string): EntryStats
   /** The text stored in the symbolic link at `path`; throws when `path` is not a link. */
   export function readlinkSync(path: string): string
+  /** Whether anything exists at `path`; never throws. */
+  export function existsSync(path: string): boolean
 }
 
 declare module "node:crypto" {

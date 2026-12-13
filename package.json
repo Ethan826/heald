@@ -19,7 +19,8 @@
     "baseline": "bash .claude/skills/agent-baseline/scripts/baseline.sh check AGENTS.md",
     "test": "bun --bun vitest run --dir test",
     "proofs": "sh proofs/check.sh",
-    "verify": "bun run check && bun run test && bun run proofs"
+    "verify": "bun run check && bun run test && bun run proofs",
+    "diagram": "bun -e 'import { render } from \"./docs/diagrams/layers.ts\"; await Bun.write(\"docs/diagrams/layers.svg\", render())'"
   },
   "dependencies": {
     "effect": "4.2.1"

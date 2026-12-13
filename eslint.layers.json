@@ -1,0 +1,6 @@
+{
+  "domain": [],
+  "features": ["domain"],
+  "format": ["domain", "features"],
+  "facade": ["domain", "features", "format"]
+}

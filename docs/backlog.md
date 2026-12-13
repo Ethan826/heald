@@ -69,7 +69,6 @@ Nothing open.
 - Choice semantics: unordered with a determinism check, or ordered as
   in PEG (`docs/prior-art.md`).
 - One level or a separate lexer.
-- The layer table for a library.
 - Verify every citation in `docs/prior-art.md` marked "from memory"
   that the design relies on, through a cited note in the repository.
 - Where the Lean model sits in the design, given that Lean comes early.
