@@ -184,11 +184,19 @@ A committed axioms report that nothing regenerates goes stale, and a
 rule checked by a manual grep holds only while someone remembers to run
 it. Add a check that:
 
-1. rebuilds the proof project from clean;
-2. fails on any `sorry` or `admit` in the sources, and on the prover's
-   own warning for a declaration that uses one;
-3. regenerates the axioms report and fails on any difference from the
-   committed file;
+1. rebuilds the proof project's own modules from scratch and keeps the
+   builds of its dependencies;
+2. fails on any `sorry` or `admit` in any source file under the project
+   root, outside the build tool's own directory. A `sorry` in a
+   dependency is caught when a reported theorem relies on it, through
+   the placeholder's axiom in the axioms report (check 3), and also by
+   this search when the dependency lies under the project root outside
+   that directory. A dependency elsewhere is caught only through the
+   report, so a local dependency the project writes itself and keeps
+   outside the project root needs its own gate;
+3. regenerates the axioms report and fails on the placeholder's axiom
+   anywhere in it, even when the committed report holds it too, and on
+   any difference from the committed file;
 4. fails unless the theorem list matches the theorems actually written
    in the sources, read back from the prover rather than from a list
    someone keeps, and every listed theorem is in the axioms report. A
@@ -219,18 +227,47 @@ written in the source (generated lemmas such as `eq_1` and `injEq` are
 left out) that are not private. A private theorem cannot appear in an
 axioms report; the placeholder checks still cover it, and its axioms
 show up in every public theorem that uses it. The script exits non-zero
-on a failed clean build, a `sorry` or `admit` in the sources or the
-build output, a failed axioms command, a theorem in the sources but not
+on a failed build, a `sorry` or `admit` in the sources, a failed axioms
+command, `sorryAx` in the regenerated report, a theorem in the sources but not
 the list or in the list but not the sources, a listed theorem missing
 from the regenerated report, or any difference from the committed
 report. The inventory step uses Lean's metaprogramming API and was
 checked on Lean 4.35.0; if a later toolchain changes that API, the gate
-fails instead of passing. The source scan is crude:
-it also matches comments, which errs on the safe side. Each check tests
+fails instead of passing. The source scan is one recursive `grep` over
+every `.lean` file under the project root outside `.lake/`, with no list
+of paths, so the number of sources cannot overflow an argument list. It
+covers the root package's other default targets as well as the source
+directory, and skips every directory named `.lake`, so keep no source
+under one. It is crude: it also
+matches comments and files nothing builds, which errs on the safe side. The script does
+not scan the build log for the prover's `sorry` warning: the log holds
+the dependencies' warnings too, about declarations no reported theorem
+uses. Each check tests
 its own exit status. Do not shorten it to a list of bare commands: a
 pipeline into `tee` takes `tee`'s status unless `pipefail` is set, and
 `set -e` never stops on a `! grep` line, so a gate written that way can
 pass after a failed build.
+
+Before it builds, the script deletes the root package's build
+directory, `.lake/build`, and keeps every dependency's build. A bare
+`lake clean` would delete those too, so a project that requires Mathlib
+would rebuild Mathlib on every run. If the root `lakefile.toml` or
+`lakefile.lean` mentions `buildDir` at all, even to set the default, the
+script fails before it deletes anything, with a message that gives the
+file: from the lakefile alone it cannot tell where the build goes.
+
+The script does not follow symbolic links; it refuses them. Before it
+deletes or searches anything, it fails if `.lake` in the project root is
+a symbolic link: the clean would delete the build it points to. It also
+fails if any symbolic link exists under the project root outside
+`.lake/`, and names the first one: the source search skips a linked
+source.
+
+`test-clean.sh` in this directory runs the script on fixture projects
+with one path dependency to test this, the `sorry` checks (with more
+sources than one argument list holds, and with a nested source) and the
+refusal of symbolic links. It needs Lean on `PATH`, so it is
+not in CI: run it by hand after you change the script.
 
 ## 6. Bounded oracles and the implementation gap
 

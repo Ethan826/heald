@@ -1,0 +1,8 @@
+# A fixture for the axioms gate (proofs/check.sh): it must fail the gate on its placeholder.
+# Each fixture is its own project, since the gate searches every .lean
+# file under the project root for placeholders (skills v2.2.0).
+name = "gate-sorry"
+defaultTargets = ["Sorry"]
+
+[[lean_lib]]
+name = "Sorry"

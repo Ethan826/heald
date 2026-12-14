@@ -1,16 +1,16 @@
-// The witness of the lake shim's effect (task T02b, ruling C2).
+// The witness of the gate's clean (task T02b, ruling C2).
 //
-// proofs/check.sh runs the axioms gate on proofs/heald, and the gate
-// begins with `lake clean`. The shim proofs/bin/lake turns that into
-// `lake clean heald`, which deletes heald's own build and keeps every
-// dependency's. This program gives check.sh what it needs to see that on
-// every run:
+// proofs/check.sh runs the axioms gate on proofs/heald. The vendored gate
+// (skills v2.2.0) removes heald's own build, .lake/build, and keeps every
+// dependency's; a bare `lake clean` would delete Mathlib's build too. This
+// program gives check.sh what it needs to see that on every run:
 //
 //   --inventory <dir>        prints one JSON line per entry under <dir>,
 //                            found without following symbolic links and
 //                            sorted by path: the path relative to <dir>,
 //                            the type (file, directory or symlink), and for
-//                            a file its size and modification time, for a
+//                            a file its size and its modification time in
+//                            whole nanoseconds, as a decimal string, for a
 //                            symlink its target text. Anything else under
 //                            <dir> (a socket, a device) fails the run.
 //   --compare <before> <after>
@@ -27,12 +27,15 @@
 // Its limit: the inventory compares metadata, so a rewrite that keeps a
 // file's size and restores its modification time passes. Hashing the 7.2
 // GB of staged packages on every run is out of proportion to the defect
-// the witness guards against, a clean that deletes builds.
+// the witness guards against, a clean that deletes dependency builds.
+// Times are whole nanoseconds: a float of milliseconds can round two
+// different times to one value (review finding mxnha8iq-a9bb1l:F4).
 import { Result } from "effect"
 import { lstatSync, readdirSync, readFileSync, readlinkSync } from "node:fs"
 
 /** What `lstat` says about a path, or why it could not be read. */
-const statOf = (path: string) => Result.try({ try: () => lstatSync(path), catch: () => `cannot read ${path}` })
+const statOf = (path: string) =>
+  Result.try({ try: () => lstatSync(path, { bigint: true }), catch: () => `cannot read ${path}` })
 
 /** One inventory line: a JSON array whose first element is the entry's path. */
 interface Line {
@@ -71,7 +74,11 @@ export const inventoryOf = (root: string): Result.Result<ReadonlyArray<string>, 
         errors.push(`${root} is a file; the inventory needs a directory`)
         return
       }
-      lines.push({ path, type: "file", text: JSON.stringify([path, "file", entry.size, entry.mtimeMs]) })
+      lines.push({
+        path,
+        type: "file",
+        text: JSON.stringify([path, "file", entry.size.toString(), entry.mtimeNs.toString()]),
+      })
     } else if (entry.isDirectory()) {
       if (path !== "") lines.push({ path, type: "directory", text: JSON.stringify([path, "directory"]) })
       const names = Result.try({ try: () => readdirSync(full), catch: () => `cannot list ${full}` })
@@ -91,14 +98,13 @@ export const inventoryOf = (root: string): Result.Result<ReadonlyArray<string>, 
   )
 }
 
-/** Whether a value is a natural number or a finite nonnegative number, as `lstat` gives sizes and times. */
-const isNatural = (value: unknown): boolean => typeof value === "number" && Number.isInteger(value) && value >= 0
-const isTime = (value: unknown): boolean => typeof value === "number" && Number.isFinite(value) && value >= 0
+/** Whether a value is a natural number written in decimal, as the inventory writes sizes and nanosecond times. */
+const isNatural = (value: unknown): boolean => typeof value === "string" && /^(0|[1-9][0-9]*)$/u.test(value)
 
 /**
  * The entry a parsed line records, when it has one of the three shapes
  * the inventory writes and nothing else: `[path, "file", size, mtime]`
- * with a natural size and a finite nonnegative time,
+ * with a size and a nanosecond time, each a natural number in decimal,
  * `[path, "directory"]`, or `[path, "symlink", target]` with a string
  * target; the path is a nonempty string. Anything else (a missing or
  * extra element, a numeric target, another type) has none.
@@ -109,7 +115,7 @@ const recordOf = (value: unknown, text: string): Line | undefined => {
   const [path, type, third, fourth] = fields
   if (typeof path !== "string" || path === "") return undefined
   const shaped =
-    (type === "file" && value.length === 4 && isNatural(third) && isTime(fourth)) ||
+    (type === "file" && value.length === 4 && isNatural(third) && isNatural(fourth)) ||
     (type === "directory" && value.length === 2) ||
     (type === "symlink" && value.length === 3 && typeof third === "string")
   return shaped ? { path, type, text } : undefined
@@ -161,7 +167,7 @@ export const newerThan = (file: string, marker: string): Result.Result<void, str
   if (Result.isFailure(mark) || !mark.success.isFile()) return Result.fail(`the marker ${marker} is not a regular file`)
   if (Result.isFailure(stats)) return Result.fail(`${file} is missing`)
   if (!stats.success.isFile()) return Result.fail(`${file} is not a regular file`)
-  return stats.success.mtimeMs > mark.success.mtimeMs
+  return stats.success.mtimeNs > mark.success.mtimeNs
     ? Result.succeed(undefined)
     : Result.fail(`${file} is not newer than the marker written before the gate`)
 }

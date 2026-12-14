@@ -1,7 +1,7 @@
 {
   "source": "https://github.com/Ethan826/skills",
-  "tag": "v2.1.0",
-  "commit": "20813d257d969b6f97e7cea7b6f8becd84017cb7",
+  "tag": "v2.2.0",
+  "commit": "dcef495819b073f2397c4d53475cf2d0e9e93001",
   "path": "checks/effect-v4-lint/ (eslint.rules.js from skills/effect-v4/lint/, LICENSE from the root)",
   "own": [
     "check.sh"

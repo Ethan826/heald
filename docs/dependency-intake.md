@@ -78,15 +78,15 @@ reference config was checked against
 - Pinning: exact; `tools/tsdoc/check.sh` fails if the installed version
   differs from the pin.
 
-## Vendored code (github.com/Ethan826/skills, tag v2.1.0)
+## Vendored code (github.com/Ethan826/skills, tag v2.2.0)
 
 - Why: Claude Code launched by tarlatan reads only project and local
   settings, and Codex reads `.agents/skills`, so the house skills reach
   a supervised agent only as copies in the repository. The gates' fixtures
   and runners come from the same commit, so the gates test what the skills
   repository tested.
-- What, from commit `20813d257d969b6f97e7cea7b6f8becd84017cb7` (tag
-  v2.1.0), unmodified:
+- What, from commit `dcef495819b073f2397c4d53475cf2d0e9e93001` (tag
+  v2.2.0), unmodified:
   - `.claude/skills/`: `agent-baseline`, `decision-core-architecture`,
     `effect-v4`,
     `readable-functional-code`, `proof-dossier`,
@@ -108,7 +108,19 @@ reference config was checked against
   `bun run verify`, and record the tag here. History: vendored at
   v2.0.0 on 2026-12-13, then moved to v2.1.0 the same day to add
   `exact-and-total`; between the two tags only skill documents changed,
-  and the gates' copies are identical.
+  and the gates' copies are identical. Moved to v2.2.0 on 2026-12-14:
+  four files changed, all in `.claude/skills` (`agent-baseline/SKILL.md`,
+  and `proof-dossier`'s `SKILL.md`, `check-axioms.sh` and a new
+  `test-clean.sh`); the other three directories are byte-identical. The
+  new `check-axioms.sh` makes its work directory under `$TMPDIR` and
+  removes only the root's `.lake/build`, so heald's `proofs/bin/mktemp`
+  and `proofs/bin/lake` shims were removed. It is also stricter: the
+  words sorry or admit in any `.lean` file under the project root
+  outside `.lake/` fail it, comments included, as do any symbolic link
+  under the root outside `.lake/` and sorryAx in the regenerated report;
+  it no longer scans the build log. So each gate fixture is now its own
+  project under `proofs/fixtures/` (`gate-clean`, `gate-sorry`,
+  `gate-extra`).
 - License: MIT. A copy of the skills repository's `LICENSE` sits in each
   vendored directory, listed in its manifest.
 
@@ -173,9 +185,10 @@ reference config was checked against
   `bun run verify`, so that CI's build uses Mathlib's compiled files.
 - The axioms gate (T02b): `bun run proofs` runs the vendored
   `check-axioms.sh` on `proofs/heald` on every run, with a clean build of
-  heald. The gate's bare `lake clean` reaches the shim `proofs/bin/lake`,
-  which runs `lake clean heald` and so keeps Mathlib's build (ruling C1
-  of T02b); a witness checks on every run that the 152,630 entries
+  heald. The gate removes only heald's own `.lake/build` (skills v2.2.0;
+  T02b first did this through a `lake` shim, removed with that release)
+  and so keeps Mathlib's build; a witness checks on every run that the
+  152,630 entries
   under `.lake/packages` are unchanged and that `Heald.olean` was
   rebuilt (ruling C2). A passing `bun run proofs` on the T02b tree, run
   alone in the sandbox on 2026-12-14 after the last correction (ruling

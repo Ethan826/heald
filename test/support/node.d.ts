@@ -26,8 +26,23 @@ declare module "node:fs" {
     /** The entry's modification time, in milliseconds since the epoch, with any fraction the file system keeps. */
     readonly mtimeMs: number
   }
+  /** What `lstat` reports about one entry when asked for exact integers. */
+  export interface BigIntEntryStats {
+    /** Whether the entry is a directory. */
+    isDirectory(): boolean
+    /** Whether the entry is a symbolic link. */
+    isSymbolicLink(): boolean
+    /** Whether the entry is a regular file. */
+    isFile(): boolean
+    /** The entry's size in bytes. */
+    readonly size: bigint
+    /** The entry's modification time, in whole nanoseconds since the epoch. */
+    readonly mtimeNs: bigint
+  }
   /** Describes the entry at `path` itself, never what a link points to. */
   export function lstatSync(path: string): EntryStats
+  /** Describes the entry at `path` itself, with exact integer size and nanosecond time. */
+  export function lstatSync(path: string, options: { readonly bigint: true }): BigIntEntryStats
   /** The text stored in the symbolic link at `path`; throws when `path` is not a link. */
   export function readlinkSync(path: string): string
   /** Whether anything exists at `path`; never throws. */

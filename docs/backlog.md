@@ -60,15 +60,6 @@ Nothing open.
 
 ## Waiting on the skills repository
 
-- Drop `proofs/bin/mktemp` once a skills release fixes
-  `check-axioms.sh`'s bare `mktemp -d` (due in skills v2.2.0). Skills
-  will send the tag.
-- `check-axioms.sh` begins with a bare `lake clean`, which deletes every
-  package's build, Mathlib's included (design 11.4). T02b added the
-  shim `proofs/bin/lake`, which turns that one call into
-  `lake clean heald` (T02b, ruling C1). Remove the shim, its fixtures
-  and the witness's shim-specific checks when skills v2.2.0 lands with a
-  `check-axioms.sh` that cleans only the root package.
 - `check-axioms.sh` counts as theorems the field accessors of a
   structure whose fields are propositions, since Lean makes each one a
   theorem with a declaration range. Ask the skills repository for a gate
@@ -83,7 +74,8 @@ Nothing open.
 ## T02b findings for the coordinator
 
 Settled: the shim's mode 755 (set by the coordinator's logged change of
-2026-12-14), the nine accessors (ruling R2), and the owner column of
+2026-12-14; the shim itself went with skills v2.2.0), the nine
+accessors (ruling R2), and the owner column of
 `generated.txt` with its link rule (ruling R6, which supersedes R5 and
 R3). No T02b finding is open.
 

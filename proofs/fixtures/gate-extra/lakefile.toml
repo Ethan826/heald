@@ -1,0 +1,8 @@
+# A fixture for the axioms gate (proofs/check.sh): it must fail the gate on the report diff, since its proof relies on an axiom the committed report does not list.
+# Each fixture is its own project, since the gate searches every .lean
+# file under the project root for placeholders (skills v2.2.0).
+name = "gate-extra"
+defaultTargets = ["Extra"]
+
+[[lean_lib]]
+name = "Extra"

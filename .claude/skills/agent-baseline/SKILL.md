@@ -72,7 +72,9 @@ detail:
 
 ## Installing
 
-Run the script from wherever the skill is installed. `install` puts the
+Run the script from wherever the skill is installed, directly or with
+`bash`, never with `sh`: it uses bash syntax, and where `sh` is dash it
+fails. `install` puts the
 block in the file, or replaces an existing copy of it, and leaves every
 line outside the markers alone. Running it twice changes nothing.
 
