@@ -1,0 +1,86 @@
+{
+  "source": "docs/plans/2026-12-13-heald-design.md",
+  "approvedAtCommit": "273371e",
+  "approvedBy": "owner, 2026-12-13 (design ruling 14)",
+  "rule": "each entry is one fenced lean block whose first line starts '-- Statement.', hashed over the text between the fences, exactly as committed",
+  "blocks": [
+    {
+      "index": 1,
+      "header": "-- Statement. Heald/Grammar.lean",
+      "lines": 96,
+      "sha256": "731d2231d72576eef64c2ada528b2d5e122aa1e95dc69387990d3dafd16e7687"
+    },
+    {
+      "index": 2,
+      "header": "-- Statement. Heald/Lowered.lean and Heald/Mathlib.lean",
+      "lines": 149,
+      "sha256": "7c15e68142cc1e8bbf898a3b50d645efe929c9fd297827e08b5866f66d3a7083"
+    },
+    {
+      "index": 3,
+      "header": "-- Statement. Theorems G1 to G3.",
+      "lines": 29,
+      "sha256": "f403dcd1232a935e8f00dae52215d718df95ff550712c27422897fa6a9a77c3d"
+    },
+    {
+      "index": 4,
+      "header": "-- Statement. Heald/Mathlib.lean and Heald/Spec.lean",
+      "lines": 149,
+      "sha256": "c38e241ad9459736d03000ea9ddf347e16faa908e5724637749006bd9c5d2f4a"
+    },
+    {
+      "index": 5,
+      "header": "-- Statement. Heald/Analysis.lean: types the executable functions share.",
+      "lines": 87,
+      "sha256": "f20fb829a5824a42ffa3647520e9f9300b71e1697bb9aaa8027f93a5ca065ac1"
+    },
+    {
+      "index": 6,
+      "header": "-- Statement. Heald/Analysis.lean: nullable, productive, reachable (6.1, 6.2).",
+      "lines": 42,
+      "sha256": "15581adc3feaea87f3b637166bbaf8795cdeba1423f0635fe67ec33d94c5d4ac"
+    },
+    {
+      "index": 7,
+      "header": "-- Statement. Heald/Analysis.lean: FIRST and FOLLOW (6.3, 6.4).",
+      "lines": 47,
+      "sha256": "2521e8e5e166585c7b84cdbdffa2b1dc2bdc6040bb409f85de36cef16602a57b"
+    },
+    {
+      "index": 8,
+      "header": "-- Statement. Heald/Analysis.lean: left recursion (6.7).",
+      "lines": 53,
+      "sha256": "52e07c97db9c207966b634ac6553e617b702fcb0c5a7c952e352165461f38c52"
+    },
+    {
+      "index": 9,
+      "header": "-- Statement. Heald/Analysis.lean: items, factoring hints, empty trees (8.4, 6.8, 6.9).",
+      "lines": 89,
+      "sha256": "6d7d2a148d56c1e11ab27e3d9c0ae9b72087ff0fd113f91cc50318f1baecceb5"
+    },
+    {
+      "index": 10,
+      "header": "-- Statement. Heald/Analysis.lean: conflicts and `check` (6.6, 6.8).",
+      "lines": 66,
+      "sha256": "4dda8c4f57c36bdf213af2a095f03f30b991853ccbb02cf4c9b5f378e7d37b1f"
+    },
+    {
+      "index": 11,
+      "header": "-- Statement. Theorems G3c, A1 to A7, and H1 to H3k.",
+      "lines": 118,
+      "sha256": "5a3585e3f863478f65809c2772e9c80dd2a925081a544963f6be3ed4797e4be1"
+    },
+    {
+      "index": 12,
+      "header": "-- Statement. Theorems U1, P1 to P6 and L1 to L16.",
+      "lines": 134,
+      "sha256": "addd447b8920c45be4e3990e71619ae848b6154275d8063dbce789fc87aefa92"
+    },
+    {
+      "index": 13,
+      "header": "-- Statement. Heald/Parser.lean.",
+      "lines": 179,
+      "sha256": "9154c948001d84e527ac12c596405747614e2b0c193f71f5ce9ffff1110750d5"
+    }
+  ]
+}
