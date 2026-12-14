@@ -3,35 +3,37 @@
 Status: draft for the owner's approval, written 2026-12-13 for task T01
 (`docs/plans/2026-12-13-design-task.md`). Nothing here is built yet.
 Every theorem in this document is proposed: none has a kernel-checked
-proof. The owner's approval of this design is also the approval of the
-Lean statements in section 10 (ruling 14).
+proof. When the owner approves this design, that approval also covers
+the Lean statements in section 10 (ruling 14).
 
-How to read it. Sections 1 to 4 say what heald is for and why it is
-built this way. Sections 5 to 9 describe the library: the grammar, the
-analysis, the parser, expected-next and the character instance. Section
-10 states the Lean model and its theorems exactly, and section 11 says
-how the proofs are tied to the TypeScript that ships. Sections 12 to 17
-are for the builder: the module map, where each algorithm comes from,
-worked examples, the checks, an adversarial review and the order of
-work. Sections 18 and 19 list later work and the owner's open questions.
+Sections 1 to 4 say what heald is for and why it is built this way.
+Sections 5 to 9 describe the library: the grammar, the analysis, the
+parser, expected-next and the character instance. Section 10 states the
+Lean model and its theorems exactly, and section 11 says how the proofs
+are tied to the TypeScript that ships. Sections 12 to 17 are for the
+builder: the module map, where each algorithm comes from, worked
+examples, the checks, an adversarial review and the order of work.
+Sections 18 and 19 list later work and the owner's open questions.
 
-Conventions used throughout:
+The document uses these conventions throughout:
 
 - "Entry n" is entry n of `docs/references/parsing-sources.md`. An entry
-  is cited only for what its part (c) says it contains. Where only a
+  is cited only for what its part (c), the summary of what the work
+  contains, says it contains. Where only a
   section title was checked, the citation says "title only", and no
   algorithm or theorem rests on it.
 - "Mathlib note" is `docs/references/mathlib-cfg.md`; "JSON note" is
   `docs/references/json-rfc8259.md`.
-- "Owner ruling n" and "C n" are the rulings in the task. "Guard n" is
-  one of the owner's four guards against later rewiring (listed in
-  section 3).
-- Each decision gives its anchor: (A1) established computer science
-  with its published proofs, (A2) the choices of well-tested libraries,
-  (A3) proofs tied to the shipped code, (A4) strong tests.
-- "Hand trace" marks evidence worked by hand while writing. T01 ran no
-  executable checks (C16); every executable check here is proposed for
-  a named tranche in section 17.
+- "Owner ruling n" is a ruling of the owner and "C n" a ruling of the
+  coordinator, both recorded in the task. "Guard n" is one of the
+  owner's four guards against later rewiring (listed in section 3).
+- Each decision states its anchor, the kind of evidence it rests on:
+  (A1) established computer science with its published proofs, (A2) the
+  choices of well-tested libraries, (A3) proofs tied to the shipped
+  code, (A4) strong tests.
+- "Hand trace" marks evidence the author worked out by hand while
+  writing this design. T01 ran no executable checks (C16); every
+  executable check here is proposed for a named tranche in section 17.
 - Grammar rules in examples are written `A -> x B | ε` inside code
   formatting, where `ε` is the empty sequence.
 
@@ -59,8 +61,8 @@ The owner cannot judge parsing theory on its merits and said so. This
 design is therefore built so that each part can be judged by something
 other than the author's word: a published result, the choice of a
 well-tested library, a kernel-checked proof about the very functions the
-TypeScript transcribes, or a test with an independent oracle. The
-principle is the vision's: always do the most rigorous thing.
+TypeScript transcribes, or a test with an independent oracle. This
+follows the vision's principle: always do the most rigorous thing.
 
 ## 2. Goals, non-goals and anti-goals
 
@@ -117,7 +119,8 @@ From `vision.md`, "Anti-goals":
 
 ## 3. Constraints
 
-Each constraint, its source, and the section that meets it.
+The table gives each constraint, its source and the section that meets
+it.
 
 | Constraint | Source | Where |
 | --- | --- | --- |
@@ -136,8 +139,8 @@ Each constraint, its source, and the section that meets it.
 
 ### Rulings and guards, with pointers
 
-Every ruling of the owner and of the coordinator, each approved guard,
-and the section where it is applied.
+The table lists every ruling of the owner and of the coordinator, and
+each approved guard, with the section where the design applies it.
 
 | Ruling | What it settles | Where |
 | --- | --- | --- |
@@ -180,8 +183,8 @@ and the section where it is applied.
 
 ## 4. Approaches
 
-The owner decided four questions on 2026-12-13. For each: the options,
-what each trades off, and the choice.
+The owner decided four questions on 2026-12-13. For each question, this
+section gives the options, what each trades off, and the choice.
 
 ### 4.1 What a grammar means (owner ruling 1)
 
@@ -190,9 +193,9 @@ what each trades off, and the choice.
 | Context-free grammar, unordered choice | A grammar denotes a language, a set of strings, defined by derivations. Choice between alternatives is symmetric, so the analysis can reason about every branch. Mathlib defines the language, so the proofs rest on a definition heald did not write (Mathlib note). | Some grammars are ambiguous, and ambiguity is undecidable in general (entry 9). heald needs a decidable sufficient condition (4.2). |
 | Parsing expression grammar, ordered choice (entry 13) | "PEGs instead use prioritized choice", so a PEG cannot be ambiguous and parses in linear time (entry 13). | A mistake in a grammar is resolved silently by the order of alternatives. The meaning of a grammar is its procedure, so the analysis is weaker: a later alternative can be dead with no warning. |
 
-Choice: context-free meaning with unordered choice, stated against
-Mathlib's `ContextFreeGrammar.language` (A1: entry 13 for the contrast;
-the Mathlib note for the definition).
+The owner chose context-free meaning with unordered choice, stated
+against Mathlib's `ContextFreeGrammar.language` (A1: entry 13 for the
+contrast; the Mathlib note for the definition).
 
 ### 4.2 Which grammars heald accepts (owner ruling 2)
 
@@ -210,13 +213,13 @@ the unambiguous grammars. It accepts a decidable subclass instead.
 | Typed context-free expressions (entry 2) | Before input, by type checking | Uses FLast in place of FOLLOW; well-typed grammars are proved unambiguous (entry 2). A close cousin; section 10.9 compares. |
 | LL(1) by derivatives and zippers (entry 4) | Before input | Uses "should-not-follow" sets in place of FOLLOW (entry 4). Also a cousin; section 10.9. |
 
-Choice: LL(1) with classical nullability, FIRST and FOLLOW, checked by
-`check` before a grammar can parse (A1: entries 3, 10 and 11; A2:
-Swierstra and Duponcheel restricted their applicative parsers to LL(1)
-with static first sets and nullability, entry 1). The LL(1) check is
-sufficient for unambiguity and is not necessary for it: `S -> a | a b`
-is unambiguous and refused. That LL(1) implies unambiguity has no
-checked source (entry 10 marks it NOT FOUND), so heald proves it
+The owner chose LL(1) with classical nullability, FIRST and FOLLOW,
+checked by `check` before a grammar can parse (A1: entries 3, 10 and 11;
+A2: Swierstra and Duponcheel restricted their applicative parsers to
+LL(1) with static first sets and nullability, entry 1). The LL(1) check
+is sufficient for unambiguity and is not necessary for it:
+`S -> a | a b` is unambiguous and refused. No checked source shows that LL(1)
+implies unambiguity (entry 10 marks it NOT FOUND), so the design proposes to prove it
 (theorem U1, section 10.6).
 
 heald never rewrites a grammar. A conflict is reported with both
@@ -231,10 +234,10 @@ it, with a left-factored form for the author to adopt (C7, section 6.8).
 | A character-only core | Simpler types | A lexer would need a core change; the proofs would be about code points only. |
 | Two levels in 1.0 (lexer, then grammar), as typescript-parsec does (`docs/prior-art.md`, checked by `npm view` for version only) | Expected sets over tokens read better | More machinery before the first user is served. |
 
-Choice: generic core, character instance in 1.0, no lexer (A1: the
-Mathlib note; A2: labels as Parsec's `<?>`, entry 12, give named
-expectations without a lexer). Guard 1 holds from the first test: the
-core is exercised on a structured token alphabet (section 5.3).
+The owner chose a generic core, a character instance in 1.0 and no lexer
+(A1: the Mathlib note; A2: labels as Parsec's `<?>`, entry 12, give
+named expectations without a lexer). Guard 1 holds from the first test:
+the core is exercised on a structured token alphabet (section 5.3).
 
 ### 4.4 How the proofs reach the code (owner ruling 6)
 
@@ -246,9 +249,9 @@ core is exercised on a structured token alphabet (section 5.3).
 | No proofs, a bounded oracle only (`docs/lean.md`, "Proposal") | Tests only | Superseded by owner rulings 6 and 7. |
 | Translation validation (entry 18): check each artifact against the grammar | A verified checker per artifact | Fits generated automata; heald has no generated artifact to validate. |
 
-Choice: verification-guided development (A1 and A3: entry 6 reports 4
-soundness bugs found by proof and 21 by differential and property
-testing in Cedar).
+The owner chose verification-guided development (A1 and A3: entry 6
+reports 4 soundness bugs found by proof and 21 by differential and
+property testing in Cedar).
 ## 5. The grammar
 
 ### 5.1 The combinators
@@ -287,8 +290,8 @@ The character instance adds `char`, `string`, `range`, `anyOf`,
 (section 9.4); all of them build `terminal` and `zipWith` nodes.
 
 Repetition is primitive. The task's input domain lists recursion
-through named references as the way to recurse, and `many` could be
-written with a named rule (`R -> g R | ε`). A combinator cannot invent
+through named references as the way to recurse, so `many` could be
+written as a named rule (`R -> g R | ε`). But a combinator cannot invent
 a rule name without either breaking plain data (a thunk) or giving the
 rule an identity that depends on how the grammar was assembled. So
 `Many` is a primitive whose meaning is defined by its lowering, a fresh
@@ -371,11 +374,12 @@ resolver to the same rule:
 - The list entry point, `Rules.fromList<T, V>(build, start)`, where
   every rule has the one result type `V`, as in the Lean model. `build`
   receives `ref: (name: string) => Grammar<T, V>` and returns the list
-  of `[name, grammar]` pairs, of which the builder keeps only a frozen
-  copy, in the private field `#rules` of a frozen instance of a second
-  Domain class, `ListRules` (see "Rule snapshots" below). A reference's resolver finds the
-  first rule of that name in the copy, as Lean's `Grammar.lookup` does (10.2), and
-  returns `Option.none()` when there is none. This is the form that the
+  of `[name, grammar]` pairs. The builder keeps only a frozen copy of
+  that list, in the private field `#rules` of a frozen instance of a
+  second Domain class, `ListRules` (see "Rule snapshots" below). A
+  reference's resolver finds the first rule of that name in the copy,
+  as Lean's `Grammar.lookup` does (10.2), and returns `Option.none()`
+  when there is none. This is the form that the
   wire reader, the generators and any future loader use, and it can
   hold R1 and R2, which `check` reports.
 
@@ -384,8 +388,8 @@ against the grammar it returns. For the record form it is always
 `some`. For the list form it is `none` only for an undefined name,
 which `check` refuses, so a checked grammar never meets it; if it did,
 evaluation would return `none` and the parse would end in D5, the
-mirror of Lean's `seval` returning `none`. The TypeScript check T03
-must pass is that the record type above compiles with no cast; if
+mirror of Lean's `seval` returning `none`. T03 must pass one
+TypeScript check: the record type above compiles with no cast. If
 TypeScript needs one, the tranche stops and reports the line (5.4).
 
 #### Rule snapshots
@@ -397,37 +401,39 @@ an alias to it, and assign to it after `check`. Take the rule set
 `start = ref("x")`, `x = as(token(a), 1)`, built with
 `Rules.define<{ start: number; x: number }>()`, where `token(a)`
 stands for `terminal(c)` with `c` the class of the test alphabet's
-kind `a` (5.3). `check` passes. If the
-builder kept the returned record, the caller could then assign
+kind `a` (5.3). `check` passes. If the builder kept the returned record, the caller could then assign
 `x = pure(0)` through the alias. The checked grammar's lowered form and
 tables would still describe `as(token(a), 1)`, so the parser on input
 `a` would build the tree `one(tok(a))` under the reference, while the
 resolver would now return `pure(0)`, which expects `unit`. Evaluation
 would fail, and the parse would end in D5 after a successful `check`.
-The list form has the same hole through the returned array, and through
-any `[name, grammar]` pair the caller keeps.
+The list form is open to the same change through the returned array,
+and through any `[name, grammar]` pair the caller keeps.
 
-So both builders take ownership of an immutable snapshot of the rules
-when the rule set is constructed. The record or list the caller passed
-in is the case the guarantee covers: an alias to it is ordinary use of
-the public API, and the snapshot makes it harmless.
+So each builder, when it constructs the rule set, takes an immutable
+snapshot of the rules and owns it. The guarantee covers the record or
+list the caller passed in: keeping an alias to it is ordinary use of
+the public API, and the snapshot makes the alias harmless.
 
-The guarantee and its trust boundary (owner ruling, 2026-12-13): for a
-grammar and input built through heald's public API, when no other code
-mutates heald's objects or the JavaScript built-ins heald uses, D5 is
-never produced; theorem P1 proves this for the model, and P1p for
-expected-next. In-process tampering, by other code running in the same
-JavaScript program, is a stated assumption, which heald does not guarantee
-against: patched built-ins, `Proxy` wrapping of heald's objects, and
-reflection on heald's objects (`Reflect.set`, `Object.defineProperty`,
-assignment to a prototype) are outside what heald promises. The
-mechanisms below that go past the snapshot (the private field `#rules`,
-frozen instances, classes, prototypes, nodes, owners, cursors and
-checked grammars) are defense in depth. They make the common forms of
-tampering fail loudly or do nothing, and K20 checks them, but the claim
-does not rest on them, and reviews do not hunt for further tampering
-routes. A caller can reach six kinds of object after `check`: the record
-or list it passed in, the rule set, the nodes, the owner, the cursors
+The guarantee and its trust boundary follow an owner ruling of
+2026-12-13. For a grammar and input built through heald's public API,
+when no other code mutates heald's objects or the JavaScript built-ins
+heald uses, D5 is never produced; theorem P1 proves this for the
+model, and P1p for expected-next. heald assumes, and does not
+guarantee, that no other code running in the same JavaScript program
+tampers with it: patched built-ins, `Proxy` wrappers around heald's
+objects, and reflection on heald's objects (`Reflect.set`,
+`Object.defineProperty`, assignment to a prototype) are outside what
+heald promises. The mechanisms below that go past the snapshot (the
+private field `#rules`, frozen instances, classes, prototypes, nodes,
+owners, cursors and checked grammars) are defense in depth. They make
+the common forms of tampering fail loudly or do nothing, and K20
+checks them, but the guarantee does not rest on them, and reviews do
+not hunt for further tampering routes.
+
+A caller can reach six kinds of object after `check` (the record and
+the list are one kind, with a bullet each): the record or list it
+passed in, the rule set, the nodes, the owner, the cursors
 heald builds for it (7.4), and the checked grammar (with anything a
 result shares with it). Each has its own runtime mechanism:
 
@@ -442,8 +448,8 @@ result shares with it). Each has its own runtime mechanism:
   copies each pair's name and grammar into a fresh frozen pair inside a
   fresh frozen array. Copying the outer array alone would not be
   enough: a caller who kept a pair could still assign its grammar slot.
-- The rule set itself (defense in depth). `RecordRules` and `ListRules` hold the snapshot
-  in the ECMAScript private field `#rules`, which no code outside the
+- Protecting the rule set itself is defense in depth. `RecordRules`
+  and `ListRules` hold the snapshot in the ECMAScript private field `#rules`, which no code outside the
   class body can read, assign or replace: `Reflect.set(ruleSet, "rules", …)`
   names a different, public property, and nothing in heald reads one.
   The constructor freezes the instance as its last step, so its public
@@ -453,8 +459,8 @@ result shares with it). Each has its own runtime mechanism:
   freezes the class and its prototype when it loads, so a method cannot
   be replaced through the prototype either. A frozen object cannot have
   its prototype changed.
-- Nodes (defense in depth). Every smart constructor of `src/domain/Grammar.ts` returns a frozen
-  node whose children are nodes those constructors made, so a node the
+- Protecting nodes is defense in depth. Every smart constructor of
+  `src/domain/Grammar.ts` returns a frozen node whose children are nodes those constructors made, so a node the
   caller holds, such as the `as(token(a), 1)` above, cannot be changed
   either. A reference node holds its owner, its name and its resolver,
   and the resolver reads only the private snapshot.
@@ -467,8 +473,8 @@ result shares with it). Each has its own runtime mechanism:
   computed from the input, never a value a caller chose. The freezing is
   defense in depth; what the guarantee needs is that no caller supplies
   a cursor.
-- The checked grammar (defense in depth). `makeChecked` (`src/domain/Checked.ts`) freezes
-  every container it receives before it returns, deepest first: the
+- Protecting the checked grammar is defense in depth. `makeChecked`
+  (`src/domain/Checked.ts`) freezes every container it receives before it returns, deepest first: the
   lowered form, its node list, each `[id, shape]` pair, each shape and
   each array a shape holds, and each node id with its path; each of the
   four tables, each `[id, entry]` pair, and each entry heald built (an
@@ -485,15 +491,15 @@ result shares with it). Each has its own runtime mechanism:
   the tables.
 
 A checked grammar holds the snapshot rule set and the lowered form and
-tables that `check` computed from it. Through the public API no caller
-can reach the snapshot, and heald itself never writes to any of them, so
-under the trust boundary above the lowered form, the tables, the parser
-and every resolver read the same rules for as long as the checked
-grammar exists. This is the assumption the Lean model makes for free:
-there a `Grammar` is a value, and nothing can change it after `check`
-(11.7).
+tables that `check` computed from it. No caller can reach the snapshot
+through the public API, and heald itself never writes to the snapshot,
+the lowered form or the tables. So, under the trust boundary above, the
+lowered form, the tables, the parser and every resolver read the same
+rules for as long as the checked grammar exists. The Lean model makes
+this assumption for free: there a `Grammar` is a value, and nothing can
+change it after `check` (11.7).
 
-The stated assumptions, none of them a guarantee:
+heald states three assumptions and guarantees none of them:
 
 1. No other code in the same program mutates heald's objects: no
    reflection on them (`Reflect.set`, `Object.defineProperty`,
@@ -511,12 +517,12 @@ The stated assumptions, none of them a guarantee:
    hands heald, as Effect code requires. A function whose closure reads
    mutable state is outside that assumption.
 
-The guarantee's own regression is the record and list cases of check
-K20 below, which use the public API only: an alias kept to what `build`
-returned. The node, rule-set and checked cases of K20 use reflection,
-which is outside the guarantee; they are defense-in-depth checks,
-labeled so in section 15, and they stay so that a change that drops a
-freeze or the private field is caught.
+The regression test for the guarantee itself is the record and list
+cases of check K20 below. They use the public API only: each keeps an
+alias to what `build` returned. The node, rule-set, cursor and checked
+cases of K20 use reflection, which is outside the guarantee. Section 15 labels
+them defense-in-depth checks, and they stay so that K20 catches a change
+that drops a freeze or the private field.
 
 Check K20 (section 15) runs through the Domain builders over the
 structured test alphabet. It builds `start = ref("x")`,
@@ -540,8 +546,8 @@ fresh `check`, `Reflect.set` on its `source` (with the rule set of
 `lowered`'s node list for `x`'s root (with the pair of that id and the
 shape `pure 0`), on the element of the FIRST table for `x`'s root (with
 the pair of that id and the empty class), and on the entry slot of that
-table pair (with the empty class); each must return `false`. After each attempt, `lookup("x")` on the rule set must
-still return the original node, `check` must return the same result as
+table pair (with the empty class); each must return `false`. After
+each attempt, `lookup("x")` on the rule set must still return the original node, `check` must return the same result as
 before, and `parse` on `a`, with the same `Checked` in the checked case,
 must return `Result.succeed(1)`, never D5 or a syntax error.
 Planted defect M73, a record builder that keeps the returned record in
@@ -563,18 +569,18 @@ the parser still admits `a` at `x`'s root from the FIRST table, `expand`
 finds the shape `pure 0`, and `parse` on `a` ends in D5. At the FIRST
 table, the step at `x`'s root finds `a` outside the empty class and
 `x`'s root is not nullable, so `parse` on `a` ends in a syntax error;
-the entry slot gives the same. Both are wrong where `Result.succeed(1)`
-is required. M79, a `fromArray` that returns an unfrozen cursor, fails
+the entry slot gives the same. Both results are wrong, because K20
+requires `Result.succeed(1)`. M79, a `fromArray` that returns an unfrozen cursor, fails
 the cursor case: `Reflect.set` returns `true`, and the parse of `a` run
 on that cursor through the internal Features `parse` gets fuel
 `4 · L · 0 + 2`, too little, and ends in D5. M73 and M74 break the
 guarantee itself; M75 to M79 break only the defense in depth.
 
-The guarantee also needs that no caller can supply a cursor, which
-check K21 (section 15) covers. At runtime it lists what every package
-entry point exports and fails if `fromArray`, `fromString` or a cursor
-type is among them. At the type level (vitest's
-`expectTypeOf`) it asserts that the input parameter of the public
+The guarantee also requires that no caller can supply a cursor, and
+check K21 (section 15) covers this. At runtime it lists what every
+package entry point exports and fails if `fromArray`, `fromString` or a
+cursor type is among them. At the type level (vitest's `expectTypeOf`)
+it asserts that the input parameter of the public
 `parse` and `expectedNext` is exactly `ReadonlyArray<T>` and that of
 `Text.parse` and `Text.expectedAfter` exactly `string`. Planted defect
 M80, a facade that re-exports `fromArray`, fails the runtime half;
@@ -594,12 +600,12 @@ rule body copied from the first set. Its resolver still reads the first
 set, while `check` and the parser read the name in the second. Without
 a further rule the two would disagree. Take a first rule set whose
 rule `x` is `pure(0)`, and a second whose rule `x` is
-`as(char("a"), 1)`, both of type `number`. Suppose the second set's start rule
-is the first set's reference to `x`. `check` would validate the second
-set's `x` by name, and on the input `a` the parser would build, under
-the reference, the tree `one(tok(a))` of the second set's `x`.
-Evaluation would then hand that subtree to the first
-set's `pure(0)`, which expects `unit`, and the parse would end in D5
+`as(char("a"), 1)`, both of type `number`. Suppose the second set's
+start rule is the first set's reference to `x`. `check` would validate
+the second set's `x` by name, and on the input `a` the parser would
+build, under the reference, the tree `one(tok(a))` of the second set's
+`x`. Evaluation would then hand that subtree to the first set's
+`pure(0)`, which expects `unit`, and the parse would end in D5
 after a successful `check`.
 
 heald rules this out with ownership, enforced by a named refusal:
@@ -638,8 +644,8 @@ set's start rule is the first set's whole `y` body, `map` over that
 reference. The `map` node is `⟨start, []⟩` and its child, the
 reference, is `⟨start, [0]⟩` (5.5, the `Map` row of the lowering
 table), so `check` must return exactly
-`[ForeignReference("x", ⟨start, [0]⟩)]`. Planted defect M50, a `check` that skips
-the ownership test, accepts the grammar, and `parse` on `a` then ends
+`[ForeignReference("x", ⟨start, [0]⟩)]`. Planted defect M50, a `check`
+that skips the ownership test, accepts the grammar, and `parse` on `a` then ends
 in D5; K18 also asserts that no input gives D5 after a successful
 `check`.
 
@@ -655,7 +661,8 @@ typing is a TypeScript refinement that guarantees each function gets a
 value of the type it expects; it does not change which value it gets,
 and the gap table (11.7) lists it.
 
-Worked example (hand trace): two rules with different result types.
+The following example, traced by hand, has two rules with different
+result types.
 
 ```ts
 // Sketch, facade. `num` yields a number; `list` yields an array of them.
@@ -700,8 +707,8 @@ export interface TerminalAlgebra<T, C> {
 // Derived, not supplied: isEmpty(c) = Option.isNone(witness(c)).
 ```
 
-Laws each instance must satisfy, tested per instance by property tests
-(section 15): `member(union(a, b), t)` is `member(a, t) || member(b,
+Each instance must satisfy the following laws, which property tests
+check per instance (section 15): `member(union(a, b), t)` is `member(a, t) || member(b,
 t)`; `member(intersection(a, b), t)` is `member(a, t) && member(b, t)`;
 `witness(c)` is `none` exactly when no terminal `t` is a member, and
 when it is `some(t)`, `member(c, t)` holds and `t` comes first among
@@ -716,8 +723,8 @@ under the instance's equality count as one place in the order, and the
 witness is the token that the order's rule names for that place.
 
 So a class is inhabited exactly when it is non-empty, and emptiness is
-a statement about actual terminals. The
-witness is what a conflict report shows as its concrete shared terminal
+a statement about actual terminals. The witness is what a conflict
+report shows as its concrete shared terminal
 (6.6), and what the Lean model's `Realized` hypothesis (below) asks of
 every class in a grammar.
 
@@ -735,8 +742,8 @@ every `k` in `kinds`, checked by K3. It is what makes every kind
 inhabited: without it, a class holding a kind that no token has would
 be non-empty as a set of kinds and empty as a set of tokens.
 
-Decidable predicates (C15). A class is never an arbitrary function
-`(t: T) => boolean`, because the analysis must intersect classes and
+A class is never an arbitrary function `(t: T) => boolean` (C15),
+because the analysis must intersect classes and
 decide emptiness, and a bare function supports neither. A decidable
 predicate enters a grammar through the instance, which turns it into
 an exact class:
@@ -748,8 +755,8 @@ an exact class:
   shipped helpers (`asciiDigit`, `hexDigit` and the others of 9.4) are
   written as ranges directly and pay nothing.
 - kinds: `satisfyKind(p)` takes a predicate on kinds and evaluates it
-  on each kind in `kinds`. A predicate on tokens could
-  separate two tokens of the same kind, which the class law forbids, so
+  on each kind in `kinds`. A predicate on tokens could separate two
+  tokens of the same kind, which the class law forbids, so
   the type does not offer it.
 - representatives: no predicate form. Each class of this instance is
   the union of the representatives named, since the instance has no
@@ -766,12 +773,12 @@ text: "2" }`, which are distinct and equal under the supplied equality:
 - `token(num1)` accepts the input `num2`;
 - `map(token(num1), (t) => t.text)` on the input `num2` yields `"2"`.
 
-This test alphabet is guard 1: the generic core is exercised on
-structured tokens, with equal-but-distinct values, from the first
-Features tranche (section 17).
+This test alphabet is guard 1: from the first Features tranche on
+(section 17), tests exercise the generic core on structured tokens with
+equal-but-distinct values.
 
-How classes reach Mathlib, whose rules form a finite set: the Lean
-model (section 10.2) takes a kind type `K` and a function `kind : T ->
+Mathlib's rules form a finite set, so classes reach Mathlib through
+kinds. The Lean model (section 10.2) takes a kind type `K` and a function `kind : T ->
 K`, and a class is a `Finset K`. A class node expands to one Mathlib
 rule per kind in the class, a finite set. For the kinds instance this
 is exact. For code points, `K` is the type of Unicode scalar values,
@@ -785,8 +792,9 @@ quotient language determines the token language. That last step is an
 argument, not yet checked; the representatives instance has its own
 property tests (section 15, check K3).
 
-The kind language and the token language. Mathlib's language is a set
-of strings of kinds, while C1 speaks of tokens. The two agree only when
+Mathlib's language, the kind language, is a set of strings of kinds,
+while C1 speaks of tokens. The kind language and the token language
+agree only when
 every kind a grammar's classes mention is the kind of some token. In
 Lean this is the hypothesis `Lowered.Realized g kind` (10.3): for every
 class node and every kind in its class, some token has that kind.
@@ -820,8 +828,8 @@ rules, so an alias the caller kept to the record or list it passed in
 cannot reach them, and heald never writes to a grammar or a checked
 grammar. That holds within the trust boundary of 5.2, "Rule
 snapshots": no other code mutates heald's objects or the built-ins it
-uses. In-process tampering (patched built-ins, `Proxy` wrapping,
-reflection on heald's objects) is a stated assumption. As defense in
+uses. The absence of in-process tampering (patched built-ins, `Proxy`
+wrapping, reflection on heald's objects) is a stated assumption. As defense in
 depth, every node is frozen when it is built, the snapshot sits in the
 ECMAScript private field `#rules` of a frozen rule set, and
 `makeChecked` deeply freezes the checked grammar.
@@ -844,8 +852,8 @@ untyped data. Values are computed afterward by walking the typed source
 grammar together with the untyped derivation tree (7.5), so the typed
 code never meets an untyped value. The walk crosses from one rule to
 another through each reference node's resolver (5.2), never through a
-lookup by name, so it keeps the referenced rule's type as well. If the Domain tranche finds a place
-where TypeScript needs a cast, it stops and reports the line and the
+lookup by name, so it keeps the referenced rule's type as well. If the
+Domain tranche finds a place where TypeScript needs a cast, it stops and reports the line and the
 rule (AGENTS.md, "Agent baseline").
 
 Smart constructors build nodes and check nothing that needs the whole
@@ -885,13 +893,16 @@ G3c). Stage 1 of `check` refuses the other cases (R2, R3), so every
 checked grammar's lowered form is closed (theorem H1c). The analysis
 theorems that read a node's table entry where the node may lack a
 definition assume closedness, because a table has no row for an
-undefined node and returns its default there (10.5). The lowered form is an ordinary context-free
-grammar over classes, with one nonterminal per node, as the Mathlib note
-anticipates ("each combinator node and each reference becomes a
-nonterminal"). The analysis, the parser and expected-next read only the
-lowered form. Because a lowering mistake would mislead all three in the
-same way, section 11.6 adds evidence that bypasses it (C16), and theorem
-G2 in section 10.3 proves it preserves derivations and values.
+undefined node and returns its default there (10.5).
+
+The lowered form is an ordinary context-free grammar over classes, with
+one nonterminal per node, as the Mathlib note anticipates ("each
+combinator node and each reference becomes a nonterminal"). The
+analysis, the parser and expected-next read only the lowered form. A
+mistake in the lowering would mislead all three in the same way, so
+section 11.6 adds evidence that bypasses the lowering (C16), and
+theorem G2 in section 10.3 proves that the lowering preserves
+derivations and values.
 
 ### 5.6 Values, derivations and the map assumption (C4)
 
@@ -916,12 +927,12 @@ string has such a derivation exactly when it is in Mathlib's `language`
 of the translated grammar, and theorem P2 says a successful parse
 returns the value of the unique derivation of its input.
 
-The assumption about user functions: every function passed to `map`,
-`zipWith` and `many` is pure and total, as the core's own code is
+This design assumes that every function passed to `map`, `zipWith`
+and `many` is pure and total, as the core's own code is
 required to be (AGENTS.md). heald does not catch an exception thrown by
 one; it propagates as a defect. heald calls each such function once per
 node of the derivation tree that uses it, at evaluation time, and never
-during `check` or the analysis. The Lean model has the same functions as
+during `check` or the analysis. In the Lean model these functions are
 Lean functions, which are pure and total by construction of the
 language.
 
@@ -970,10 +981,11 @@ uses. Both builders keep their own snapshot of the rules, so a caller
 who kept an alias to the record or list it passed to a builder can
 assign to the alias, but the rule set, its lowered form and the tables
 `check` computed from it do not see the change (K20, record and list
-cases); and heald never writes to them. In-process tampering (patched
-built-ins, `Proxy` wrapping, reflection on heald's objects) is a stated
-assumption, and heald gives no guarantee against it. As defense in depth, the snapshot sits in
-the private field `#rules` of a frozen rule set, every node is frozen,
+cases). heald itself never writes to them. heald assumes there is no
+in-process tampering (patched built-ins, `Proxy` wrapping, reflection on
+heald's objects), and gives no guarantee against it. As defense in
+depth, the snapshot sits in the private field `#rules` of a frozen rule
+set, every node is frozen,
 and `makeChecked` freezes the `Checked` object, its lowered form and
 every table container before `check` returns it, so the usual
 reflective assignments return `false` and change nothing (K20, the
@@ -1007,8 +1019,9 @@ right-hand side of a production of a node reachable after round `k`.
 Source: none of the checked entries defines productivity or
 reachability, so neither definition rests on a citation. The rules
 above are this design's own statement of the two properties (provenance
-rows 2b and 2c), and theorems A2 and A2r state them against Mathlib's
-derivation relation, which is the reference that settles them.
+rows 2b and 2c). Theorems A2 and A2r state them against Mathlib's
+derivation relation, and that relation is the reference that settles
+them.
 
 heald refuses every nonproductive node that a grammar author could fix
 in one place (refusal R4, 6.8), and every unreachable rule (refusal R5;
@@ -1021,8 +1034,8 @@ below equal to the language-based ones (theorems A3 and A4).
 
 `first(n)` is the class of terminals that can begin a string derived
 from `n`. For a right-hand side `x1 .. xr`, its first class is the union
-of the first classes of `x1 .. xi`, where `x1 .. x(i-1)` are all
-nullable nodes; a class symbol contributes itself and stops the scan.
+of the first classes of `x1 .. xi`, where `i` is the largest index
+such that `x1 .. x(i-1)` are all nullable nodes; a class symbol contributes itself and stops the scan.
 Round `k + 1` sets `first(n)` to the union, over `n`'s productions, of
 the first class of the right-hand side computed with the round-`k`
 values.
@@ -1051,7 +1064,7 @@ stated here (provenance row 3).
 ### 6.4 FOLLOW, and its conventions (C1)
 
 `follow(n)` is a set of lookaheads: terminals, as a class, plus a flag
-for end of input. Conventions:
+for end of input. heald computes it under these conventions:
 
 - End of input follows the start node.
 - Only productions whose left-hand node is reachable contribute. An
@@ -1064,7 +1077,7 @@ for end of input. Conventions:
 - Round `k + 1` recomputes every FOLLOW set from the round-`k` sets,
   after nullable and FIRST are final.
 
-The specification is in terms of the contexts a node occurs in
+The specification defines FOLLOW by the contexts a node occurs in
 (Statement `FollowSpec`, section 10.4): terminal `t` is in `follow(n)`
 when the start derives `u n t z` for terminal strings `u` and `z`; end
 of input is in it when the start derives `u n`. Because these contexts
@@ -1117,9 +1130,9 @@ zero (skill `exact-and-total`, review check 1). The bound suffices:
 
 In Lean, each analysis is a function `iterate step (L + 1) init`,
 structurally recursive on the round count, which Lean's totality checker
-accepts (owner ruling 7). That the bound reaches the least fixpoint is
-part of each correctness theorem (A1 to A6), so a fixpoint loop with
-too small a bound would fail its proof. In TypeScript, the same rounds
+accepts (owner ruling 7). Each correctness theorem (A1 to A6) includes
+the fact that the bound reaches the least fixpoint, so a fixpoint loop
+with too small a bound would fail its proof. In TypeScript, the same rounds
 run as a bounded unfold (section 7.7) whose count is the measure.
 
 The bound argument is this design's own: the notes give the definitions
@@ -1149,7 +1162,7 @@ unambiguous, its two alternatives both predict `a`, and heald refuses
 it. heald does not claim to detect every ambiguous grammar, and cannot
 (entry 9).
 
-A conflict is one of three kinds, kept for its message:
+A conflict has one of three kinds, which heald keeps for the message:
 
 | Kind | Meaning | Example |
 | --- | --- | --- |
@@ -1162,8 +1175,8 @@ The witness of a conflict is a lookahead, which may be end of input
 end-of-input flag, and one concrete witness taken from it: end of input
 when the flag is set, and otherwise `witness(shared)` from the
 instance's algebra (5.3), a real terminal that both alternatives
-predict. The flag and `witness` together never fail on a reported
-conflict: the check reports a pair only when the flag is set or
+predict. Between them, the flag and `witness` always yield a witness
+for a reported conflict: the check reports a pair only when the flag is set or
 `isEmpty(shared)` is false, and `isEmpty` is defined as "`witness`
 returns none". The rendered message shows the witness and how many
 other lookaheads are shared. For the kinds instance the witness is the
@@ -1172,10 +1185,10 @@ other lookaheads are shared. For the kinds instance the witness is the
 Sources: the predict condition is the LL(1) condition of entry 3
 ("generates an LL(1) parse table if such a table exists"), entry 10,
 section 4.4.3, and entry 11, sections 8.2.2 and 8.2.3 (titles only).
-heald's check uses one global FOLLOW per node; entry 11's section 8.2.3,
-"LL(1) versus Strong-LL(1)", treats the difference between this and
-other formulations, and its content was not checked, so heald relies on
-no claim about it. heald's own definition of the check is the predict
+heald's check uses one global FOLLOW per node. Entry 11's section
+8.2.3, "LL(1) versus Strong-LL(1)", treats the difference between this
+and other formulations, but its content was not checked, so heald relies
+on no claim about it. heald's own definition of the check is the predict
 condition above, and theorems U1, P1 to P5 are proved about that
 definition directly.
 
@@ -1184,10 +1197,10 @@ definition directly.
 Node `n` left-calls node `m` when some production of `n` has `m` after a
 prefix of nullable nodes. A grammar is left-recursive when the
 left-call relation has a cycle. heald computes, for each node, the set
-of nodes it reaches by left calls (rounds, bound `L + 1`), finds the
-nodes that reach themselves, and for each strongly connected group of
-them reports one shortest cycle, found by breadth-first search from the
-group's least node in a fixed order. Each reported cycle is a real
+of nodes it reaches by left calls (rounds, bound `L + 1`), and finds the
+nodes that reach themselves. For each strongly connected group of those
+nodes it reports one shortest cycle, found by breadth-first search from
+the group's least node in a fixed order. Each reported cycle is a real
 cycle (theorem A6s); the grammar has no reported cycle exactly when it
 has no left recursion (theorem A6).
 
@@ -1217,7 +1230,7 @@ Each refusal has its own case and reports where it applies:
 | R6 `LeftRecursion` | a cycle of node ids, rendered with rule names and paths | 2 |
 | R7 `Conflict` | the node id, both alternative indices with what each begins with, the kind, the shared lookahead set (class and end-of-input flag), a concrete witness lookahead from it (6.6), and a left-factoring hint or the reason there is none | 3 |
 
-Stages: `check` runs stage 1, then stage 2, then stage 3, and returns
+`check` runs stage 1, then stage 2, then stage 3, and returns
 the refusals of the first stage that has any, all of them. Stage 1 must
 pass before the lowered form means anything. Stage 3 runs on a grammar
 whose nodes are all productive and reachable and that has no left
@@ -1227,19 +1240,19 @@ recursion, so its FIRST and FOLLOW sets are the language-based ones
 rule and a conflict sees the conflict only after fixing the first; open
 question Q5 asks the owner about this.
 
-Factoring hints (C7). heald never rewrites a grammar. It looks at what
-each alternative begins with, through `map` and `label` nodes: a class,
-a reference to a rule, or a `seq` whose first part is one of those.
-The message shows the left-factored form,
-`zipWith(shared, oneOf(rest1, rest2), ...)`, and says to run `check`
-again, only when both of these hold:
+A conflict's message may include a factoring hint (C7). heald never
+rewrites a grammar. To decide on a hint, it looks through `map` and
+`label` nodes at what each alternative begins with: a class, a
+reference to a rule, or a `seq` whose first part is one of those. The message shows the left-factored form,
+`zipWith(shared, oneOf(rest1, rest2), ...)`, and tells the author to run
+`check` again, only when both of these hold:
 
 - both alternatives begin with the same class or the same rule
   reference;
 - that shared symbol is not nullable: a class never is, and a reference
   qualifies only when its rule cannot match the empty input.
 
-The second condition is what makes the form a repair. When the shared
+The second condition makes the factored form a repair. When the shared
 symbol cannot match the empty input, every terminal that either
 alternative can begin with is a terminal the shared symbol begins with.
 Factoring the symbol out therefore removes this conflict, and any
@@ -1252,10 +1265,10 @@ they conflict on end of input, and moving `ref(A)` in front of the
 choice leaves the same two empty alternatives with different values. No
 hint is offered there.
 
-Because a shared lead that cannot match the empty input makes both
-alternatives unable to match it, every hinted conflict is first/first;
-theorem H3k (10.5) states this. Otherwise the message says why there is
-no such form: for example, "the alternatives begin with different
+A shared symbol that cannot match the empty input makes both
+alternatives unable to match it, so every hinted conflict is
+first/first; theorem H3k (10.5) states this. When no hint is offered,
+the message says why there is no left-factored form: for example, "the alternatives begin with different
 rules, `a` and `b`, that can both start with `1`", or "both begin with
 `A`, which can match the empty input, so factoring it out would not
 remove the conflict". A follow/follow conflict between two nullable
@@ -1284,29 +1297,28 @@ After stage 3 passes, `check` keeps:
   (the "empty tree"); it is unique by theorem U1;
 - for each node, its expectation items (section 8.4).
 
-The empty trees are computed by rounds, like the other tables, and the
-children are shared. A nullable node's empty tree is built from the
-empty trees of the nodes in its one nullable production (there is
+The empty trees are computed by rounds, like the other tables, and
+trees share their children. A nullable node's empty tree is built from
+the empty trees of the nodes in its one nullable production (there is
 exactly one, since two nullable productions would conflict on
-`follow(n)`), and those nodes are left-called by it. Each round
+`follow(n)`), and the node left-calls each of those nodes. Each round
 rebuilds every nullable node's entry as one new tree node whose
-children are the entries the previous round holds for those nodes,
-never rebuilt (Lean `epsilonStep`, 10.5). An entry is final once the
-entries it reads are final, and the nodes it reads are left-called, so
-with no left recursion every entry is final after at most `L` rounds;
-`epsilonTable` runs exactly `L + 1`. The rounds make no fixed-point test,
+children are the previous round's entries for those nodes, read from
+the table and never rebuilt (Lean `epsilonStep`, 10.5). An entry is
+final once the entries it reads are final. It reads only entries of
+nodes it left-calls, so with no left recursion every entry is final
+after at most `L` rounds; `epsilonTable` runs exactly `L + 1`. The rounds make no fixed-point test,
 because comparing two tables of trees would walk each tree as if it were
 unshared.
 
-Cost: each round allocates at most one tree node per nullable node and
+Each round allocates at most one tree node per nullable node and
 reads each `alt` node's alternatives once, so `check` builds at most
 `L · (L + 1)` tree nodes and does `O(L + P)` work per round, however
 large the trees are when written out without sharing. For `A₀ -> ε` and
 `Aᵢ -> Aᵢ₋₁ Aᵢ₋₁` (written `Aᵢ = zip(ref(Aᵢ₋₁), ref(Aᵢ₋₁))`, so `L = 61`
 for `i` up to 20), the empty tree of `A₂₀` written out has about four
-million nodes (`4 · 2²⁰ - 3`). The table holds it in 61 shared ones:
-one per lowered node on the chain.
-Check K14b counts them, and planted defect M16b, which rebuilds the
+million nodes (`4 · 2²⁰ - 3`). The table holds it in 61 shared nodes,
+one per lowered node on the chain. Check K14b counts them, and planted defect M16b, which rebuilds the
 children instead of reading the table, fails it. Walking such a tree
 during evaluation still costs its unshared size; that is the factor `E`
 of 7.6.
@@ -1315,8 +1327,8 @@ of 7.6.
 The parser is a nonrecursive predictive parser driven by the tables of
 section 6.9 (entry 10, section 4.4.4, "Nonrecursive Predictive
 Parsing", title only). It departs from the textbook table-driven parser
-in one place, how it decides to complete a nullable node, so that it
-never moves on a lookahead that cannot be accepted (7.3). Provenance
+in one place: how it decides to complete a nullable node. The change
+keeps it from ever moving on a lookahead that cannot be accepted (7.3). Provenance
 row 7 records the change.
 
 ### 7.1 State
@@ -1355,8 +1367,8 @@ One step looks at the top entry and the lookahead:
 "Count the target down" replaces `k` by `k - 1`, and unsets it when `k`
 is 1.
 
-Fail. Every failing row classifies its diagnostic in one place, from
-the exact expected set and nothing else. The parser reads the expected
+When a row fails, the parser classifies the diagnostic in one place,
+from the exact expected set and nothing else. The parser reads the expected
 set `E` from the current stack as section 8.2 does, then:
 
 - if the lookahead is end of input, the diagnostic is D2 (unexpected
@@ -1368,9 +1380,9 @@ set `E` from the current stack as section 8.2 does, then:
 The row a failure came from never decides the case. For `S -> a R`,
 `R -> ε` on the input `ax`: after `a`, the top is `R`, nullable, with
 an empty FIRST class; the scan passes nothing and reaches the bottom
-with the lookahead `x`, which is not end of input, so it fails. The
-read-out of the stack `R` is: `R` adds nothing and is nullable, the
-bottom adds end of input. `E` is end of input alone, so the diagnostic
+with the lookahead `x`, which is not end of input, so it fails. Reading
+out the stack `R`, `R` adds nothing and is nullable, and the bottom adds
+end of input. `E` is end of input alone, so the diagnostic
 is D3 at position 1, as theorem P4k requires, and not D1.
 
 The production chosen by expansion is unique: if two productions of `n`
@@ -1408,7 +1420,7 @@ found entry, counting the top. The count becomes the target. While the
 target is set, the entries above the found entry are completed or
 closed with no further scan: they are all nullable nodes or close
 markers that the scan passed, and the lookahead has not changed. Each
-of those pops counts the target down, and it is unset just as the
+of those pops counts the target down, and the target is unset just as the
 found entry reaches the top, which is then expanded or matched (or, at
 the bottom, the parse accepts). Without the target, a long run of
 nullable entries would be rescanned once per entry, which is quadratic
@@ -1416,12 +1428,12 @@ nullable entries would be rescanned once per entry, which is quadratic
 
 The target counts entries from the top on purpose. A depth from the
 bottom would have to be computed from the length of the stack below the
-found entry, which is a walk over the whole remaining stack in a linked
-list. The count is accumulated by the walk the scan already makes, so
+found entry, and in a linked list that means walking the whole
+remaining stack. The count is accumulated by the walk the scan already makes, so
 it costs nothing extra, and both the Lean `scan` (10.7) and the
 TypeScript compute it the same way.
 
-Consequence: every move the parser makes is justified by a lookahead
+As a result, every move the parser makes is justified by a lookahead
 that some continuation of the input so far can accept. When the parser
 reports an error, the stack is exactly as it was after the last match,
 apart from close markers popped since, which do not change the language
@@ -1498,9 +1510,10 @@ input alone, D1 otherwise.
 
 D5 mirrors the Lean parser's `.stuck` result: the loop ran out of fuel,
 or a tree did not fit the grammar during evaluation. The claim, with
-its trust boundary (owner ruling, 2026-12-13): for a grammar and input
-built through heald's public API, when no other code mutates heald's
-objects or the JavaScript built-ins it uses, D5 is never produced.
+its trust boundary (owner ruling, 2026-12-13), is that D5 is never
+produced for a grammar and input built through heald's public API, when
+no other code mutates heald's objects or the JavaScript built-ins it
+uses.
 Theorems P1 and P2 prove this for the model (P1p for expected-next),
 and check K17 asserts that no test ever sees D5. P1 and P2 are about a
 Lean `Grammar`, a value that nothing can change after `check`. They
@@ -1509,15 +1522,15 @@ there cannot change either (5.2, "Rule snapshots"): the builders own
 snapshots of the rules that an alias the caller kept cannot reach, and
 heald never writes to a grammar, a checked grammar or a cursor. K20's
 record case and list case check this. Planted defects M73 and M74 show
-that they catch a builder that keeps the caller's record or pairs.
+that these cases catch a builder that keeps the caller's record or pairs.
 
-In-process tampering (patched built-ins, `Proxy` wrapping, reflection
-on heald's objects) is a stated assumption and lies outside the claim. As
-defense in depth, the snapshot sits in the private field `#rules` of a
+The claim assumes there is no in-process tampering (patched built-ins,
+`Proxy` wrapping, reflection on heald's objects); tampering lies outside
+it. As defense in depth, the snapshot sits in the private field `#rules` of a
 frozen rule set; nodes and owners are frozen, as is every cursor; and
 `makeChecked` deeply freezes the `Checked` object, its lowered form and
 its tables. K20's other cases check those, and planted defects M75 to
-M79 show they catch a node that is not frozen, a rule set whose rules
+M79 show that these cases catch a node that is not frozen, a rule set whose rules
 sit in a public field, a `Checked` frozen not at all or only at the
 top, and a cursor that is not frozen. User-supplied data stays under
 the purity assumption of 5.6. D5 exists so that the TypeScript is total
@@ -1525,11 +1538,11 @@ without a cast or a thrown exception where the type system cannot see
 the theorem, and so that tampering outside the boundary ends in a
 result and never in an exception.
 
-The fuel and the cursor's bound. The parse loop needs its fuel before
-it starts, and the fuel bound of 7.6 is in terms of the input length
-`n`. A string's length in code points is not known without decoding the
-whole string, which would meet malformed text ahead of an earlier
-syntax error and break owner ruling 13. So the cursor holds `bound`,
+The cursor's bound sets the parse loop's fuel. The loop needs its fuel
+before it starts, and the fuel bound of 7.6 is in terms of the input
+length `n`. A string's length in code points is not known without
+decoding the whole string, and decoding it all would meet malformed
+text ahead of an earlier syntax error, which breaks owner ruling 13. So the cursor holds `bound`,
 an upper bound on `n` known without reading, which heald computes from
 the input when it builds the cursor; no caller supplies it. For an array
 cursor it is the array's length, so `bound = n`. For a string cursor it
@@ -1553,18 +1566,17 @@ successful parse. `evaluate` mirrors the Lean function `seval`
 
 `evaluate` is written as an explicit work list in place of recursion
 over the tree, because a tree can be as deep as the input is long (a
-JSON array nested a million deep). A work item does one of two things.
-It visits a grammar node with its subtree and pushes the children's
-visits and a continuation; or it applies a continuation to finished
-values. Continuations are closures
-created inside `open` (5.4), so each is typed and no cast appears. At a
+JSON array nested a million deep). Each work item either visits a
+grammar node with its subtree and pushes the children's visits and a
+continuation, or applies a continuation to finished values.
+Continuations are closures created inside `open` (5.4), so each is
+typed and no cast appears. At a
 reference node the visit calls the node's resolver (5.2) and visits the
 subtree with the grammar it returns, at the reference's own type; a
 `none` from the resolver ends evaluation with `none`, which `parse`
 reports as D5 (never reached after `check`, within the trust boundary
-of 7.4). The
-number of work items is at most twice the number of tree nodes plus
-one, which is its measure.
+of 7.4). The number of work items is at most twice the number of tree
+nodes plus one, and that number is the work list's measure.
 
 ### 7.6 Cost model (C8)
 
@@ -1645,9 +1657,9 @@ every completion, fails it on the first.
   symbol and tree stacks are persistent linked lists behind `StackOps`
   (7.6), so a step allocates a constant amount. `evaluate` (7.5), the analysis rounds
   (6.5), the lowering's walk over the grammar and the decoder use the
-  same pattern. That Effect 4.2.1 provides `Iterable.unfold`,
-  `Iterable.take` and a short-circuiting search is unverified; the
-  parser tranche checks it first and, if one is missing, writes the
+  same pattern. Whether Effect 4.2.1 provides `Iterable.unfold`,
+  `Iterable.take` and a short-circuiting search is unverified. The
+  parser tranche checks this first; if one is missing, it writes the
   combinator in a class, which the lint allows to mutate, and reports
   the choice.
 
@@ -1694,8 +1706,8 @@ the expected set from the stack, top first:
   is nullable;
 - reaching the bottom adds end of input.
 
-This is the FIRST set of the remaining stack, the closest published
-idea to which is entry 4's: "the first set of a syntax can be used to
+This read-out is the FIRST set of the remaining stack. The closest
+published idea is entry 4's: "the first set of a syntax can be used to
 suggest fixes in case of parse errors", where the syntax is the residual
 after parsing (entry 4, section 8.2). Entry 4 gives no exactness claim
 for it, and entry 11's sections 8.2.4, "Full LL(1) Parsing", and
@@ -1760,9 +1772,9 @@ prefix holds item for item. Items are listed in read-out order with
 duplicates removed (first occurrence kept), so the list is
 deterministic.
 
-A label hides the terminals it covers only while
-its node is still unexpanded on the stack; once part of the labeled
-grammar has matched input, its remaining entries show their own items.
+A label hides the terminals it covers only while its node is still
+unexpanded on the stack; once part of the labeled grammar has matched
+input, its remaining entries show their own items.
 This follows Parsec's `<?>`, which sets the expected productions to the
 label "when it fails without consuming input" (entry 12).
 
@@ -1823,7 +1835,7 @@ two UTF-16 units long. The `utf16Offset` is there for editors whose
 positions are in UTF-16 units. Which unit the column uses is open
 question Q4.
 
-Example (hand trace). The string `"a\u{1D11E}\r\nb"` holds `a`, U+1D11E
+A hand trace shows the fields. The string `"a\u{1D11E}\r\nb"` holds `a`, U+1D11E
 (a character outside the Basic Multilingual Plane, two UTF-16 units),
 a carriage return, a line feed and `b`:
 
@@ -1850,8 +1862,8 @@ The decoder reads the code unit at the current UTF-16 index:
 - a high surrogate followed by anything else or by the end, and a low
   surrogate on its own, are malformed text.
 
-Malformed text is refused with diagnostic D4, `MalformedText`, at the
-position of the bad unit, giving the unit's value. It is never read as
+heald refuses malformed text with diagnostic D4, `MalformedText`, at
+the position of the bad unit, and the diagnostic gives the unit's value. It is never read as
 U+FFFD or skipped (skill `exact-and-total`, rule 1). The decoder follows
 ECMA-262's `CodePointAt` contract, which reports `[[IsUnpairedSurrogate]]`
 for the cases above (entry 19); heald refuses where `CodePointAt` would
@@ -1885,7 +1897,7 @@ set over all 1,112,064 scalar values, costs about 136 KiB per class.
 Check K2 tests the range algebra against a bit set over a reduced
 universe.
 
-The helpers, all in Format and all building `terminal` and `zipWith`
+The helpers are all in Format, and all build `terminal` and `zipWith`
 nodes:
 
 | Helper | Matches | Yields |
@@ -1941,8 +1953,8 @@ The Statement blocks have not been elaborated: T01 has no Mathlib (C13,
 C14). The first proof tranche, T02, elaborates them verbatim against
 pinned Mathlib before proving anything: the definitions as definitions
 and the theorems as named propositions (`def G1 : Prop := ...` in
-`Heald/Spec.lean`, skill `proof-dossier`, section 7), each proposition's
-text the theorem's statement unchanged. A change of syntax only (a
+`Heald/Spec.lean`, skill `proof-dossier`, section 7), and the text of
+each proposition is the theorem's statement unchanged. A change of syntax only (a
 renamed library function such as `List.idxOf`, a `decide` the
 elaborator needs inserted, a termination hint, an implicit argument
 made explicit) is recorded in the dossier. A change that alters what a
@@ -1992,15 +2004,16 @@ block below appears in one of these two tables, and nothing else does.
 
 The Domain functions in the helper table are the only Domain functions
 in the inventory. Every other top-level function declared in
-`src/domain` is excluded by name, in a list `required.json` also holds
-(11.2), for one of these reasons:
+`src/domain` is excluded by name, in a list that is also stored in
+`required.json` (11.2), for one of these reasons:
 
 - The smart constructors of `src/domain/Grammar.ts` (`terminal`,
   `pure`, `map`, `zipWith`, `oneOf`, `many`, `label`, `ref`) and the
   builders of `src/domain/Rules.ts` (`Rules.define`, `Rules.fromList`
-  and the methods of `RecordRules` and `ListRules`, which also make each rule set's
-  `Owner`, 5.2) build grammar data and decide nothing. They mirror the constructors of `Heald.Expr` and the fields
-  of `Heald.Grammar`, which are not definitions and are not marked
+  and the methods of `RecordRules` and `ListRules`, which also make
+  each rule set's `Owner`, 5.2) build grammar data and decide nothing.
+  They mirror the constructors of `Heald.Expr` and the fields of
+  `Heald.Grammar`, which are not definitions and are not marked
   `@[heald_exec]`. They are covered by the grammar translation's tests:
   K10 compares the source-level interpreter, which reads the data these
   functions build, with the lowered pipeline; and the source-level
@@ -2009,8 +2022,7 @@ in the inventory. Every other top-level function declared in
 - The terminal algebra instances of `src/domain/TerminalAlgebra.ts`
   (`kinds`, `representatives` and the functions they return) mirror
   `Finset K`, which comes from Lean's library and not from heald's
-  model.
-  They are covered by the per-instance law tests of 5.3 and K3.
+  model. They are covered by the per-instance law tests of 5.3 and K3.
 - `fromArray` (`src/domain/Cursor.ts`) and `persistentStack`
   (`src/domain/Stack.ts`) mirror `List T` and `List`. They are covered
   by K12, which counts their calls, and by every parser test.
@@ -2025,16 +2037,16 @@ in the inventory. Every other top-level function declared in
   `ParseFailure`. They mirror the constructors of the Lean inductive
   types `Heald.Tree`, `Item`, `Shape`, `ConflictKind`, `Refusal` and
   `Diagnostic`, which are not definitions and are not marked
-  `@[heald_exec]`. A function that builds a value of a Domain structure
-  with a single constructor, such as `Expected`, falls under the same
-  rule. A Domain data type added later falls under the same
-  rule, and its case constructors are added to the list by name.
+  `@[heald_exec]`. The same rule covers a function that builds a value
+  of a Domain structure with a single constructor, such as `Expected`.
+  It also covers any Domain data type added later, whose case
+  constructors are then added to the list by name.
 - `makeChecked` (`src/domain/Checked.ts`) is the one constructor of
-  `Checked`, which `check` in Features calls to build its result. It
+  `Checked`; `check` in Features calls it to build its result. It
   packs the six fields of the Lean structure `Heald.Checked` (`source`,
   `lowered` and the four tables) into the opaque type and deeply
-  freezes the result (5.2, "Rule snapshots"), checks nothing
-  and decides nothing; it mirrors the structure constructor
+  freezes the result (5.2, "Rule snapshots"). It checks nothing and
+  decides nothing, and it mirrors the structure constructor
   `Checked.mk`, which is not marked `@[heald_exec]`. What a `Checked`
   holds is decided by `check`, which is in the inventory. The facade
   does not re-export `makeChecked`, so outside the library only `check`
@@ -2072,8 +2084,8 @@ Proof status (proposed, then proved) is tracked apart from provenance
 
 Every function is total by Lean's checker: the analyses recurse
 structurally on a round count, the parser on its fuel, and the rest on
-lists or trees (owner ruling 7). No `partial`, no `sorry`, no
-`native_decide`.
+lists or trees (owner ruling 7). The model uses no `partial`, no
+`sorry` and no `native_decide`.
 
 ### 10.2 The source grammar
 
@@ -3191,7 +3203,7 @@ orders of a choice can denote different languages (entry 13).
 
 ### 10.7 The parser and expected-next: definitions
 
-These are approval text (coordinator ruling R4). The TypeScript in
+The definitions below are approval text (coordinator ruling R4). The TypeScript in
 `src/features/parse.ts` and `src/features/expected.ts` transcribes them
 one for one (11.1); where the TypeScript reads a cursor and Lean reads
 `w[s.pos]?`, 11.7 lists the difference.
@@ -3378,11 +3390,12 @@ the first-error diagnostic for an invalid prefix. -/
   | .stuck => .stuck
 ```
 
-Notes for the builder, outside the approval text. `step` computes the
+The notes in this paragraph are for the builder and are not approval
+text. `step` computes the
 value with `seval` on the source grammar, as the TypeScript's
 `evaluate` does (7.5); theorem P2 states the value through `eval` on
 the lowered form, and G2 links the two. A `.stuck` result is the
-mirror of D5 (7.4); P1, P1p and P2 rule it out after `check`.
+mirror of D5 (7.4); P1 and P1p rule it out after `check`.
 
 ### 10.8 Statements, labels and status
 
@@ -3417,15 +3430,15 @@ no proof has been started.
 | P5, P5i, P5n, P5t, P5v, P6 | Expected-next is exact over kinds, and over tokens when classes are realized; items denote the set, once each and never empty; invalid prefixes give the parse diagnostic | unresolved | entry 4, section 8.2, residual first sets, with no exactness claim | proposed | 14.5; `S -> a b c` with an oracle bounded at length 2; a label over `ε` (8.4) |
 | L1 to L16 | Applicative and alternative laws at the observation boundary | unresolved | entry 8 (applicative laws); entry 7 (free applicative laws) | proposed | L7 separates unordered from ordered choice |
 
-Axioms. `toCFG` and `Shape.rules` are classical, so every theorem that
+`toCFG` and `Shape.rules` are classical, so every theorem that
 mentions `DerivesK`, `language` or a specification built on them is
-expected to depend on `propext`, `Classical.choice` and `Quot.sound`,
+expected to depend on the axioms `propext`, `Classical.choice` and `Quot.sound`,
 and on nothing else. The laws and U1 may need fewer. Any other axiom in
 the report is a finding.
 
-Non-vacuity, in `Heald/Examples.lean`: each hypothesis that a theorem
-assumes is met by a concrete grammar, and each refusal has a negative
-control.
+`Heald/Examples.lean` shows that the theorems are not vacuous: a
+concrete grammar meets each hypothesis that a theorem assumes, and each
+refusal has a negative control.
 
 - `Admissible` holds for `S -> a R`, `R -> ε | b`, for the C1 grammar of
   section 8.1, for the grammar of worked example 14.2, and for a
@@ -3447,7 +3460,7 @@ control.
 
 ### 10.9 Prior verified LL(1) work (C6)
 
-At the level the notes describe:
+This comparison goes only as deep as the notes do.
 
 | Work | What it contains (notes) | What heald takes | What heald does differently |
 | --- | --- | --- | --- |
@@ -3456,7 +3469,7 @@ At the level the notes describe:
 | Edelmann et al., PLDI 2020 (entry 4) | LL(1) parsing with derivatives on a zipper, in linear time. The syntax properties and the parser are proved in Coq (about 9,000 lines). The Scala library is a hand-written port with no extraction. LL(1) is defined with "should-not-follow" sets. Residual first sets are suggested for fixes. | Reading what may come next from what is left to parse; heald's stack plays the residual's part. | An exactness theorem for that read-out (P5), which entry 4 does not claim. Classical FOLLOW for the check. Differential tests that compare the hand transcription with the model (section 11). |
 
 The proof structure (statements first, named propositions, dependent
-results from hypotheses) is the skill `proof-dossier`'s. The fuel
+results from hypotheses) comes from the skill `proof-dossier`. The fuel
 bound, the scan and the items table are heald's own.
 
 ### 10.10 The claims of `docs/lean.md`, revised for LL(1), and departures (C12)
@@ -3487,8 +3500,8 @@ Other departures from `docs/lean.md`:
 The theorems are about Lean functions. The TypeScript in `src/features`
 transcribes those functions one for one, and three checks tie the two
 together: a correspondence gate, differential tests against Lean's
-compiled program, and an oracle independent of both (C5, C10). This is
-the "differential checks" link of the skill `proof-dossier`, section 6,
+compiled program, and an oracle independent of both (C5, C10). These
+checks are the "differential checks" link of the skill `proof-dossier`, section 6,
 and the "differential random testing" of entry 6.
 
 ### 11.1 Function for function
@@ -3518,13 +3531,13 @@ digest of each side's definition:
   printed by a Lean metaprogram. `bun run proofs` regenerates the file
   from the clean build and fails on any difference from the committed
   one, as it does for the axioms report.
-- The TypeScript side's inventory is read by the gate from the syntax
-  tree the TypeScript compiler builds, with a digest of each function's
-  source text. It holds exactly two groups: every top-level function
-  declared in `src/features`, exported or not; and the Domain functions
-  named in the helper table of section 10's introduction, by module
-  and name. Where a function is declared, and for Domain its name,
-  decides membership; no annotation does. A `@mirrors` TSDoc tag gives
+- The gate reads the TypeScript side's inventory from the syntax tree
+  the TypeScript compiler builds, with a digest of each function's
+  source text. The inventory has exactly two groups: every top-level
+  function declared in `src/features`, exported or not; and the Domain
+  functions named in the helper table of section 10's introduction, by
+  module and name. Membership depends on where a function is declared
+  and, in Domain, on its name; no annotation decides it. A `@mirrors` TSDoc tag gives
   the Lean counterpart, and the gate fails if an inventory function
   lacks it.
 - The gate also reads every top-level function declared in
@@ -3532,9 +3545,11 @@ digest of each side's definition:
   nor in the exclusion list of section 10's introduction (the smart
   constructors, the `Rules` builders, the terminal algebra instances,
   the cursor and stack builders, the case constructors of every Domain
-  data type, and `makeChecked`, each with its reason given there). A Domain function named in the exclusion
-  list is outside the inventory and needs no row.
-- A third list, independent of every annotation, anchors the two:
+  data type, and `makeChecked`, each with its reason given there). A
+  Domain function named in the exclusion list is outside the inventory
+  and needs no row.
+- A third list, independent of every annotation, names what both
+  inventories and the table must contain:
   `test/correspondence/required.json`, which holds the two tables of
   section 10's introduction (Lean definitions with their TypeScript
   homes) and the Domain exclusion list, copied once from this design.
@@ -3552,20 +3567,19 @@ digest of each side's definition:
 
 A stale row means one side changed. Updating its digests is the record
 that someone compared the two definitions again; the commit that
-updates a row says so. The gate itself is tested on seven must-fail
-fixtures, a missing row, an extra row, a stale digest, an empty
-inventory, a required name missing from one side, a function whose
-annotations and row were both removed, and a Domain function in
-neither the helper table nor the exclusion list, under
-`test/correspondence/fixtures/`, following the skill `gate-integrity`
-(C16).
+updates a row says so. Following the skill `gate-integrity` (C16), the
+gate itself is tested on seven must-fail fixtures under
+`test/correspondence/fixtures/`: a missing row, an extra row, a stale
+digest, an empty inventory, a required name missing from one side, a
+function whose annotations and row were both removed, and a Domain
+function in neither the helper table nor the exclusion list.
 
 ### 11.3 The shared serialization (C5)
 
 Grammars, inputs and results cross between TypeScript and Lean as JSON
-lines. The format lives outside `src/`: its TypeScript reader and
-writer in `test/differential/wire.ts`, its Lean reader and writer in
-`proofs/heald/Heald/Wire.lean`.
+lines. The format is defined outside `src/`: its TypeScript reader and
+writer are in `test/differential/wire.ts`, its Lean reader and writer
+in `proofs/heald/Heald/Wire.lean`.
 
 ```text
 case       = { "id": string, "kinds": [kind...], "grammar": grammar,
@@ -3629,18 +3643,18 @@ So `map(fst, pure(null))` yields `null`, a defined value and the same
 on both sides. The generator does not try to avoid such
 applications; they test the fallback row as much as any other.
 
-Owners. The case's grammar has owner 0. In TypeScript an owner is an
+On the wire, the case's grammar has owner 0. In TypeScript an owner is an
 object compared by identity (5.2), so the writer numbers owners: 0 for
 the rule set being written, and 1, 2, ... for other owners in the
 order their references first appear (rules in list order, each body in
-preorder). The reader builds the case's rule set with `Rules.fromList`
-and gets a reference with any other owner number by building one more
-rule set per number, a set with one rule whose body is that reference,
-and placing that body in the case's grammar, as a user would (5.2). The
-generators draw owners from `{0, 1}` (11.5), so both families hold
+preorder). The reader builds the case's rule set with `Rules.fromList`.
+To get a reference with any other owner number, it builds one more rule
+set per number, a set with one rule whose body is that reference, and
+places that body in the case's grammar, as a user would (5.2). The
+generators draw owners from `{0, 1}` (11.5), so both families include
 refusals R8.
 
-Ordering and form, so that equal results are equal text:
+The writers fix ordering and form so that equal results are equal text:
 
 - positions in diagnostics are terminal indices, natural numbers; the
   character instance's positions never cross the wire;
@@ -3683,14 +3697,14 @@ standard output. The differential check runs at the end of
 5. `bun test/differential/compare.ts` runs the TypeScript on the same
    cases and fails on the first difference, printing the case.
 
-It runs there because it needs the gate's build, and because the three
+The check runs there because it needs the gate's build, and because the three
 commands a handoff must pass are `bun run check`, `bun run test` and
 `bun run proofs` (AGENTS.md); a separate script would let a session
 skip it. The scripts are package scripts, so no session needs globs or
 redirects in a command line.
 
-Mathlib in both places it runs (C17). Three problems have to be solved
-together. The sandbox has no network, so Mathlib must be fetched
+Mathlib has to be available in both places the check runs (C17), and
+that means solving three problems together. The sandbox has no network, so Mathlib must be fetched
 before the session that needs it. That session, T02, is also the one
 that creates `proofs/heald`, so the project files the fetch reads must
 exist before T02 starts. And the vendored `check-axioms.sh` begins with
@@ -3698,17 +3712,17 @@ a bare `lake clean`, which may delete the fetched Mathlib build and
 force a rebuild that takes hours. Which packages a bare `lake clean`
 cleans is unverified, so the plan below works whichever it does.
 
-1. Staging, by the coordinator, outside the sandbox, before the T02
-   session. The coordinator writes two project files into
-   `proofs/heald` in the supervisor worktree: `lakefile.toml`, exactly
-   as given after this list, and `lean-toolchain`, whose one line is
-   `leanprover/lean4:v4.35.0`, the toolchain the fixtures pin. It then runs, in `proofs/heald`,
-   `lake update`, which installs the toolchain through elan if needed,
+1. The coordinator stages the files outside the sandbox, before the
+   T02 session. It writes two project files into `proofs/heald` in the
+   supervisor worktree: `lakefile.toml`, exactly as given after this
+   list, and `lean-toolchain`, whose one line is
+   `leanprover/lean4:v4.35.0`, the toolchain the fixtures pin. It then
+   runs, in `proofs/heald`, `lake update`, which installs the toolchain through elan if needed,
    resolves Mathlib and every package it requires, and writes
    `lake-manifest.json` with each one pinned by commit. Then it runs
    `lake exe cache get`, which fetches Mathlib's compiled files into
    `.lake/packages/` (ignored by git). If the manifest pins Mathlib at
-   any commit other than the one above, the coordinator stops and
+   any commit other than the one the `lakefile.toml` below names, the coordinator stops and
    reports. These three files are left uncommitted, and the T02 brief
    names them as its inputs. T02 commits them unchanged, beside an
    intake record in `docs/dependency-intake.md` that lists every
@@ -3721,17 +3735,17 @@ cleans is unverified, so the plan below works whichever it does.
    shim passes every command to the real `lake` unchanged, except a
    bare `lake clean` run in `proofs/heald`. For that one it moves
    `.lake/packages` aside to `proofs/.lake/kept-packages`, runs the real
-   `lake clean`, and moves the directory back. The place is outside the
-   project, so no `lake` command in `proofs/heald` reaches it, and it is
+   `lake clean`, and moves the directory back. That directory is
+   outside the project, so no `lake` command in `proofs/heald` reaches it, and it is
    not `proofs/.tmp`, which `proofs/check.sh` deletes on exit, so an
    interrupted run cannot delete Mathlib. Git ignores it through the
    existing `.lake/` pattern. If a kept directory is already there when
    the shim starts, it was left by an interrupted run. The shim then
    moves it back before doing anything else when `.lake/packages` is
    absent. When both exist, the shim fails with both paths in its
-   message. So heald's own build is removed and
-   rebuilt from source on every run, whichever scope `lake clean`
-   has, and the fetched dependencies stay exactly as staging left them.
+   message. So heald's own build is removed and rebuilt from source on
+   every run, whichever scope `lake clean` has, and the fetched
+   dependencies stay exactly as staging left them.
    The fixtures are untouched, since they have no packages. Like the
    `mktemp` shim, it is a reviewed workaround for a vendored script.
    Its header comment says to remove it when the skills
@@ -3770,18 +3784,18 @@ rev = "56a005855ea17e0b0958f73ec801ae140b0a1679"
 name = "Heald"
 ```
 
-What this leaves unverified is the staging commands' behavior under
-Lean v4.35.0: whether `lake update` writes every transitive pin, and
-whether `lake exe cache get` fills `.lake/packages`. The coordinator sees both happen
-while staging, outside the sandbox, and records the output in the
-intake record; if either does not, T02 does not start, and the
+The plan leaves unverified how the staging commands behave under Lean
+v4.35.0: whether `lake update` writes every transitive pin, and whether
+`lake exe cache get` fills `.lake/packages`. The coordinator sees both
+happen while staging, outside the sandbox, and records the output in
+the intake record; if either does not, T02 does not start, and the
 coordinator reports to the owner. Whether to accept the shim is open
 question Q7.
 
 ### 11.5 The generator and its bounds (C5)
 
-Fixed now, before any run, as the skill `adversarial-procedure-review`
-requires. A change after a run is labeled and reported with results
+The families and bounds below are fixed now, before any run, as the
+skill `adversarial-procedure-review` requires. A change after a run is labeled and reported with results
 from before and after.
 
 Exhaustive family E:
@@ -3821,9 +3835,9 @@ then covers the refusal lists.
 
 ### 11.6 The independent oracle and evidence outside the lowering (C10, C16)
 
-Agreement between Lean and TypeScript can expose a transcription error,
-and cannot expose an error both share. So the tests also compare both
-with checks that share none of their logic:
+Comparing Lean with TypeScript can expose a transcription error, but
+not an error both share. So the tests also compare both with checks
+that share none of their logic:
 
 1. Bounded oracle over the translated grammar, `test/oracle/derive.ts`.
    It decides whether a node derives the substring of the input between
@@ -3863,7 +3877,7 @@ with checks that share none of their logic:
 
    `Pre` is the least relation closed under these rules, over the
    finitely many pairs (node, position), computed by rounds with the
-   bound `L · m + 1`. Why it is exact: a derivation of a string `p[i..m)
+   bound `L · m + 1`. `Pre` is exact. A derivation of a string `p[i..m)
    z` from `x β` splits its string between `x` and `β`; either `x`'s
    part ends before position `m`, the first case, or it covers the rest
    of `p`, the second, in which `β` derives some string and is
@@ -3873,8 +3887,8 @@ with checks that share none of their logic:
 
    The prefix `p` is viable exactly when `Pre(start, 0)`. Terminal `t`
    is offered after `p` exactly when `p t` is viable, and end of input
-   exactly when `Span(start, 0, m)`. Separating case (C16): with inputs
-   enumerated only up to length 2, against `S -> a b c`, the oracle
+   exactly when `Span(start, 0, m)`. In a separating case (C16), with
+   inputs enumerated only up to length 2, against `S -> a b c`, the oracle
    still offers `b` after `a`, since `a b` is viable through `c`, which
    is productive; an oracle that searched members up to length 2 would
    find none and offer nothing.
@@ -3896,7 +3910,7 @@ with checks that share none of their logic:
 
 ### 11.7 The gap that remains
 
-What no proof covers, and the check that covers it:
+The table lists what no proof covers and the check that covers it.
 
 | Gap | Covered by |
 | --- | --- |
@@ -3921,8 +3935,8 @@ What no proof covers, and the check that covers it:
 
 ## 12. Module map
 
-Each TypeScript module, its layer and what it exports, with the Lean
-function it mirrors. Layers and their allowed imports are
+The table gives each TypeScript module, its layer, what it exports and
+the Lean function it mirrors. Layers and their allowed imports are
 `eslint.layers.json`: Domain imports nothing; Features imports Domain;
 Format imports Domain and Features; the facade imports all three.
 Format imports only the result types of Features (AGENTS.md), with
@@ -3971,7 +3985,8 @@ grammars live in `test/grammars/retrosheet.ts` and
 
 ## 13. Provenance
 
-One row per algorithmic component (skill `compose-published-primitives`).
+The table has one row per algorithmic component (skill
+`compose-published-primitives`).
 "Faithful" follows the source as the notes describe it; "adapted" says
 what changed; "invented" says why no checked source fits and what the
 standard alternative would cost.
@@ -4004,25 +4019,27 @@ standard alternative would cost.
 Every example here is a hand trace (C16). Each becomes an entry of the
 catalog of 11.6 in the tranche that can run it (section 17).
 
-The traces of 14.3 to 14.8 are written at the level of BNF rules, with
-one row per expansion, match, empty completion or scan. In the lowered
-form, a rule with a sequence of three symbols is two `seq` nodes, and
-`map` and `label` nodes add one unary node each; each such node adds an
-expand step and a close step with the same lookahead and the same
-decision, and the close markers are popped between the rows shown. The
-rows omit those steps; the catalog entry for each trace lists them.
+The traces of 14.3 to 14.8 work at the level of BNF rules, with one
+row per expansion, match, empty completion or scan. The lowered form has
+more nodes: a rule with a sequence of three symbols becomes two `seq`
+nodes, and each `map` and `label` node adds one unary node. Each of
+these nodes adds an expand step and a close step, with the same
+lookahead and the same decision, and the parser pops the close markers
+between the rows shown. The rows omit those steps; the catalog entry
+for each trace lists them.
 
 The Retrosheet grammars below are illustrations built from
-`docs/use-cases.md`: test material in `test/grammars/retrosheet.ts`,
-never part of the core, and they do not cover all of Retrosheet. The
-pair `K` and `K+...` is a constructed example; the use-case note gives
-the event shape and no such pair.
+`docs/use-cases.md`. They are test material in
+`test/grammars/retrosheet.ts`, never part of the core, and they do not
+cover all of Retrosheet. The pair `K` and `K+...` is a constructed
+example: the use-case note gives the event shape but no such pair.
 
 ### 14.1 The Retrosheet `K` and `K+` conflict
 
-The whole fixture is the event grammar of 14.3, `test/grammars/retrosheet.ts`.
-As an author might first write it, its rule `play` has three
-alternatives; every other rule is as in 14.3:
+The whole fixture is the event grammar of 14.3, in
+`test/grammars/retrosheet.ts`. In the first draft an author might
+write, its rule `play` has three alternatives; every other rule is as
+in 14.3:
 
 ```ts
 // Test material (illustration). The first draft of the rule `play`;
@@ -4035,7 +4052,7 @@ play: oneOf(
 ),
 ```
 
-Lowered nodes of the rule `play`: `play` is `alt [play/0, play/1,
+The rule `play` lowers to these nodes: `play` is `alt [play/0, play/1,
 play/2]`; `play/0` is a `seq` whose first part `play/0/0` is the class
 `{S}`; `play/1` is the `map` of `as`, over `play/1/0`, the class `{K}`;
 `play/2` is `seq play/2/0 play/2/1`, with `play/2/0` the class `{K}`
@@ -4049,7 +4066,7 @@ and `play/2/1` the rest.
 | 4 | Conflict: node `play`, alternatives 1 and 2, first/first, shared `{K}`, witness `K` (6.6) |
 | 5 | `factorHint(play, 1, 2)`: alternative 1 leads, through its `map`, with the class `{K}`; alternative 2 is a `seq` whose first part is the class `{K}`; equal, and a class never matches the empty input, so the hint is `{K}` (6.8) |
 
-Message (Format):
+The message, as Format renders it:
 
 ```text
 grammar refused: 1 conflict
@@ -4087,15 +4104,16 @@ over the choice: the same strings with the same values as `oneOf(
 zipWith(char("K"), map(x, some), f), zipWith(char("K"), pure(none),
 f))`. Law L4 turns the second into `map(char("K"), (k) => f(k, none))`,
 which yields `Strikeout` on `K`, the value of the original alternative
-1. Law L16, the right-hand form of L6, turns the first into `zipWith(char("K"),
-x, (k, e) => f(k, some(e)))`, which yields `StrikeoutPlus(e)`, the value
-of the original alternative 2. Alternative 0 is unchanged. So on every
-input the factored rule yields the value the first draft's matching
-alternative yields. In particular the bare `K` still yields
-`Strikeout`; the action never exposes the code point or the `Option`.
-Check T1 compares the two
+1. Law L16, the right-hand form of L6, turns the first into
+`zipWith(char("K"), x, (k, e) => f(k, some(e)))`, which yields
+`StrikeoutPlus(e)`, the value of the original alternative 2.
+Alternative 0 is unchanged. So on every input the factored rule yields
+the same value as the matching alternative of the first draft. In
+particular the bare `K` still yields `Strikeout`; the action never
+exposes the code point or the `Option`. Check T1 compares the two
 drafts on the inputs `K`, `K+WP`, `K+SB2` and `S8` with the source
-interpreter, which reads both even though the first draft is refused.
+interpreter, which reads both drafts even though the first is
+refused.
 
 The check of the factored grammar:
 
@@ -4152,14 +4170,14 @@ Productive (for `check`, stage 2):
 | 5 | `S/0` |
 | 6 | none; all twelve nodes are productive |
 
-Every node is reachable from `S`. Left calls: `S` to `S/0` and `S/1`;
+Every node is reachable from `S`. The left calls are: `S` to `S/0` and `S/1`;
 `S/0` to `S/0/0`; `S/0/1` to `S/0/1/0`, and to `S/0/1/1` since
 `S/0/1/0` is nullable; `S/0/1/0` to `L`; `L` to `L/0` and `L/1`; `L/0`
 to `L/0/0`; `L/0/0` to `S`; `L/0/1` to `L`. From `S` the left calls
-reach only `S/0`, `S/0/0` and `S/1`, so no cycle passes through `S`,
-and none passes through `L` either: no left recursion.
+reach only `S/0`, `S/0/0` and `S/1`, so no cycle passes through `S`.
+None passes through `L` either, so the grammar has no left recursion.
 
-FIRST, showing the sets that change in each round (all start empty):
+FIRST, with the sets that change in each round (all start empty):
 
 | Round | Changes | Reason |
 | --- | --- | --- |
@@ -4173,10 +4191,11 @@ FIRST, showing the sets that change in each round (all start empty):
 | 8 | `S/0/1 = {(, x, )}` | from round-7 `S/0/1/0` |
 | 9 | none | stop |
 
-FOLLOW, with end of input written `$`. Direct contributions, from the
-productions: `S` gets `$` as the start; `S/0/0` gets `first(S/0/1) =
+FOLLOW, with end of input written `$`. The productions contribute
+directly: `S` gets `$` as the start; `S/0/0` gets `first(S/0/1) =
 {(, x, )}`; `S/0/1/0` gets `first(S/0/1/1) = {)}`; `L/0/0` gets
-`first(L/0/1) = {(, x}`. Inherited, when the rest is nullable: `S/0` and
+`first(L/0/1) = {(, x}`. Where the rest of a production is nullable,
+sets are inherited: `S/0` and
 `S/1` from `S`; `S/0/1` from `S/0`; `S/0/1/1` from `S/0/1`; `L` from
 `S/0/1/0` and from `L/0/1`; `L/0` and `L/1` from `L`; `L/0/0` and
 `L/0/1` from `L/0`; `S` from `L/0/0`.
@@ -4193,9 +4212,9 @@ productions: `S` gets `$` as the start; `S/0/0` gets `first(S/0/1) =
 | 8 | `S/0/1/1 = {$, (, x, )}` |
 | 9 | none; stop |
 
-Check by meaning: `S` ends the input, or is followed inside `L -> S L`
-by what starts `L`, `{(, x}`, or by what follows `L`, `{)}`. That is
-`{$, (, x, )}`, the round-8 value.
+To check this against the meaning: `S` ends the input, or is followed
+inside `L -> S L` by what starts `L`, `{(, x}`, or by what follows `L`,
+`{)}`. The union is `{$, (, x, )}`, the value `S` holds from round 5 on.
 
 LL(1) check: at `S`, predict(0) = `first(S/0) = {(}` and predict(1) =
 `{x}`; at `L`, predict(0) = `first(L/0) = {(, x}` and predict(1) =
@@ -4203,8 +4222,8 @@ LL(1) check: at `S`, predict(0) = `first(S/0) = {(}` and predict(1) =
 
 ### 14.3 Parsing a Retrosheet event, and its first error
 
-The fixture (test material, illustration), as `test/grammars/retrosheet.ts`
-writes it:
+The fixture (test material, illustration), as written in
+`test/grammars/retrosheet.ts`:
 
 ```ts
 // Test material (illustration), outside the core. Code points are numbers.
@@ -4266,11 +4285,12 @@ export const retrosheet = Rules.define<{
 }), "event")
 ```
 
-The same grammar at the level of BNF rules, which the traces below
-use. Classes are written in square brackets; `Base23`, `Base3` and
-`Base123` are the labeled `aBase` nodes, "a base number". Each BNF rule
-is a node or group of nodes of the fixture, named for reading; the
-fixture's rule names are those of `Rules.define`.
+The traces below use the same grammar at the level of BNF rules.
+Classes are written in square brackets; `Base23`, `Base3` and `Base123`
+are the `aBase` nodes with the label "a base number". Each BNF rule
+stands for a node or a group of nodes of the fixture, under a name
+chosen for reading; the fixture's own rule names are those of
+`Rules.define`.
 
 ```text
 Event    -> Play Mods Advs
@@ -4297,16 +4317,16 @@ DestB    -> Base123 | "H"
 Base123  -> [123]                         label "a base number"
 ```
 
-Facts the trace uses. Nullable: `KTail`, `Fielders`, `Mods`, `Loc`,
+The trace uses these facts. Nullable: `KTail`, `Fielders`, `Mods`, `Loc`,
 `Suffixes`, `Advs`, `More`. FIRST: `Event`, `Play`: `{S, K}`;
 `Fielders`, `Fielder`, `Loc`: `[1-9]`; `Mods`: `{/}`; `Mod`, `Traj`:
 `[LGFP]`; `Suffixes`: `[LMDSF]`; `Advs`: `{.}`; `More`: `{;}`; `Adv`:
 `{1, 2, 3, B}`; `Dest1`: `{2, 3, H}`; `Base23`: `{2, 3}`. FOLLOW:
 `Play`, `Fielders`, `Mod`, `Loc`, `Suffixes`: `{/, ., $}`; `Mods`:
 `{., $}`; `Advs`, `More`: `{$}`; `Adv`, `Dest1`: `{;, $}`. Every choice
-has disjoint predict sets: for example `Suffixes` predicts `[LMDSF]` to
-repeat and `{/, ., $}` to stop, and `Dest1` predicts `{2, 3}` and
-`{H}`. `check` passes.
+has disjoint predict sets. For example, `Suffixes` predicts `[LMDSF]`
+to repeat and `{/, ., $}` to stop; `Dest1` predicts `{2, 3}` and `{H}`.
+`check` passes.
 
 Input `S8/L8LM.1-2`, positions 0 to 10:
 
@@ -4355,32 +4375,34 @@ fielders: ["8"] }, modifiers: [{ trajectory: "L", location: some({
 fielder: "8", suffixes: ["L", "M"] }) }], advances: [{ from: "1", to:
 "2" }] }`.
 
-The input `S8/L8LM.1-5` follows the same rows to 28. Then:
+The input `S8/L8LM.1-5` follows the same rows through row 28. Then:
 
 | # | Position, lookahead | Stack, top first | Step |
 | --- | --- | --- | --- |
 | 29 | 10, `5` | `Dest1 More` | `5` not in `first(Dest1) = {2, 3, H}`, and `Dest1` is not nullable: error D1 |
 
-The diagnostic: position 10, found `5`, expected set read from the
-stack as in 8.2: `Dest1` gives its items, the label "a base number"
-(standing for `{2, 3}`) and the class `{H}`; `Dest1` is not nullable,
-so the read-out stops. Exact class `{2, 3, H}`, no end of input. In the
-character instance, position 10 is line 1, column 11, offset 10,
-`utf16Offset` 10, the use case's "position 11". Rendered as in 9.5.
+The diagnostic gives position 10 and found `5`, and reads the
+expected set from the stack as in 8.2. `Dest1` gives its items, the
+label "a base number" (standing for `{2, 3}`) and the class `{H}`;
+`Dest1` is not nullable, so the read-out stops. The exact class is
+`{2, 3, H}`, without end of input. In the character instance, position
+10 is line 1, column 11, offset 10, `utf16Offset` 10, which is the use
+case's "position 11". The diagnostic is rendered as in 9.5.
 
 ### 14.4 Expected-next after `S8/L8LM.1-`
 
 `expectedNext` runs rows 1 to 28 of 14.3 in prefix mode and stops after
-matching `-`. The stack is `Dest1 More`. Read-out: `Dest1` adds the
-label "a base number" and the class `{H}`, and is not nullable, so it
-stops. The answer: a base number (2 or 3) or `H`; class `{2, 3, H}`;
-end of input not offered. `1` is not offered: a runner on first cannot
-advance to first, and `Dest1` does not derive it. A fixture or an
+matching `-`. The stack is `Dest1 More`. In the read-out, `Dest1`
+adds the label "a base number" and the class `{H}`; it is not nullable,
+so the read-out stops there. The answer is a base number (2 or 3) or
+`H`, with class `{2, 3, H}`; end of input is not offered. `1` is not
+offered either: a runner on first cannot advance to first, and `Dest1`
+does not derive it. A fixture or an
 implementation that offered `1` here would fail P5 and the oracle
 comparison (check E1).
 
 For the partial input `S8/L8`, prefix mode stops after row 15. The
-stack is `Suffixes Mods Advs`. Read-out: `Suffixes` adds `[LMDSF]` and
+stack is `Suffixes Mods Advs`. In the read-out, `Suffixes` adds `[LMDSF]` and
 is nullable; `Mods` adds `/` and is nullable; `Advs` adds `.` and is
 nullable; the bottom adds end of input. So `S8/L8` is a complete event
 that may also continue, as the use case's "partial input is normal"
@@ -4392,14 +4414,14 @@ Grammar: `S -> "x" A "b" | "y" A "c"`, `A -> "a" | ε`. Facts:
 `first(A) = {a}`, `A` nullable, `follow(A) = {b, c}`; at `A`,
 predict(0) = `{a}` and predict(1) = `{b, c}`; at `S`, `{x}` and `{y}`.
 The grammar is LL(1), and `check` passes. The exact expected set after
-`x` is `{a, b}`: the members beginning with `x` are `xab` and `xb`.
+`x` is `{a, b}`: the strings of the language that begin with `x` are
+`xab` and `xb`.
 
 Observation 1, the global prediction row for `A`: `a` predicts `A ->
 "a"`; `b` and `c` predict `A -> ε`. The row holds `c`, which cannot
 follow `A` after `x`.
 
-Observation 2, the input `xc`. A strong-LL(1) parser, which uses that
-row:
+Observation 2, the input `xc`. A strong-LL(1) parser uses that row:
 
 | # | Position, lookahead | Stack | Step |
 | --- | --- | --- | --- |
@@ -4418,8 +4440,9 @@ heald on the same input:
 | 2 | 0, `x` | `"x" A "b"` | match `x` |
 | 3 | 1, `c` | `A "b"` | `c` not in `first(A)`; `A` nullable: scan; the next entry is the class `b`, which does not admit `c`: fail. Error D1 at 1, found `c`; stack unchanged |
 
-Read-out from `A "b"`: `A` adds `{a}` and is nullable; `"b"` adds
-`{b}` and stops. Expected `{a, b}`, the exact set.
+The read-out from `A "b"`: `A` adds `{a}` and is nullable; `"b"` adds
+`{b}` and stops the read-out. The expected set is `{a, b}`, the exact
+set.
 
 Observation 3, expected-next. After `x`, heald's prefix mode stops with
 the stack `A "b"`, and the read-out is `{a, b}`. A completer that
@@ -4435,8 +4458,9 @@ with the public combinators and the character helpers; it needs no
 change to `src/domain` or `src/features`. RFC 8259's grammar cannot be
 used as written: whitespace appears on both sides of each structural
 character, so two `ws` runs can meet and a space could start either,
-which the LL(1) check reports as a conflict (JSON note). Restated so
-that whitespace follows each token, plus once at the start:
+which the LL(1) check reports as a conflict (JSON note). The grammar
+below restates it so that whitespace follows each token, plus once at
+the start:
 
 ```text
 Text     -> WS Value
@@ -4492,8 +4516,8 @@ restated grammar's token-level rules are the RFC's: `object`, `array`,
 `member` and `value` with the same parts, `number` with its optional
 parts as `Minus`, `Frac`, `Exp` and `Sign`, `1*DIGIT` as `[0-9] Digits`,
 `4HEXDIG` as four `Hex` with both cases (the JSON note's reading of
-ABNF). So both grammars allow the same token sequences. Whitespace: in
-the RFC, every two adjacent tokens include at least one structural
+ABNF). So both grammars allow the same token sequences. As for
+whitespace, in the RFC every two adjacent tokens include at least one structural
 character (no two of number, string and literal are ever adjacent), and
 each structural character has a `ws` on both sides; `JSON-text` adds
 `ws` at both ends. So each gap and each end holds one or more `ws`
@@ -4525,9 +4549,10 @@ The trace of the input `[1,]` (positions 0 to 3):
 | 18 | 2, `,` | `"," WS Value Elems "]" WS` | match `,` |
 | 19 | 3, `]` | `WS Value Elems "]" WS` | `]` not in `first(WS)`; scan: `Value` does not begin with `]` and is not nullable: fail. Error D1 at 3, found `]` |
 
-Read-out: `WS` adds the label "whitespace" and is nullable; `Value`
-adds the label "a value" and stops. Rendered: `line 1, column 4:
-unexpected "]"; expected whitespace or a value`. Expected-next after
+In the read-out, `WS` adds the label "whitespace" and is nullable;
+`Value` adds the label "a value" and stops the read-out. The rendered
+message is `line 1, column 4: unexpected "]"; expected whitespace or a
+value`. Expected-next after
 `[1,` stops after row 18 and reads the same items from the same stack.
 
 The text `"\uDEAD"`, eight code points (a quotation mark, the six
@@ -4535,7 +4560,7 @@ characters of the escape, a quotation mark), is accepted: `Char -> "\\"
 Escape`, `Escape -> "u" Hex Hex Hex Hex`, and `D`, `E`, `A`, `D` are
 hexadecimal digits. Its value is the one-unit JavaScript string
 `"\uDEAD"`, as `JSON.parse` gives (check J3). A byte order mark at the
-start is not skipped: RFC 8259 section 8.1 lets a parser ignore it, and
+start is not skipped: RFC 8259 section 8.1 lets a parser ignore it, but
 heald does not alter input (skill `exact-and-total`, rule 3); a caller
 who wants to skip it does so explicitly. Agreement with `JSON.parse` is
 required on well-formed UTF-16 input only (C9; 14.7).
@@ -4555,7 +4580,7 @@ grammar. UTF-16 units: `[` at 0, `"` at 1, `a` at 2, U+D800 at 3, `"` at
 | 11 to 13 | 2, `a` | `Chars ...` | expand `Chars -> Char Chars`, `Char -> [unescaped]`, match `a` |
 | 14 | 3, ? | `Chars "\"" WS Elems "]" WS` | the parser asks for the lookahead at offset 3; the decoder reads U+D800, a high surrogate, and the next unit is U+0022, not a low surrogate: D4 |
 
-Result: `MalformedText` at offset 3, `utf16Offset` 3, line 1, column 4,
+The result is `MalformedText` at offset 3, `utf16Offset` 3, line 1, column 4,
 unit U+D800. Bun's `JSON.parse` accepts this string (JSON note); heald
 refuses it, and check J4 tests the refusal on its own, apart from the
 `JSON.parse` comparison.
@@ -4589,17 +4614,19 @@ Input `aaa`:
 | 8 to 10 | 3, `$` | `A A A`, `A A`, `A` | target set: complete each `A`, no scan |
 | 11 | 3, `$` | empty | accept |
 
-For `aⁿ` the scan visits `n` entries once, and there are `n + 1`
-completions: linear. A parser that scanned before each completion would
+For `aⁿ` the scan visits `n` entries once and there are `n + 1`
+completions, so the work is linear. A parser that scanned before each completion would
 visit `n + (n - 1) + ... + 1` entries.
 ## 15. Claims and their checks
 
-Every claim the design makes about a procedure, the proof or test that
-would show it, and an example that separates it from its nearest weaker
-or stronger variant. Labels (C10): "run (hand trace)" was worked in this
-document; "proposed (Tn)" is for the named tranche of section 17 and
-runs in `bun run verify`; "reviewer" is for an independent reviewer
-once the design and oracle output exist. No executable check has run.
+This section lists every claim the design makes about a procedure,
+with the proof or test that would show it and an example that separates
+it from its nearest weaker or stronger variant. The labels follow C10.
+"run (hand trace)" means the check was worked by hand in this document.
+"proposed (Tn)" means the named tranche of section 17 builds the check,
+which then runs in `bun run verify`. "reviewer" means an independent
+reviewer runs it once the design and the oracle's output exist. No
+executable check has run.
 
 ### 15.1 Claims ledger
 
@@ -4692,20 +4719,22 @@ once the design and oracle output exist. No executable check has run.
 
 ### 15.3 Planted defects
 
-Each function in the correspondence inventory has at least one defect
-planted in a copy, and a test that runs the named comparison with the
-copy and requires it to fail (skill `gate-integrity`). Each lives in
-`test/mutants/`. The coverage floor is the inventory itself, which is
-wider than the module map's exports. `test/mutants/coverage.test.ts` reads the
-TypeScript homes of both tables of section 10's introduction from
-`test/correspondence/required.json`, the Features functions, the
-helpers of `src/features/support.ts` and the Domain helpers alike. It
-fails if any of them has no row below, and Q1b tests that failure. Every
+For each function in the correspondence inventory, at least one defect
+is planted in a copy of the function, and a test runs the named
+comparison against that copy and requires it to fail (skill
+`gate-integrity`). The mutants live in `test/mutants/`. The coverage
+floor is the inventory itself, which is wider than the module map's
+exports. `test/mutants/coverage.test.ts` reads from
+`test/correspondence/required.json` the TypeScript homes of both tables
+of section 10's introduction: the Features functions, the helpers of
+`src/features/support.ts` and the Domain helpers alike. The test fails
+if any of them has no row below, and Q1b tests that failure. Every
 "caught by" check asserts the exact expected result (the exact refusal
-list, diagnostic or set), never only "refused" or "failed", since a
-defect can change why a grammar is refused without changing whether
-(M6). The "Tranche" column is the first tranche in which both the
-function and its catching check exist; the mutant's test arrives there.
+list, diagnostic or set), never only "refused" or "failed", because a
+defect can change why a grammar is refused without changing whether it
+is refused (M6). The "Tranche" column gives the first tranche in which
+both the function and its catching check exist; the mutant's test
+arrives in that tranche.
 
 | # | Function | Planted defect | Caught by | Tranche |
 | --- | --- | --- | --- | --- |
@@ -4794,12 +4823,12 @@ function and its catching check exist; the mutant's test arrives there.
 | M81 | the public `parse` | takes a `Cursor` in place of a `ReadonlyArray<T>` | K21 type half: the `expectTypeOf` assertion fails to compile | T09 |
 
 The decoder and positions are Format code with no Lean counterpart, so
-they are outside the inventory; their rows are kept here as controls for
-F1 and F2. The builders, smart constructors, `makeChecked` and the
+they are outside the inventory; their rows stay here as controls for F1
+and F2. The builders, smart constructors, `makeChecked` and the
 freezing functions are excluded from the inventory by name (section
 10's introduction), so M73 to M79 are also controls, for K20. M80 and
-M81 are controls for K21, on the facade, which no Lean function
-mirrors.
+M81 are controls for K21. They plant defects in the facade, which no
+Lean function mirrors.
 
 ### 15.4 Hypotheses that can be met
 
@@ -4811,16 +4840,17 @@ therefore about grammars that exist.
 
 ## 16. Adversarial review
 
-Following the skill `adversarial-procedure-review`. This is the
-author's own review while writing; an independent reviewer repeats it
-(16.8).
+This review follows the skill `adversarial-procedure-review`. The
+author did it while writing the design; an independent reviewer repeats
+it (16.8).
 
 ### 16.1 Claims ledger
 
-Section 15.1. Every claim has a theorem, a check, or both; the ones
-whose only backing today is an argument are rows 5, 21, 26 and 31, and
-the representatives quotient of 5.3. Each is labeled "argument, not yet
-checked" where it appears.
+The claims ledger is section 15.1. Every claim has a theorem, a check,
+or both. The claims whose only run evidence today is an argument are
+rows 21, 26 and 31, whose status reads "run (…, argument)", and the
+representatives quotient of 5.3, labeled "argument, not yet checked"
+where it appears.
 
 ### 16.2 Restrictions the representation adds
 
@@ -4844,8 +4874,8 @@ checked" where it appears.
 
 ### 16.3 Soundness pass
 
-Starting from the rules, looking for a grammar or input that passes the
-checks and breaks a claim. Each was worked by hand.
+This pass starts from the rules and looks for a grammar or input that
+passes the checks and breaks a claim. Each attempt was worked by hand.
 
 | Attempt | Result |
 | --- | --- |
@@ -4872,8 +4902,8 @@ design was written are in 16.7.
 
 ### 16.4 Completeness pass
 
-Starting from valid constructions, built by hand from the semantics,
-and checking that heald accepts them.
+This pass starts from valid constructions, built by hand from the
+semantics, and checks that heald accepts them.
 
 | Construction | Result |
 | --- | --- |
@@ -4891,21 +4921,23 @@ and checking that heald accepts them.
 
 ### 16.5 Distinguishing examples
 
-The "separating example" column of 15.1, one or more per claim, none of
-them a motivating example where the variants agree.
+The distinguishing examples are the "separating example" column of
+15.1. Each claim has one or more, and none of them is a motivating
+example on which the variants agree.
 
 ### 16.6 The oracle
 
-Its definition is in 11.6, its grammar families and bounds in 11.5,
-fixed before any run. Results: none yet; it is built in T04. Check O1
-cross-checks it against brute-force enumeration of derivation trees on
-inputs small enough for both, as the skill requires before trusting a
-fast search's "none found".
+The oracle is defined in 11.6. Its grammar families and bounds are in
+11.5, fixed before any run. It has no results yet, since T04 builds it.
+Check O1 compares it with a brute-force enumeration of derivation trees
+on inputs small enough for both, as the skill requires before a fast
+search's "none found" can be trusted.
 
 ### 16.7 What was run, what it found and what changed
 
-Nothing was executed (C16). Working the hand traces and the soundness
-pass while writing found these, and the design changed:
+Nothing was executed (C16). The hand traces and the soundness pass,
+worked while writing, found the following problems, and the design
+changed for each:
 
 1. FOLLOW-driven empty completion makes expected sets wrong at an error
    (14.5). Changed: the viability scan before every empty completion
@@ -4996,16 +5028,17 @@ against the definitions before the design changed:
 
 Hand the reviewer this document, the claims ledger (15.1), the
 restrictions table (16.2) and, once T04 and T05 have run, the oracle's
-and the differential tests' output. The reviewer's task: find a false
-statement or a missing case. Counterexamples are checked against the
+and the differential tests' output. The reviewer's task is to find a
+false statement or a missing case. Counterexamples are checked against the
 semantics before anything changes, and each finding is closed by a
 check that would catch it again, never by a document edit alone.
 
 ### 16.9 Open items and decision
 
-Open items: the arguments named in 16.1, the unverified sources listed
-in section 19's preamble, and open questions Q1, Q2, Q4, Q5, Q6 and Q7. Decision: ready
-for the owner's review; approve with the open questions answered.
+The open items are the arguments named in 16.1, the unverified sources
+listed at the start of section 19, and open questions Q1, Q2, Q4, Q5,
+Q6 and Q7. The decision: the design is ready for the owner's review,
+and should be approved once the open questions are answered.
 
 ## 17. Implementation tranches
 
@@ -5043,8 +5076,8 @@ has elaborated the statements.
 
 ## 19. Open questions for the owner
 
-Sources the design marks unverified, and on which no decision rests:
-Tarjan's algorithm (provenance row 6); the content of entry 10's
+The design marks these sources unverified, and no decision rests on
+them: Tarjan's algorithm (provenance row 6); the content of entry 10's
 sections and of entry 11's sections 8.2.3, 8.2.4, 16.6.1 to 16.6.3
 (titles only); the unambiguity wording attributed to entry 10, section
 4.4.3 (NOT FOUND); the textbook theorem (Hopcroft et al., Theorem 9.20)
@@ -5059,7 +5092,7 @@ lint rules allow `===` on owner objects (5.2); which packages a bare
 `lake update` and `lake exe cache get` behave under Lean v4.35.0, which
 the coordinator observes while staging (11.4).
 
-Questions whose answer changes what is built:
+The answers to these questions change what is built:
 
 | # | Question | Options | Recommendation |
 | --- | --- | --- | --- |
@@ -5070,7 +5103,7 @@ Questions whose answer changes what is built:
 | Q6 | Where does the differential check run? | (a) at the end of `bun run proofs`; (b) a new `bun run differential` in `verify` only | (a): it needs the proof gate's build, and handoffs must pass `bun run proofs` |
 | Q7 | How does the proof gate's clean build treat Mathlib? The vendored `check-axioms.sh` runs a bare `lake clean`, which may delete Mathlib's fetched build (11.4) | (a) a `proofs/bin/lake` shim, like the existing `mktemp` shim, that keeps `.lake/packages` through the clean. heald is rebuilt from source on every run. Mathlib is used as its own cache supplied it, as in a fresh CI checkout. (b) Let the clean delete Mathlib's build, so that every `bun run proofs` rebuilds Mathlib from source, which takes hours. (c) Wait for the skills repository to give `check-axioms.sh` a root-only clean. T02 waits until then | (a): heald's own build stays clean. The axioms report still lists every axiom that a Mathlib lemma heald uses depends on. The shim narrows what the vendored script cleans, so it needs the owner's yes; it comes out when (c) arrives by re-vendoring |
 
-Settled since the first draft, and no longer open: whether approving
+One question has been settled since the first draft: whether approving
 section 10 covers the executable functions' bodies (the former Q3).
 Coordinator ruling R4 (2026-12-13) took the stricter option: every
 executable function a theorem or the TypeScript correspondence attaches
@@ -5079,7 +5112,8 @@ to appears with its complete definition in a Statement block (10.3,
 the theorems are stated against them. The numbering of the remaining
 questions is kept so that earlier references stay valid.
 
-Places where the rulings seemed to pull apart, followed as written:
+In two places the rulings seemed to conflict. The design follows them
+as written:
 
 - C10 asks for the commands and results of the author's scratch runs;
   C16 says T01 runs no executable checks. The design follows C16: its
