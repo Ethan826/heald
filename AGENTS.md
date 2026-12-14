@@ -9,10 +9,12 @@ statement of what to build. When this file and `vision.md` disagree
 about what is being built, `vision.md` wins. When they disagree about
 how, this file wins.
 
-Status (2026-12-13): the owner approved the design,
+Status (2026-12-14): the owner approved the design,
 `docs/plans/2026-12-13-heald-design.md`, including the Lean statements
-and definitions in its section 10. `src/` and `proofs/heald/` do not
-exist yet. The next work is tranche T02 (the design's section 17).
+and definitions in its section 10. Tranche T02a put those statements in
+`proofs/heald`, where they build and are checked against the approval.
+`src/` does not exist yet. The next work is tranche T02b, the gates
+around the statements (`docs/backlog.md`).
 
 ## Principle
 
@@ -38,9 +40,11 @@ Before any commit, `bun run verify` must pass. CI
 gate included.
 
 Two gates have a bootstrap exception that prints SKIP: the TSDoc scan of
-`src/` while `src/` does not exist, and the proof gate on `proofs/heald`
-while that project does not exist. The tranche that creates either
-directory removes its exception in the same commit.
+`src/` while `src/` does not exist, which the tranche that creates
+`src/` removes in the same commit; and the axioms gate on
+`proofs/heald`, which T02b removes. Until then `bun run proofs` still
+builds `proofs/heald`, fails on a build error or a `sorry`, and runs the
+command and closure checks; a build failure never prints SKIP.
 
 ## Architecture
 

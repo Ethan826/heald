@@ -122,11 +122,68 @@ reference config was checked against
   archive, checked by SHA-256.
 - Footprint: outside the TypeScript build. `proofs/` is not linted,
   compiled or shipped.
-- Mathlib: none yet. The design decides, after checking whether Mathlib
-  defines context-free grammars.
+- Mathlib: see the next section.
 - License: Apache-2.0.
 - Upgrades: move the toolchain only after rerunning `bun run proofs`,
   whose fixtures fail if the axioms gate's inventory step stops working.
+
+## Mathlib v4.35.0, for proofs/heald only
+
+- Why: the design states heald's theorems against Mathlib's
+  `ContextFreeGrammar`, its derivation relation and its `language`
+  (design section 10, owner ruling 1), so that what a grammar means is
+  Mathlib's definition and not one heald wrote for itself.
+- Alternatives considered: a hand-written derivation relation, which
+  would make the reference semantics heald's own claim (design 4.1).
+- What: tag `v4.35.0` of github.com/leanprover-community/mathlib4,
+  commit `56a005855ea17e0b0958f73ec801ae140b0a1679`, required by
+  `proofs/heald/lakefile.toml`. `proofs/heald/lake-manifest.json` pins
+  it and the eight packages it requires, each by commit. The license of
+  each was read from the staged copy at
+  `proofs/heald/.lake/packages/<name>/LICENSE`:
+
+  | Package | Commit | License (from its `LICENSE`) |
+  | --- | --- | --- |
+  | `mathlib` | `56a005855ea17e0b0958f73ec801ae140b0a1679` | Apache-2.0 |
+  | `plausible` | `dfa4f38190d07c37e315953e08b90fe2d95b3c24` | Apache-2.0 |
+  | `LeanSearchClient` | `d6b4c7be5be75ec4917c873ac50c756dc1436372` | Apache-2.0 |
+  | `importGraph` | `a41f0e9a4dea23188ea9cc1c41ac9f8bbafe0b93` | Apache-2.0 |
+  | `proofwidgets` | `df72b022e558978a1c50264cfc4d7fec86fa8e04` | Apache-2.0 |
+  | `aesop` | `4a174c490d8707121c4a9290800489f105d85e07` | Apache-2.0 |
+  | `Qq` | `dce0ad79c486cb1fb504af04f953c3466b0c6db8` | Apache-2.0 |
+  | `batteries` | `66e469188fe07963e5cf666c7d4433f45b8131c5` | Apache-2.0 |
+  | `Cli` | `c24fe6078c630e89b489bffe59b3e20ac30d12c8` | MIT |
+
+- Import scope: heald imports one Mathlib module,
+  `Mathlib.Computability.ContextFreeGrammar`, in `Heald/Grammar.lean`,
+  as Statement block 1 writes it. It brings `ContextFreeGrammar`,
+  `ContextFreeRule`, `Symbol`, `Derives` and `language`, and with them
+  `Finset` and `Set`, which the approved definitions use. No syntax
+  change adds another import (`proofs/heald/dossier/syntax-changes.md`).
+- Footprint: outside the TypeScript build and the package. Nothing heald
+  ships depends on it. `.lake/packages` is ignored by git.
+- Fit: only `proofs/heald` requires it; the gate fixtures in
+  `proofs/fixtures` have no packages.
+- Staging, by the coordinator outside the sandbox on 2026-12-13, before
+  T02a: `lake update` in `proofs/heald` took 70 seconds and also fetched
+  the 9,031 cache files; `lake exe cache get` then reported "No files to
+  download". `.lake/packages` holds nine packages, 7.2 GB, with Mathlib
+  at `56a0058`. A session never fetches: the sandbox has no network.
+- CI: the workflow runs `lake exe cache get` in `proofs/heald` before
+  `bun run verify`, so that CI's build uses Mathlib's compiled files.
+- Release cycle and maintenance: the leanprover-community organization
+  tags Mathlib for each Lean release. The owner maintains the pin. An
+  upgrade is the owner's: move `lean-toolchain` and the `rev` in
+  `lakefile.toml` together, restage outside the sandbox, rerun
+  `bun run proofs` on the new pin, and record the result here. No
+  session upgrades it.
+- Security and supply chain: Lake fetches each package by git commit,
+  and the compiled files from Mathlib's cache. `proofs/heald` runs no
+  package's executable except through Lake's build.
+- License: Apache-2.0 for Mathlib and seven of its dependencies, MIT
+  for `Cli`. heald takes no code from them; the proof project imports
+  them, and nothing from them is copied into the MIT package.
+- Pinning: exact, by commit, in `lake-manifest.json`.
 
 ## tarlatan v0.3.9 (external release)
 

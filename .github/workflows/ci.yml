@@ -27,5 +27,11 @@ jobs:
           ./elan-init -y --default-toolchain none --no-modify-path
           rm elan.tar.gz elan-init
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      # Mathlib's compiled files, for the commit lake-manifest.json pins, so
+      # that the build of proofs/heald does not compile Mathlib (design
+      # 11.4, step 4). elan installs the pinned toolchain on this first call.
+      - name: Fetch Mathlib's compiled files
+        working-directory: proofs/heald
+        run: lake exe cache get
       - run: bun run setup
       - run: bun run verify

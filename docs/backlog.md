@@ -23,9 +23,9 @@ removes the exception in the same commit.
 
 - `tools/tsdoc/check.sh` skips the scan of `src/` while `src/` does not
   exist.
-- `proofs/check.sh` skips `proofs/heald` while it has no `Heald.lean`.
-  T02a narrows this: it builds `proofs/heald` and skips only the axioms
-  gate there, which T02b turns on and the exception ends.
+- `proofs/check.sh` builds `proofs/heald` and runs its command and
+  closure checks, but skips the axioms gate there until T02b turns it
+  on and the exception ends.
 
 ## Decided (owner, 2026-12-13)
 
@@ -119,6 +119,13 @@ mxmoomel-fya5ns:F8 (major): Pin the required kernel controls and prove that dele
 
 mxmoomel-fya5ns:F9 (minor): Require Clean to pass and preserve the reason-specific failures for Sorry and Extra. Update the bootstrap and dependency intake notes when enabling the gate.
 ```
+
+Also for T02b (owner, 2026-12-14): cross-check the 13 Statement
+blocks, their count and contents, against a pinned CommonMark reference
+parser, after a dependency-intake review. T02a's extractor fails closed
+on any Markdown outside the subset the design uses (session ruling R16);
+the parser is the second line of defense against the hiding class that
+five of T02a's reviews found.
 
 The detail of the second review is in
 `~/Desktop/projects/heald-state/task-review.mxmoomel-fya5ns.last-message.txt`;
