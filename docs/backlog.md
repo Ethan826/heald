@@ -88,21 +88,29 @@ mxmkjvxc-q74i8f:F5 (minor): Sections 7.7, 16.3, and claims row 22 say nullable r
 mxmkjvxc-q74i8f:F6 (minor): Section 6.6 promises that a conflict message counts the other shared lookaheads. The generic algebra in section 5.3 supplies a witness and emptiness, but has no cardinality operation. With representatives over structured tokens, a single equality class can contain infinitely many actual tokens. Specify a generic message that shows the witness and can indicate further shared lookaheads without promising an exact count.
 ```
 
-## T02b: the gates around the approved statements
+## T02b and T02c: the gates around the approved statements
 
 The owner split T02 on 2026-12-13. T02a
-(`docs/plans/2026-12-13-t02-lean-statements-task.md`) places and
-checks the approved text. T02b, whose task the coordinator writes once
-T02a closes, adds: the axioms gate on `proofs/heald` with its clean
-build, ending T02a's narrowed bootstrap exception; the `lake` shim
-(owner's choice, design 19 Q7) unless skills v2.2.0 makes it
-unnecessary; the proofs of L7, L9 and L13 and nothing else; the exact
-axioms report and the agreed axiom set; the inventory of executable
-definitions with digests (`functions.txt`, design 11.2); the kernel
-controls of 10.8 that need no theorem; and the dossier's statuses and
-axioms per theorem. Its task answers these findings of the second T02
-task review, in full or in the part T02a's task review section leaves
-to T02b. The findings, verbatim:
+(`docs/plans/2026-12-13-t02-lean-statements-task.md`) placed and
+checked the approved text; it landed as `1cd7a40`. The rest was split
+again on 2026-12-14, under the owner's instruction to size each task to
+converge in about two corrections:
+
+- T02b (`docs/plans/2026-12-14-t02b-axioms-gate-task.md`): the axioms
+  gate on `proofs/heald` with its clean build, ending the bootstrap
+  exception; the `lake` shim, now cleaning the root package by name
+  (its ruling C1 records the coordinator's test that the design's
+  move-aside re-fetches the dependency); the proofs of L7, L9 and L13
+  and nothing else; the exact report and the agreed axiom set; the
+  dossier's proved rows. It answers F2 (the move-aside is replaced),
+  F5, F6 (the report part) and F9 (the shim part), and F3's
+  axiom-per-theorem part.
+- T02c, whose task the coordinator writes once T02b closes: the
+  inventory of executable definitions with digests (`functions.txt`,
+  design 11.2), answering F7; the kernel controls of 10.8 that need no
+  theorem, answering F8; and the CommonMark cross-check below.
+
+The second T02 task review's findings these two answer, verbatim:
 
 ```text
 mxmoomel-fya5ns:F2 (major): Recover kept packages before taking the checksum, exercise that order through the full proof command, and verify the move-aside clean with real Lake offline.
@@ -120,7 +128,7 @@ mxmoomel-fya5ns:F8 (major): Pin the required kernel controls and prove that dele
 mxmoomel-fya5ns:F9 (minor): Require Clean to pass and preserve the reason-specific failures for Sorry and Extra. Update the bootstrap and dependency intake notes when enabling the gate.
 ```
 
-Also for T02b (owner, 2026-12-14): cross-check the 13 Statement
+Also for T02c (owner, 2026-12-14): cross-check the 13 Statement
 blocks, their count and contents, against a pinned CommonMark reference
 parser, after a dependency-intake review. T02a's extractor fails closed
 on any Markdown outside the subset the design uses (session ruling R16);
@@ -129,7 +137,7 @@ five of T02a's reviews found.
 
 The detail of the second review is in
 `~/Desktop/projects/heald-state/task-review.mxmoomel-fya5ns.last-message.txt`;
-T02b's task quotes what it needs, since that file is outside the
+each task quotes what it needs, since that file is outside the
 repository.
 
 ## For the design session
