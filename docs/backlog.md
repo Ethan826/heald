@@ -159,7 +159,7 @@ on any Markdown outside the subset the design uses (session ruling R16);
 the parser is the second line of defense against the hiding class that
 five of T02a's reviews found.
 
-The owner split this work three ways on 2026-12-14, again to converge
+The owner split this work four ways on 2026-12-14, again to converge
 in about two corrections. The tasks run in this order:
 
 - T02d (`docs/plans/2026-12-14-t02d-commonmark-task.md`): the
@@ -169,6 +169,10 @@ in about two corrections. The tasks run in this order:
   answering F7.
 - T02e (`docs/plans/2026-12-14-t02e-controls-task.md`): the kernel
   controls, answering F8. It reuses T02c's serialization.
+- T02f (`docs/plans/2026-12-14-t02f-digest-rejections-task.md`): the
+  rejection fixtures for the digest tools, answering finding F8 of
+  T02c's task review `mxnjsv5j-d6dssk`. The owner moved them out of
+  T02c on 2026-12-14 so that T02c converges in about two corrections.
 
 Two sessions cannot share the state directory's lock, and both Lean
 tasks rebuild `proofs/heald`, so the sessions run one at a time.

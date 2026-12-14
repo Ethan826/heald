@@ -21,7 +21,8 @@ task (`docs/plans/2026-12-14-t02b-axioms-gate-task.md:19`) placed this in
 T02c; it is now its own tranche, T02d. T02d adds a check that parses the
 design with `commonmark` 0.31.2, finds every Statement code block the
 parser sees, and fails unless there are exactly the 13 the extractor
-verified, each in the approved shape and with the same content. It must
+verified, each in the approved shape and with the same content, and
+unless the marker `-- Statement.` appears on no other line. It must
 catch each hiding case by itself, with the extractor's result held
 fixed, so that it is a second line of defense and not a copy of the
 first.
@@ -42,37 +43,40 @@ are the parts this task cites.
 - `commonmark` 0.31.2 and its three dependencies, installed from
   `bun.lock` (C1). It ships no types; C2 declares the part this task
   uses.
-- The node types the parser produces for the design at the session's
-  base commit (C5). The coordinator's census, by `grep` and not by the
-  parser, expects `document`, `heading`, `paragraph`, `text`,
-  `softbreak`, `code`, `list`, `item` and `code_block`, and no block
-  quote, HTML, link, image, emphasis or thematic break. The design has
-  31 fenced code blocks, all opened at column 0: 13 `lean`, 10 `ts`, 6
-  `text`, 1 `json` and 1 `toml`.
+- The node types the parser produces for the design (C5). At `8f1a276`
+  the coordinator's census and the task review's agree: `document`,
+  `heading`, `paragraph`, `text`, `softbreak`, `code`, `list`, `item`
+  and `code_block`, 14,126 entering events in all. The design has 31
+  fenced code blocks, all opened at column 0 (13 `lean`, 10 `ts`, 6
+  `text`, 1 `json`, 1 `toml`), and no indented code block. The task
+  review got all 13 Statement contents from the parser byte for byte.
+- The design has exactly 13 lines that contain `-- Statement.`
+  anywhere, each the first content line of an approved block. It has no
+  NUL and no U+FFFD (C6).
 
 Outside the domain, the check fails with a message that names what it
-found and its line:
-- any node type outside C5's accepted set;
-- any `-- Statement.` text in an HTML node or in a code block anywhere
-  but the first line of a Statement code block (C4);
-- a parse that throws (the check wraps it; C4).
+found and its line (C4): a node type outside C5's accepted set; a line
+holding `-- Statement.` that is not the first content line of a
+Statement code block; a parse that throws.
 
-The cross-check does not look at prose, code spans, control bytes,
-Unicode categories or fence shapes that hold no marker. Those stay the
-extractor's (R14, R16). Its header says so (C9).
+The cross-check does not look at control bytes, Unicode categories, or
+fence shapes of blocks that hold no marker. Those stay the extractor's
+(R14, R16). Its header says so (C9).
 
 ## Rulings (coordinator, 2026-12-14; all settled)
 
 ### C1. The dependency is committed already
 
-Before this session the coordinator ran `bun add -E -d
-commonmark@0.31.2`, which pins it exactly as a devDependency, and
-committed `package.json`, `bun.lock` and the intake entry in
-`docs/dependency-intake.md`. The installed tree in `node_modules` matches
-that lockfile. Never change the pin, never run `bun add`, `bun install`,
-`bun update` or `npm`, and never fetch anything: the sandbox has no
-network. Never edit the intake entry; a fact it gets wrong goes in the
-handoff.
+The coordinator ran `bun add -E -d commonmark@0.31.2`, which pins it
+exactly as a devDependency, and committed `package.json`, `bun.lock` and
+the intake entry in `docs/dependency-intake.md` in `8f1a276`. The
+installed tree in `node_modules` matches that lockfile. Never change the
+pin, never run `bun add`, `bun install`, `bun update` or `npm`, and
+never fetch anything: the sandbox has no network. Never edit the intake
+entry. A fact it gets wrong goes in the handoff. One is known: it says
+`commonmark` is imported only under `test/support/`, and C3's contract
+test imports it in `test/docs/crosscheck.test.ts` too. Propose the
+corrected wording in the handoff.
 
 ### C2. A declaration file, one reviewed member at a time
 
@@ -91,10 +95,11 @@ what the runtime does:
   - `readonly parent: Node | null`, null only for the document.
   - `readonly literal: string | null`.
   - `readonly info: string | null`. It is a string for a fenced code
-    block and null for every other node, an indented code block
-    included: the `Node` constructor sets `_info` to null
-    (`lib/node.js:81`), and only the fenced branch of `code_block`'s
-    `finalize` sets it (`lib/blocks.js:436-444`).
+    block, the empty string when the fence has no info string, and null
+    for every other node, an indented code block included: the `Node`
+    constructor sets `_info` to null (`lib/node.js:81`), and only the
+    fenced branch of `code_block`'s `finalize` sets it
+    (`lib/blocks.js:436-444`).
   - `readonly sourcepos: readonly [Position, Position] | undefined`.
     Block nodes have it; inline nodes are built without it
     (`lib/inlines.js`, every `new Node(...)`), so it is `undefined`
@@ -121,120 +126,140 @@ module's declaration and drop the ambient module.
 ### C3. The declaration is checked against the installed package
 
 A contract test in `test/docs/crosscheck.test.ts` (skill
-`gate-integrity`, section 7) fails unless:
+`gate-integrity`, section 7) fails unless each of these holds. Each is
+its own `it`, so a mutant fails one by its own assertion.
 
-- `package.json` lists `commonmark` under `devDependencies` as exactly
-  `0.31.2`, and `node_modules/commonmark/package.json` has `version`
-  `0.31.2`. Read both with `readText` and `parseJson`.
+- The pin: `package.json` lists `commonmark` under `devDependencies` as
+  exactly `0.31.2`. Read it with `readText` and `parseJson`.
+- The install: `node_modules/commonmark/package.json` has `version`
+  `0.31.2`, read the same way. The two checks are separate, and each has
+  its own mutant (Tests).
 - The runtime module's export names, read with `import * as` and
   sorted, are exactly `HtmlRenderer`, `Node`, `Parser`, `Renderer` and
   `XmlRenderer` (`lib/index.js`).
-- On the parsed design, every node the walker visits has each declared
-  member with its declared runtime type: `type` a string; `parent` a
-  node, or null for the document alone; `literal` and `info` each a
-  string or null; `sourcepos` `undefined` or two pairs of positive
-  integers; `walker` a function. Each event has a boolean `entering` and
-  a node. Read each member into a value typed `unknown` before testing
-  it, so the test checks the runtime value and the linter does not call
-  the test unnecessary. The test asserts it visited at least as many
-  nodes as C8's floor.
-- The members the test checks are exactly the members the declaration
-  file declares, both ways. Read `test/support/commonmark.d.ts` with the
+- The walk: walking the parsed design with `walker()` and calling
+  `next()` until it returns null gives exactly 14,126 entering events
+  (C8's floor), and one more call after that still returns null. Every
+  node visited has each declared member with its declared runtime type:
+  `type` a string; `parent` a node, or null for the document alone;
+  `literal` and `info` each a string or null; `sourcepos` `undefined` or
+  two pairs of positive integers; `walker` a function. Each event has a
+  boolean `entering` and a node. Read each member into a value typed
+  `unknown` before testing it, so the test checks the runtime value and
+  the linter does not call the test unnecessary.
+- The two code-block forms: parsing `    indented\n` gives one
+  `code_block` whose `info` is null and whose `literal` is
+  `indented\n`; parsing a fence of three backticks with no info string,
+  one line `x` and a closing fence gives one `code_block` whose `info`
+  is the empty string and whose `literal` is `x\n`.
+- The signatures: read `test/support/commonmark.d.ts` with the
   TypeScript compiler's parser (`createSourceFile` from `typescript`,
-  already a devDependency) and compare each declaration's name and each
-  interface's or class's member names with the test's own table. Text
-  matching does not count.
+  already a devDependency). Its declarations in `declare module
+  "commonmark"` are exactly C2's, by name and kind. For each member, its
+  name, its `readonly` modifier, each parameter's name and type, and its
+  type or return type, each as the text of that syntax node, equal the
+  test's own table of C2's signatures. So `parse(input: string |
+  number)` fails, and so does a member added or dropped. Text matching
+  over the whole file does not count.
 
 ### C4. The cross-check
 
-Write `test/support/crosscheck.ts`. It exports one function,
-`crossCheck(design: string, verified: ReadonlyArray<Block>):
-ReadonlyArray<string>`, which returns findings and never text, so
-nothing can take approved text from it. It imports the `Block` type
-from `test/support/statements.ts` and nothing else of the extractor.
+Write `test/support/crosscheck.ts`. It exports two functions and
+nothing else:
+- `crossCheckWith(parse: (input: string) => Node)`, which returns a
+  function `(design: string, verified: ReadonlyArray<Block>) =>
+  ReadonlyArray<string>`; and
+- `crossCheck`, which is `crossCheckWith` applied to
+  `(input) => new Parser().parse(input)`.
 
-It parses with `new Parser()` inside `Result.try`; a throw is the
-finding `commonmark could not parse the design`. It walks the document
-with `walker()`, takes each node once on its entering event, and
-classifies it. Lines are 1-based, as CommonMark counts them: LF, CR LF
-and a bare CR each end a line (`lib/blocks.js:54`). A block node's line
-is its `sourcepos` start line. An inline node's line is that of its
-nearest ancestor that has a `sourcepos`. Where the check reads a line of
-the design itself, it splits the text with that same pattern, so its
-line numbers agree with the parser's.
+Both return findings and never text, so nothing can take approved text
+from them. The module imports the `Block` type from
+`test/support/statements.ts` and nothing else of the extractor. The
+parameter exists so that C7 can pass a parser that throws.
+
+It calls `parse` inside `Result.try`. A throw gives exactly one finding,
+`commonmark could not parse the design`, and nothing else. It walks the
+document with `walker()`, takes each node once on its entering event,
+and classifies it. Lines are 1-based, as CommonMark counts them: LF, CR
+LF and a bare CR each end a line (`lib/blocks.js:54`). The check splits
+the design with that same pattern wherever it reads a line of the
+design, so its line numbers agree with the parser's. A block node's line
+is its `sourcepos` start line. An inline node's line is the `sourcepos`
+start line of its nearest ancestor that has one, which for a node in a
+paragraph is the paragraph's first line.
 
 Definitions:
 - The marker is `-- Statement.`.
-- A marker line is a line of a code block's `literal` that, after any
-  leading spaces, starts with the marker.
 - A Statement code block is a `code_block` whose `literal`'s first line
-  starts with the marker, at its first character.
+  starts with the marker at its first character.
+- Its first content line, in the design, is its `sourcepos` start line
+  plus one when `info` is a string (fenced), and its start line when
+  `info` is null (indented).
 
 Findings, with their exact text (`N` is a line, `K` a position among the
 Statement code blocks in document order, from 1):
 1. Census: `commonmark line N: a <type> node, which the cross-check does
-   not accept` for each node whose type is outside C5's set.
-2. HTML: `commonmark line N: a <type> node whose text holds "-- Statement."`
-   for each `html_block` or `html_inline` whose `literal` contains the
-   marker anywhere.
-3. Stray marker: `commonmark line N: a code block with a "-- Statement."
-   line that is not the first line of a Statement code block`, once per
-   code block, for any marker line in a code block that is not a
-   Statement code block, and for any marker line after the first in one
-   that is.
-4. Shape, for each Statement code block, in this order:
+   not accept`, for each node whose type is outside C5's set.
+2. Marker: `commonmark line N: a line holding "-- Statement." that is not
+   the first content line of a Statement code block`, once for each
+   line of the design that contains the marker anywhere and is not the
+   first content line of a Statement code block. One finding per line,
+   so a block with two later marker lines gives two. This one rule
+   covers prose, code spans, HTML, markers after other text or after a
+   tab, and lines inside other code blocks.
+3. Shape, for each Statement code block, in this order:
    - `Statement code block K (commonmark line N): it sits inside a
-     <type>; a Statement block is top-level` when its parent is not the document;
+     <type>; a Statement block is top-level` when its parent is not the
+     document;
    - `Statement code block K (commonmark line N): it is an indented code
-     block; a Statement block is fenced` when `info` is null, and then no further
-     shape finding for it;
+     block; a Statement block is fenced` when `info` is null, and then no
+     further shape finding for it;
    - `Statement code block K (commonmark line N): its info string is
-     "<info>"; a Statement block's is "lean"` when `info` is not exactly `lean`;
+     "<info>"; a Statement block's is "lean"` when `info` is not
+     exactly `lean`;
    - `Statement code block K (commonmark line N): its opening line is not
      exactly "```lean"` when the design's line at its `sourcepos` start
      line is not exactly that text;
    - `Statement code block K (commonmark line N): its closing line is not
-     exactly "```"` when the design's line at its `sourcepos` end line is
-     not exactly that text. A closing fence ends its block on the fence's
-     own line (`lib/blocks.js:409-413`). A block that ends without one
-     ends on the line before its container closes, or on the document's
-     last line (`:204`, `:967`), and `finalize` records that line as the
-     end (`:903-906`). That line is content, never a lone "```" (which
-     would have closed the block), so this finding catches a missing
-     closing fence.
-5. Count: when the parser finds a number of Statement code blocks other
-   than `verified.length`, one finding: `the parser finds C Statement
+     exactly "```"` when the opening line is exactly "```lean" and the
+     design's line at its `sourcepos` end line is not exactly "```".
+     The closing check runs only after an exact opener. For that opener
+     the argument holds: any line of at most three spaces, three or more
+     backticks and nothing but spaces or tabs after them closes the block
+     (`lib/blocks.js:403-413`), and `finalize` records the closing line
+     as its end (`:903-906`). A block that ends otherwise, when its
+     container closes or the document ends (`:204`, `:967`), ends on a
+     content line, and that line is never a lone "```", which would have
+     closed it. For any other opener (tildes, four backticks, an indent),
+     a lone "```" can be content and the last line, so the opening
+     finding is the diagnostic, and no closing check claims more.
+4. Count: when the parser finds C Statement code blocks and C differs
+   from `verified.length` (E), one finding: `the parser finds C Statement
    code blocks, at commonmark lines L1, L2, ...; the extractor verified
-   E`. Positions mean nothing then, so no content finding follows.
-6. Content: when the counts agree, for each K whose block's `literal` is
+   E`, the lines being each block's start line; when C is 0, exactly
+   `the parser finds 0 Statement code blocks; the extractor verified E`.
+   Positions mean nothing then, so no content finding follows.
+5. Content: when the counts agree, for each K whose block's `literal` is
    not equal to `verified[K-1].text`:
    `Statement code block K (commonmark line N): its content differs from
    verified block K`.
 
-Findings come in the order of this list; within a kind, in document
-order.
+Findings come in the order of this list; within a kind, by line, then
+by K.
 
 ### C5. The accepted node types are the ones the design uses
 
 Before writing the check, run the pinned parser on the design and count
 each node type, with a throwaway `bun -e` script or test that you do not
-commit. Put that census in the header of
-`test/support/crosscheck.ts`, and make the accepted set exactly the
-types it found: a constant in the module. C8 tests the set both ways.
+commit. Put that census, with each count, in the header of
+`test/support/crosscheck.ts`. The accepted set is a module constant
+declared exactly as `const acceptedTypes: ReadonlyArray<string> = [...]`,
+an array literal of string literals and nothing else, holding exactly
+the types the census found. C8 reads that declaration.
 
-The coordinator ran this census on 2026-12-14, with commonmark 0.31.2
-on the design at `7d41c52`: `document` 1, `heading` 104, `paragraph`
-506, `text` 7366, `softbreak` 2450, `code` 3442, `list` 48, `item` 178,
-`code_block` 31 (`lean` 13, `ts` 10, `text` 6, `json` 1, `toml` 1), and
-13 code blocks whose content starts `-- Statement.`. Your census must
-reproduce it.
-
-If the census differs from the Input domain's list only by inline types
-among `emph`, `strong` and `linebreak`, accept them and say so in the
-handoff. If it holds `block_quote`, `html_block`, `html_inline`,
-`custom_block`, `custom_inline`, `link`, `image` or `thematic_break`, or
-a fenced-block count other than the Input domain's, stop and report it:
-the design differs from what this task was written against.
+The task review reproduced the Input domain's census. If yours differs,
+stop and report it: the design differs from what this task was written
+against.
 
 ### C6. What "the same content" means
 
@@ -245,8 +270,16 @@ line, each followed by LF, with up to the opening fence's indentation
 removed from each (`lib/blocks.js:92`, `:416-421`, `:436-444`). A fence
 at column 0 removes nothing. So the comparison is JavaScript string
 equality of `literal` and `text`, with no normalization. The delimiter
-lines are not in either string; C4's opening-line and closing-line
-findings check them against the design's own lines.
+lines are in neither string; C4's opening-line and closing-line findings
+check them against the design's own lines.
+
+That model holds on the input domain only. CommonMark replaces each NUL
+with U+FFFD before it builds a literal (`lib/blocks.js:783-786`), so a
+literal can differ from the source. The input domain holds no NUL: the
+extractor refuses every control byte but LF, NUL included
+(`statements.ts:248-258`), and the cross-check does not repeat that
+refusal. The design also holds no U+FFFD, so a NUL inserted into a
+Statement block still gives a content finding (C7 has the fixture).
 
 The corresponding block is the one at the same position: the K-th
 Statement code block in document order, the walker's order, against
@@ -263,41 +296,56 @@ file if that read fails. Each fixture then calls
 `crossCheck(editedDesign, approved)`, or for the rows marked "extractor"
 `crossCheck(design, editedBlocks)`, and asserts the exact list of
 findings with `toEqual`, lines computed from the edited text with C4's
-line split, never written as numbers. Each must-fail fixture is
-rebuilt here from the edit `statements.test.ts` makes, at the line
-given; do not import from that file.
+line split, never written as numbers. Each fixture from
+`statements.test.ts` is rebuilt here from the edit made there, at the
+line given; do not import from that file.
+
+Every must-fail fixture runs through one helper that also runs its
+repaired counterpart, the same input with the defect undone, and
+asserts `[]` for it. For an appended or inserted fixture the repair is
+the unedited design; for an extractor row it is the unedited list;
+where a row names a repair, use that.
 
 Must fail, with the findings the coordinator predicts from reading
-`lib/blocks.js` (not from running it; see C10):
+`lib/blocks.js` (not from running it; see C10), in C4's order:
 
 | Fixture | Source | Predicted findings |
 | --- | --- | --- |
 | An added block at the end | `statements.test.ts:262` | count |
-| Added in four backticks | `:282` | count; 14 opening, closing |
-| Added in tildes | `:282` | count; 14 opening, closing |
-| Added in a fence indented three spaces, with text after `lean` | `:282` | count; 14 info, opening, closing |
-| Added with a longer closing fence | `:282` | count; 14 closing |
-| Added and never closed | `:292` | count; 14 closing |
-| Added in a block quote | `:297` | census `block_quote`; count; 14 top level, opening, closing |
-| Block 6 with one space before every line | `:302` | 6 opening, closing (content equal) |
-| Block 6 in an HTML comment | `:311` | census `html_block`; HTML; count |
+| Added in four backticks | `:282` | 14 opening; count |
+| Added in tildes | `:282` | 14 opening; count |
+| Added in a fence indented three spaces, with text after `lean` | `:282` | 14 info and opening; count |
+| Added with a longer closing fence | `:282` | 14 closing; count |
+| Added and never closed | `:292` | 14 closing; count |
+| Added in a block quote | `:297` | census `block_quote`; 14 top level and opening; count |
+| Block 6 with one space before every line | `:302` | 6 opening (content equal) |
+| Block 6 in an HTML comment | `:311` | census `html_block`; marker at block 6's first content line; count |
 | An HTML comment alone | `:319` | census `html_block` |
-| Block 6 in `<pre>` | `:325` | census `html_block`; HTML; count |
+| Block 6 in `<pre>` | `:325` | census `html_block`; marker; count |
 | Bare CR before `<pre>` and `</pre>` | `:339` | as the `<pre>` row, at CommonMark lines |
 | A tab inside block 6 | `:368` | content 6 |
 | Each of the six HTML openers | `:374` | census `html_block` |
-| Tilde fence with U+2028 around the last block | `:415` | stray marker; count |
-| List item with `  ~~~`, then `<pre>`, before the last block | `:433` | census `html_block`; HTML; count |
+| Tilde fence with U+2028 around the last block | `:415` | marker at block 13's first content line; count |
+| List item with `  ~~~`, then `<pre>`, before the last block | `:433` | census `html_block`; marker; count |
 | Block 9 removed | `:471` | count |
 | Block 6 duplicated | `:476` | count |
 | Blocks 6 and 7 swapped | `:484` | content 6, 7 |
 | Whitespace edit in block 6 | `:248` | content 6 |
 | Body edit in block 13 | `:255` | content 13 |
-| An added Statement block in a list item, indented two spaces | new | count; 14 top level (`item`), opening, closing |
-| An added Statement block as indented code, before the design's first line | new | count; 1 indented |
-| `<span title="-- Statement. ...">here</span>` in a paragraph | new | census `html_inline` twice; HTML once |
-| A `text` fence whose second line starts with the marker | new | stray marker |
-| A `lean` fence whose first line is blank and second the marker | new | stray marker |
+| A NUL inside block 6 | new | content 6 |
+| An added Statement block in a list item, indented two spaces | new | 14 top level (`item`) and opening; count |
+| An added Statement block three containers deep: a list item inside a block quote that holds a second block quote, as exactly the three lines `> - > ```lean`, `>   > -- Statement. X` and `>   > ```` (the coordinator ran these: one `code_block` at line 1, info `lean`, inside `block_quote`, `list`, `item`, `block_quote`; repeating `> - >` on each line instead starts a new item per line and leaves the marker in a paragraph) | new | census `block_quote`; 14 top level (`block_quote`) and opening; count |
+| An added Statement block as indented code, before the design's first line | new | 1 indented; count |
+| `A note <span title="-- Statement. x">here</span>.` as a paragraph | new | census `html_inline` twice; marker |
+| A paragraph of two lines whose second holds `<span>x</span>` | new | census `html_inline` twice, both at the paragraph's first line |
+| A paragraph line with the marker in a code span, mid-line | new | marker |
+| A `text` fence holding `prefix -- Statement. example` | new | marker |
+| A `text` fence holding a tab, then the marker | new | marker |
+| A `text` fence whose first line is two spaces, then the marker | new | marker |
+| A `lean` fence whose first line is blank and second the marker | new | marker |
+| An added Statement block whose third and fifth lines also start with the marker | new | marker, marker; count |
+| The empty string as the design | new | exactly `the parser finds 0 Statement code blocks; the extractor verified 13` |
+| The design with every LF made CR LF, and `<!-- x -->` appended | new | census `html_block` at the line an LF-only count gives |
 | Extractor: block 6's text with one space added | new | content 6 |
 | Extractor: block 13 left out | new | count |
 | Extractor: blocks 6 and 7 swapped | new | content 6, 7 |
@@ -307,46 +355,70 @@ spaces. A line appended after it with that indentation or more continues
 the item, so the indented-code fixture goes before the design's first
 line, where it is block 1. The list-item fixture's `- item` joins the
 design's last list as a new item; its block's parent is still an
-`item`.
+`item`. Every appended fixture starts with a blank line.
 
-Must pass, each asserting `[]` (near-miss twins):
+The parser-exception fixture: call `crossCheckWith` with a test double
+typed `(input: string) => Node` that throws through a built-in call,
+such as `decodeURIComponent("%")`, since the lint bans `throw` in tests.
+Call the returned function inside `Result.try` and assert a success
+holding exactly `["commonmark could not parse the design"]`. Without
+C4's wrapper the call yields a failure, and the assertion fails by
+itself rather than by an uncaught error.
+
+Must pass, each asserting `[]`, each with the mutant that would wrongly
+fail it (Tests):
 - the design as it is;
+- the design with every LF made CR LF: an LF-only split, or one that
+  counts CR LF as two lines, misreads the opening lines;
 - `<pre>` inside a `text` fence, and `    <pre> as indented code`
-  (`statements.test.ts:381`);
-- a four-backtick `lean` fence holding `-- Sketch.` (`:386`), and a
-  four-backtick `text` fence holding a `lean` fence (`:391`). The
-  extractor rejects both by shape; neither holds the marker, so the
-  cross-check passes them;
-- the `c++-17` fence (`:396`);
-- an indented backtick `text` fence (`:446`), which the extractor
-  rejects by shape;
-- a `text` fence whose first line is `-- Statements are approved in 10.8`;
-- a paragraph with a code span that holds the marker, mid-line.
+  (`statements.test.ts:381`): against a check that scans raw lines for
+  HTML;
+- a paragraph whose code span holds the marker without its period,
+  mid-line: against a check that flags inline code holding `Statement`;
+- a `text` fence whose first line is `-- Statements are approved in
+  10.8`: against a check that matches the marker without its period;
+- a four-backtick `lean` fence holding `-- Sketch.` (`:386`), a
+  four-backtick `text` fence holding a `lean` fence (`:391`), the
+  `c++-17` fence (`:396`), and an indented backtick `text` fence
+  (`:446`). The extractor rejects some by shape; none holds the marker.
+  Against a check that applies C4's shape rules to code blocks that are
+  not Statement code blocks.
 
 ### C8. The scan is not vacuous
 
-On the design as it is, the test asserts: the parser finds exactly 31
-fenced code blocks and the indented-block count the census found; their
-info strings are 13 `lean`, 10 `ts`, 6 `text`, 1 `json` and 1 `toml`;
-there are exactly 13 Statement code blocks, and the 13th's first line is
-`-- Statement. Heald/Parser.lean.`; the extractor verified exactly 13
-blocks. It asserts that the census of the design equals the accepted
-set exactly: each accepted type occurs, and no other does.
+On the design as it is, the test asserts that the parser finds exactly
+31 fenced code blocks and no indented one; that their info strings are
+13 `lean`, 10 `ts`, 6 `text`, 1 `json` and 1 `toml`; that there are
+exactly 13 Statement code blocks, the 13th's first line
+`-- Statement. Heald/Parser.lean.`; that the extractor verified exactly
+13; and that the walk has exactly 14,126 entering events, with each
+type's count equal to C5's census. The floor is exact equality: the
+design is fixed, so any change to the count is a change to read.
+
+It reads the accepted set from the checker itself: parse
+`test/support/crosscheck.ts` with the TypeScript compiler's parser, find
+the one declaration `acceptedTypes`, and fail unless its initializer is
+an array literal of string literals only. Those strings must equal the
+set of types the design's walk produces, both ways. So an extra unused
+entry fails, and so does a missing one. Never compare against a second
+list kept in the test.
 
 ### C9. The header and the records
 
 `test/support/crosscheck.ts` opens with a header in the style of
 `statements.ts`: what it checks, citing this task's rulings; the census
-(C5); and its blind spots, which are: text and code-span nodes are not
-scanned; text the parser drops, such as a link reference definition,
-is never seen; control bytes, Unicode categories and fence shapes
-without a marker are the extractor's (R14, R16); and the check trusts
-`commonmark` 0.31.2 as the reference implementation of CommonMark
-0.31.2, so a defect in it is a defect here.
+(C5); and its blind spots: NUL, other control bytes, Unicode
+categories and the fence shapes of blocks without a marker are the
+extractor's (R14, R16, C6); and the check trusts `commonmark` 0.31.2
+as the reference implementation of CommonMark 0.31.2, so a defect in it
+is a defect here.
 
-In `docs/backlog.md`, under "T02b and T02c", record that the CommonMark
-cross-check moved to T02d and is done, naming
-`test/docs/crosscheck.test.ts`, and take it out of T02c's list.
+In `docs/backlog.md`, in the T02d item of the list under "The owner
+split this work three ways", record the result. On a finished handoff,
+record that the cross-check is done, and name
+`test/docs/crosscheck.test.ts`. On a blocked handoff (C10), record an
+open blocker that lists each case the parser did not catch, and do not
+call the tranche done.
 
 AGENTS.md names `test/support/node.d.ts` as the place for Node
 declarations. The sandbox denies edits to it, so the handoff proposes
@@ -359,33 +431,77 @@ C7's findings are predictions from reading the parser's source. If a
 must-fail fixture yields other findings but still fails, assert what it
 yields and list the difference in the handoff, with the parser's
 reason. If a must-fail fixture yields no finding, the parser does not
-catch that case: do not add a text check outside the parser to make it
-fail. Leave that fixture asserting the predicted findings, so it stays
-red, finish the rest, and end with a blocked handoff that names the
-case and what the parser produced. If a twin yields a finding, report it
-the same way; never drop the twin.
+catch that case: do not add a text check outside the parser and C4's
+marker rule to make it fail. Leave that fixture asserting the predicted
+findings, so it stays red, finish the rest, and end with a blocked
+handoff that names the case and what the parser produced. If a twin
+yields a finding, report it the same way; never drop the twin.
+
+### C11. How the work is run
+
+Write the tests first (skill `test-first`). Start `crossCheck` as a stub
+that returns `[]`, write the fixtures, and run them: each must-fail
+fixture must fail by its own findings assertion; a missing module or a
+type error does not count. Report one such red run per C4 finding kind. Then
+write the check.
+
+Run each mutant in the Tests table in an isolated copy, never in the
+worktree. Copy the worktree to a directory outside it, with
+`node_modules` and without `proofs/heald/.lake`. Before each edit, print
+the resolved path of the file you are about to change and confirm it is
+inside the copy. Run the mutant's tests there, see each named fixture
+fail by its assertion, and delete the copy when you are done.
+
+Run `bun run check`, `bun run test` and `bun run proofs` exactly as
+written, in the worktree. The editing profile permits what they write:
+Vitest's cache, and the proof command's `proofs/.tmp` and
+`proofs/heald/.lake/build`. T02a's and T02b's implementers ran the same
+commands in the same sandbox.
 
 ## Tests
 
 | Fact | Counterexample that must not pass |
 | --- | --- |
-| The parser finds exactly the verified number of Statement code blocks. | An added, removed or duplicated block; the extractor's list missing block 13. A `crossCheck` that returns `[]`. |
-| Each Statement code block equals the verified block at its position. | A whitespace or body edit; a tab in block 6; blocks 6 and 7 swapped in the design or in the extractor's list; a check that compares first lines only; a check that matches by header. |
-| A Statement code block is a top-level fenced block, opened by exactly "```lean" and closed by exactly "```". | Four backticks; tildes; an indented fence with an info string; a longer or missing closing fence; one space before every line of block 6; a block quote; a list item; indented code. A check without the opening-line, closing-line, parent or `info` test. |
-| Statement code blocks are found at any depth. | The block-quote and list-item rows, against a check that walks only the document's children. |
-| No marker is hidden in HTML or later in a code block. | The HTML comment, `<pre>`, CR, list-item and `<span>` rows; the U+2028 tilde fence; a marker on a code block's second line. A check without the HTML test, or that looks at first lines only. |
-| The design uses only the accepted node types. | An HTML comment alone; each of the six HTML openers; an accepted set with an extra type or a missing one. A check that accepts every type. |
-| The near misses pass. | Each twin in C7, against a check that flags any code block holding `Statement`. |
-| The declaration matches the installed package. | `isFenced` added to `Node` in the declaration and the test's table; a member added to the declaration alone; the version check pointed at `0.31.1`. |
+| The parser finds exactly the verified number of Statement code blocks. | An added, removed or duplicated block; the empty design; the extractor's list missing block 13. A `crossCheck` that returns `[]`; one that compares with a fixed 13. |
+| Each Statement code block equals the verified block at its position. | A whitespace or body edit; a tab or a NUL in block 6; blocks 6 and 7 swapped in the design or in the extractor's list. A check that compares first lines only; one that matches by header. |
+| A Statement code block is a top-level fenced block, opened by exactly "```lean" and closed by exactly "```". | Each shape row of C7. One mutant per shape check, each dropping one (parent, indented, info, opening, closing); the expected failure is a shorter findings list. The longer-closing row alone isolates the closing check. |
+| Statement code blocks are found at any depth. | The block-quote, list-item and three-deep rows, against a check that walks only the document's children, and against one that descends at most two containers. |
+| No line holds the marker outside a Statement block's first content line. | Each marker row of C7. A check that looks only at code blocks (the paragraph, code-span and HTML rows survive); one that looks only at lines starting with the marker (the `prefix`, tab and two-space rows survive); one that reports once per block (the third-and-fifth-lines row). |
+| The design uses only the accepted node types, and the checker's set is that set. | An HTML comment alone; each HTML opener; `acceptedTypes` with an extra type or a missing one; `acceptedTypes` built by a call instead of a literal. A check that accepts every type. |
+| Lines are numbered as CommonMark numbers them. | The bare CR, CR LF and two-line-paragraph rows, against an LF-only split, a split that counts CR LF twice, and an inline node reported at its tag's own line. |
+| A parser that throws gives one named finding. | The parser-exception row, against a check without the `Result.try` wrapper. |
+| The near misses pass. | Each twin in C7, against the mutant named beside it. |
+| The declaration matches the installed package. | `isFenced` added to `Node` in the declaration and the test's table; a member added to the declaration alone; `parse(input: string \| number)`; the pin check pointed at `0.31.1`; separately, the install check pointed at `0.31.1`; a walk that stops before `next()` returns null. |
 
-For each row, run its mutant: make the change to the check, the
-declaration or the test's table, see each fixture the row names fail by
-its own assertion, then restore. Report each run in the handoff (skill
-`test-first`, "Tests Written After the Code").
+For each row, run its mutants as C11 says, see each fixture the row
+names fail by its own assertion, and report each run in the handoff
+(skill `test-first`, "Tests Written After the Code").
 
 ## Task review
 
-Not yet reviewed.
+Codex reviewed the first version (`mxnjnn6m-pnfh2r`) and asked for
+changes.
+- F1: one marker rule over source lines replaces the HTML and stray-line
+  findings (C4's second finding; Input domain). C6 limits the literal
+  model to the input domain, with NUL. C1 sends the intake's "imported
+  only" wording to the handoff. C7 adds the marker rows.
+- F2: the closing check runs only after an exact opener, and the
+  argument says why (C4's third finding); C7's predictions list shape before
+  count.
+- F3: C11 (red first, isolated mutant copies with a path check, the
+  three commands run in the sandbox and what they may write); C7
+  (a repaired counterpart for every must-fail fixture); C9 (a blocked
+  handoff records an open blocker).
+- F4: C8 reads `acceptedTypes` from the checker with the TypeScript
+  parser; C5 fixes its form.
+- F5: C7 gives each twin its own mutant and adds the two-space marker,
+  the third-and-fifth-lines and the three-deep rows; C4 states one
+  finding per line.
+- F6: C3 (exact 14,126 floor, the walk to null, the two code-block
+  forms, signatures pinned by syntax node, separate pin and install
+  checks); Tests, the declaration row.
+- F7: C4 (`crossCheckWith`, the zero-count text); C7 (the empty design,
+  the throwing double, CR LF, the two-line paragraph).
 
 ## Rules
 
@@ -411,9 +527,9 @@ Not yet reviewed.
 
 - `bun run check`, `bun run test` and `bun run proofs`, exactly as
   written, pass. Or the handoff is a blocked handoff (C10).
-- `docs/backlog.md` records the cross-check as done (C9).
+- `docs/backlog.md` records the result as C9 says.
 - The handoff gives: the census of node types with counts (C5); each
   C7 fixture with the findings it yields, and any difference from the
-  prediction with its reason (C10); each mutant run from the Tests
-  table, with the fixtures it failed; the proposed AGENTS.md line (C9);
-  and any fact in the intake entry the session found wrong (C1).
+  prediction with its reason (C10); the red runs (C11); each mutant run
+  from the Tests table, with the fixtures it failed; the proposed
+  AGENTS.md line (C9); and the intake corrections (C1).

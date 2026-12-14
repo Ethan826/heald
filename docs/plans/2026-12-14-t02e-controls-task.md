@@ -8,9 +8,10 @@ the CommonMark cross-check
 the executable definitions (`docs/plans/2026-12-14-t02c-digests-task.md`);
 then T02e, this task. T02e reuses T02c's work as it lands: the digest
 traversal and serialization in `proofs/tools/Functions.lean`, the
-SHA-256 hash reader in `test/support/functions.ts`, the required list
-`proofs/heald/dossier/functions-required.txt`, and the functions stage
-of `proofs/check.sh`. Where this task says "T02c's serialization" or
+list reader and SHA-256 hash reader in `test/support/functions.ts`, the
+required list `proofs/heald/dossier/functions-required.txt`, and the
+functions stage in `proofs/functions.sh`, which `proofs/check.sh` calls
+and `bun run proofs:functions` runs alone. Where this task says "T02c's serialization" or
 "T02c's boundary", it means those files and the T02c task's sections
 "The digest boundary" and "The serialization, the hash and why both are
 deterministic".
@@ -107,8 +108,13 @@ match the real build.
   it, that means: `proofs/heald/functions.txt` and
   `proofs/heald/dossier/functions-required.txt` committed;
   `proofs/tools/Functions.lean` and `test/support/functions.ts`, whose
-  traversal, serialization and hash reader take any root; a functions
-  stage in `proofs/check.sh` after the identity stage; and
+  traversal, serialization and hash reader take a root that is either a
+  constant or an expression; a serialization whose first record encodes
+  the root itself and whose records and fields are framed by byte
+  length, so no field content can forge a boundary; a list reader for
+  required lists that fails closed; a functions stage in
+  `proofs/functions.sh`, called by `proofs/check.sh` after the identity
+  stage and run alone by `bun run proofs:functions`; and
   `theorems.txt`, `Heald/Axioms.lean` and `axioms-report.txt` unchanged
   at twelve theorems. Check the T02c handoff for the names it reports.
   If T02c's files do not offer what this paragraph says, stop and say so
@@ -133,7 +139,7 @@ message that names the item:
 - a line of the required list (ruling C2) that is not one plain Lean
   name (letters, digits, `_`, `.`, `?`, `!`, `'`, as `Identity.lean`'s
   `approvedNames` accepts), a blank or comment line, a repeated line, or
-  a missing final newline;
+  a missing final newline. Read it with T02c's list reader;
 - a file that the Lean tool writes and the TypeScript support reads, if
   it has any other shape than T02c's reader accepts;
 - a fixture edit whose anchor text does not occur exactly once in the
@@ -211,8 +217,10 @@ unless the following hold, and its message names the item at fault:
   5, are accepted.
 
 It writes each control's statement text with T02c's serialization,
-rooted at the theorem's type only (not its proof), across T02c's
-boundary. That boundary takes in the grammars and projections the
+with the theorem's type (not its proof) as an expression root. That text
+begins with the root record encoding the type itself, then the records
+of its closure across T02c's boundary, so two statements that reach the
+same constants still differ when the types differ. That boundary takes in the grammars and projections the
 statement names and stops at the entries of `functions.txt`. T02c's
 hash reader in `test/support/functions.ts` hashes the texts into
 `proofs/heald/controls.txt`, one `<name> <hex digest>` line per control
@@ -334,7 +342,8 @@ Not yet reviewed.
     becomes twenty-six (ruling C3). Messages that say "twelve" and
     fixture line numbers move with the list.
   - `proofs/check.sh`: the gate's expected last line, the two messages
-    that say "twelve", the header, and the new stage.
+    that say "twelve", the header, and the new stage, after the call to
+    `proofs/functions.sh`.
   - `test/support/modules.ts` and `test/support/commands.ts`: the root
     imports, the expected files, the plans for `Heald/Examples.lean` and
     `Heald/Axioms.lean`, and the flat probe identifier `Examples`.
