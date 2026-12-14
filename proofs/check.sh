@@ -27,7 +27,10 @@
 #    removes only the root's .lake/build itself.)
 # 4. The witness (T02b, ruling C2): before the gate on proofs/heald,
 #    test/support/witness.ts takes an inventory of
-#    proofs/heald/.lake/packages (every entry, links not followed: its
+#    proofs/heald/.lake/packages, after a plain `lake build` that lets
+#    each dependency write the files its own first build writes (CI's
+#    cache lacks ProofWidgets' widget/package-lock.json.hash), so that
+#    any change across the gate fails (every entry, links not followed: its
 #    path and type, a file's size and modification time in integer
 #    nanoseconds, a link's target), a stale file is planted in
 #    proofs/heald/.lake/build, and a marker is written in proofs/.tmp.
@@ -394,6 +397,15 @@ heald_stage() {
     { echo "proofs: FAIL: proofs/heald/theorems.txt is not exactly the twelve theorems of ruling R2" >&2; return 1; }
   (cd .. && bun test/support/axioms.ts --axioms-file proofs/heald/Heald/Axioms.lean) ||
     { echo "proofs: FAIL: proofs/heald/Heald/Axioms.lean is not exactly the twelve theorems' commands" >&2; return 1; }
+  # Settle the dependencies first: a dependency's first build can write a
+  # file of its own beside its sources (ProofWidgets writes
+  # widget/package-lock.json.hash, which CI's cache does not ship), and
+  # the witness requires .lake/packages unchanged across the gate.
+  if ! (cd heald && lake build) >"$TMPDIR/settle.log" 2>&1; then
+    cat "$TMPDIR/settle.log" >&2
+    echo "proofs: FAIL: $build_failed" >&2
+    return 1
+  fi
   witness_before "$PWD/heald" || return 1
   if ! gate_heald; then
     cat "$TMPDIR/heald-gate.log" >&2
