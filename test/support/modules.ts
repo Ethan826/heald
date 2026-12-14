@@ -9,6 +9,7 @@
 // nothing else is normalized.
 import { Predicate, Result } from "effect"
 import { existsSync, lstatSync, readdirSync } from "node:fs"
+import { theoremNames } from "./axioms.ts"
 import {
   type Binder,
   binderGroups,
@@ -55,6 +56,23 @@ export const modulePath = (module: string): string => `Heald/${module}.lean`
 
 /** The root module. */
 export const rootModule = "Heald.lean"
+
+/** The module of the three proved laws (task T02b, ruling C5), and its import line. */
+export const lawsModule = "Heald/Theorems/Laws.lean"
+const lawsImport = "import Heald.Theorems.Laws"
+
+/** The axioms file of the gate (task T02b, ruling C4). */
+export const axiomsModule = "Heald/Axioms.lean"
+
+/** The three laws, in order: each theorem and the proposition in Spec it proves (ruling C5). */
+export const laws: ReadonlyArray<{ readonly name: string; readonly proposition: string }> = [
+  { name: "L7_alt_comm_holds", proposition: "L7_alt_comm" },
+  { name: "L9_alt_unit_holds", proposition: "L9_alt_unit" },
+  { name: "L13_label_holds", proposition: "L13_label" },
+]
+
+/** The root module's imports: C2's modules in order, then the laws (ruling C5). */
+export const rootImports: ReadonlyArray<string> = [...moduleOrder.map((module) => `import Heald.${module}`), lawsImport]
 
 /** The module that holds every theorem, as a named proposition. */
 const specModule = modulePath("Spec")
@@ -605,6 +623,7 @@ export const leanKind = {
   in: "Lean.Parser.Command.in",
   mutual: "Lean.Parser.Command.mutual",
   initialize: "Lean.Parser.Command.initialize",
+  printAxioms: "Lean.Parser.Command.printAxioms",
 } as const
 
 /**
@@ -644,7 +663,12 @@ const exactly = (label: string, kind: string, text: string): Listed => ({
 
 /**
  * C2's plan for each file Lean parses (ruling R10): Heald.lean imports the
- * seven modules and has no command; Attr has `import Lean`, the namespace,
+ * seven modules, then Heald.Theorems.Laws (T02b, ruling C5), and has no
+ * command; Heald/Theorems/Laws.lean imports Heald.Spec and has the
+ * namespace, the three law theorems by name, each stating its proposition
+ * in Spec, and the end; Heald/Axioms.lean imports Heald and has one
+ * `#print axioms` for each of the twelve theorems of ruling R2 (the laws,
+ * then the accessors of Admissible and NamesSound), in order; Attr has `import Lean`, the namespace,
  * the documented initializer of `heald_exec` and its end; every other
  * module has its imports, the namespace, block 2's `variable` line after
  * Grammar, its declarations in placement order, each the approved text
@@ -654,7 +678,27 @@ const exactly = (label: string, kind: string, text: string): Listed => ({
 export const plansOf = (context: Context): Result.Result<ReadonlyMap<string, Plan>, ReadonlyArray<string>> => {
   const errors: Array<string> = []
   const plans = new Map<string, Plan>()
-  plans.set(rootModule, { imports: moduleOrder.map((module) => `import Heald.${module}`), commands: [] })
+  plans.set(rootModule, { imports: rootImports, commands: [] })
+  plans.set(lawsModule, {
+    imports: ["import Heald.Spec"],
+    commands: [
+      exactly("namespace Heald", leanKind.namespace, "namespace Heald"),
+      ...laws.map(({ name, proposition }): Listed => {
+        const head = `theorem ${name} : ${proposition} := `
+        return {
+          label: name,
+          kind: leanKind.declaration,
+          text: `${head}<proof>`,
+          matches: (source) => normalize(source).startsWith(head),
+        }
+      }),
+      exactly("end Heald", leanKind.end, "end Heald"),
+    ],
+  })
+  plans.set(axiomsModule, {
+    imports: ["import Heald"],
+    commands: theoremNames.map((name) => exactly(`#print axioms ${name}`, leanKind.printAxioms, `#print axioms ${name}`)),
+  })
   plans.set(modulePath("Attr"), {
     imports: ["import Lean"],
     commands: [
@@ -814,10 +858,10 @@ const attrErrors = (text: string): ReadonlyArray<string> => {
   ]
 }
 
-/** Checks Heald.lean: it imports each module once, in C2's order, and does nothing else. */
+/** Checks Heald.lean: it imports each module once, in C2's order, then the laws, and does nothing else. */
 const rootErrors = (text: string): ReadonlyArray<string> => {
   const found = splitCommands(text).map((command) => normalize(commandText(command)))
-  const wanted = moduleOrder.map((module) => `import Heald.${module}`)
+  const wanted = rootImports
   return found.join("\n") === wanted.join("\n")
     ? []
     : [`${rootModule}: expected exactly [${wanted.join("; ")}], found [${found.join("; ")}]`]
@@ -847,8 +891,12 @@ const filesUnder = (base: string, dir: string): ReadonlyArray<string> =>
       )
     : []
 
-/** The files of proofs/heald that C2 governs: Heald.lean and everything under Heald/. */
-export const expectedFiles: ReadonlyArray<string> = [rootModule, ...moduleOrder.map(modulePath)]
+/**
+ * The Lean files of proofs/heald: Heald.lean, C2's modules under Heald/,
+ * and the two T02b adds (ruling C5), the laws and the axioms file. No
+ * other file may be under Heald/.
+ */
+export const expectedFiles: ReadonlyArray<string> = [rootModule, ...moduleOrder.map(modulePath), lawsModule, axiomsModule]
 
 /** Reads the statement test's inputs from the repository at `root`. */
 export const readInputs = (root: string): Inputs => {

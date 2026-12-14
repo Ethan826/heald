@@ -24,10 +24,74 @@ them elaborate against Mathlib `v4.35.0`:
   `test/docs/statements.test.ts` checks the modules against the approved
   text with those changes applied.
 
-No theorem is proved. No axioms report exists yet: the axioms gate on
-`proofs/heald`, its report and its theorem inventory arrive with T02b,
-which also proves L7, L9 and L13. No statement needed a change of
-meaning, so no row is blocked.
+Task T02b proved three laws, L7, L9 and L13, in
+`Heald/Theorems/Laws.lean`, each as a theorem whose type is its named
+proposition itself; `proofs/tools/Identity.lean` checks that in Lean,
+compared as an expression. The axioms report, `axioms-report.txt`, is
+regenerated from `Heald/Axioms.lean` on every `bun run proofs` and
+compared byte for byte. It and `theorems.txt` list twelve theorems in
+the same order: the three laws, lines 1 to 3, and then, on lines 4 to
+12, the nine field accessors described under "Generated field
+accessors" below. Each law depends on `propext`, `Classical.choice` and
+`Quot.sound`, the set design 10.8 agrees to:
+
+- `propext` and `Quot.sound` come from proving two sets equal and from
+  unfolding `seval`: `Set.ext` and the equation lemmas of `seval`
+  (`Heald.seval.eq_5`, `Heald.seval.eq_7`) each depend on exactly those
+  two.
+- `Classical.choice` comes from case analysis on an `SValid` derivation
+  (`cases hv`), which unifies the derivation's expression index. T02b
+  traced it with `#print axioms` on that step alone, with no other
+  tactic: it depends on `propext`, `Classical.choice` and `Quot.sound`.
+
+Every other theorem is proposed and unproved. No statement needed a
+change of meaning, so no row is blocked.
+
+### Generated field accessors
+
+The approved structures `Admissible` (`Heald/Spec.lean`) and
+`NamesSound` (`Heald/Mathlib.lean`) are propositions whose fields are
+propositions, so Lean generates a theorem for each field. Each one
+only reads a field and claims nothing of its own. The statements table
+has no row for them, and its three law rows are the only proved ones. The vendored gate
+requires every theorem in `Heald` in `theorems.txt`, so ruling R2 of
+2026-12-14 lists them there, in `Heald/Axioms.lean` and in the report,
+after the laws and in declaration order. `proofs/tools/Identity.lean`
+checks in Lean that each is the projection of that field of that
+structure, from the structure and projection info Lean records, and
+not a theorem written by hand.
+
+| Accessor | Report line | Axioms the report names |
+| --- | --- | --- |
+| `Heald.Admissible.sound` | 4 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.productive` | 5 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.reachable` | 6 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.noLeftRec` | 7 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.ll1` | 8 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.NamesSound.names` | 9 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.start` | 10 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.refs` | 11 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.owned` | 12 | `propext`, `Quot.sound` |
+
+An accessor's proof only takes a field from its argument, so these
+axioms come from the definitions its type mentions (`#print axioms`
+follows the type as well as the proof). All are within the agreed set.
+
+### Generated constants
+
+`generated.txt` lists, by module and full name, every constant Lean
+generated for the approved declarations (structure projections,
+recursors, `match_` and equation lemmas and the like), written once
+from the build, with exactly one row for each module and constant. No
+entry may be an approved declaration, at any depth (such as
+`Heald.Shape.rules`, under the approved `Heald.Shape`), a law or the
+attribute: those are written by hand, and the check rejects them. An
+entry whose name does not start with an approved declaration's name
+names that declaration as its owner (ruling R6, which supersedes R5).
+The identity check requires a reference, in either direction, between
+the entry and the type or value of the owner or of a constant that
+`generated.txt` lists without an owner under the owner's name as a
+proper prefix. Nothing else counts. Reviewers read the list.
 
 ## Files
 
@@ -36,6 +100,9 @@ meaning, so no row is blocked.
 | `approved-statements.json` | The approval baseline: each Statement block's index, header, line count and SHA-256 at commit `273371e` |
 | `placement.json` | Each approved declaration's block, kind and module |
 | `syntax-changes.md` | Every syntax-only change to the approved text, with its reason |
+| `generated.txt` | Each constant Lean generated for an approved declaration, by module and full name, with an owner where the name does not show it |
+| `../theorems.txt` | The theorems the axioms gate expects: the three proved laws, then the nine generated field accessors |
+| `../axioms-report.txt` | The axioms each of those twelve depends on, as `#print axioms` writes it |
 | `README.md` | This file: the statements table, the prior art and the gap |
 
 ## Statements
@@ -100,13 +167,13 @@ is quoted from 10.8.
 | `L4_seq_pure_right` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L5_seq_assoc` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L6_seq_map` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
-| `L7_alt_comm` | 12 | unresolved | entry 8; entry 7 | proposed | The group's: L7 separates unordered from ordered choice; in a PEG the two orders can denote different languages (entry 13). It separates this law. |
+| `L7_alt_comm` | 12 | derived: [`L7_alt_comm_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 1: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | The group's: L7 separates unordered from ordered choice; in a PEG the two orders can denote different languages (entry 13). It separates this law. |
 | `L8_alt_assoc` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
-| `L9_alt_unit` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
+| `L9_alt_unit` | 12 | derived: [`L9_alt_unit_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 2: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | As for L1: no theorem-specific separating example yet. |
 | `L10_seq_alt_left` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L11_seq_alt_right` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L12_seq_fail` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
-| `L13_label` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
+| `L13_label` | 12 | derived: [`L13_label_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 3: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | As for L1: no theorem-specific separating example yet. |
 | `L14_star` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L15_map_alt` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L16_seq_map_right` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |

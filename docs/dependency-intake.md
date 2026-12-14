@@ -171,6 +171,22 @@ reference config was checked against
   at `56a0058`. A session never fetches: the sandbox has no network.
 - CI: the workflow runs `lake exe cache get` in `proofs/heald` before
   `bun run verify`, so that CI's build uses Mathlib's compiled files.
+- The axioms gate (T02b): `bun run proofs` runs the vendored
+  `check-axioms.sh` on `proofs/heald` on every run, with a clean build of
+  heald. The gate's bare `lake clean` reaches the shim `proofs/bin/lake`,
+  which runs `lake clean heald` and so keeps Mathlib's build (ruling C1
+  of T02b); a witness checks on every run that the 152,630 entries
+  under `.lake/packages` are unchanged and that `Heald.olean` was
+  rebuilt (ruling C2). A passing `bun run proofs` on the T02b tree, run
+  alone in the sandbox on 2026-12-14 after the last correction (ruling
+  R6), took 140 seconds by the script's own "done in" line. That run
+  covers every stage, the real root-only clean, and the rebuild of heald
+  on Mathlib's kept build. Before T02b the whole command took 56
+  seconds. Two earlier figures measured something else. R4's 91 seconds
+  came from a run that stopped at the theorem-list check, before the
+  stages after the gate. R7's 148 seconds came from a run that failed
+  at the identity check, the last stage before the command and closure
+  checks.
 - Release cycle and maintenance: the leanprover-community organization
   tags Mathlib for each Lean release. The owner maintains the pin. An
   upgrade is the owner's: move `lean-toolchain` and the `rev` in

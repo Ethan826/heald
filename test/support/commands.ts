@@ -249,9 +249,20 @@ const plansFor = (
 /** The parsing code that every probe holds. */
 const toolPath = "proofs/tools/Commands.lean"
 
-/** The probe name of a file: `Root` for Heald.lean, the module's name otherwise. */
+/**
+ * The probe name of a file: `Root` for Heald.lean, otherwise its path
+ * under Heald/ without `.lean`, each `/` become `_`, so that every name is
+ * flat (T02b, ruling C5): `Theorems_Laws` for Heald/Theorems/Laws.lean.
+ */
 const probeName = (path: string): string =>
-  path === rootModule ? "Root" : path.replace(/^Heald\//u, "").replace(/\.lean$/u, "")
+  path === rootModule ? "Root" : path.replace(/^Heald\//u, "").replace(/\.lean$/u, "").replaceAll("/", "_")
+
+/** Every probe name, failing when two files would share one. */
+const probeNames = (): Result.Result<ReadonlyArray<string>, string> => {
+  const names = expectedFiles.map(probeName)
+  const repeated = names.filter((name, index) => names.indexOf(name) !== index)
+  return repeated.length === 0 ? Result.succeed(names) : Result.fail(`probe names repeat: ${repeated.join(", ")}`)
+}
 
 /** Where a probe writes its parse, relative to proofs/heald. */
 const parsedPath = (name: string): string => `../.tmp/parsed-${name}.json`
@@ -337,7 +348,9 @@ if (import.meta.main) {
     process.exitCode = 1
   }
   if (argv.includes("--probes")) {
-    process.stdout.write(`${expectedFiles.map(probeName).join("\n")}\n`)
+    const names = probeNames()
+    if (Result.isSuccess(names)) process.stdout.write(`${names.success.join("\n")}\n`)
+    else fail([names.failure])
   } else if (probe !== undefined) {
     const built = probeOf(process.cwd(), probe)
     if (Result.isSuccess(built)) process.stdout.write(built.success)

@@ -23,9 +23,9 @@ removes the exception in the same commit.
 
 - `tools/tsdoc/check.sh` skips the scan of `src/` while `src/` does not
   exist.
-- `proofs/check.sh` builds `proofs/heald` and runs its command and
-  closure checks, but skips the axioms gate there until T02b turns it
-  on and the exception ends.
+
+T02b ended the exception of `proofs/check.sh`: the axioms gate runs on
+`proofs/heald` on every run, with no SKIP.
 
 ## Decided (owner, 2026-12-13)
 
@@ -64,10 +64,42 @@ Nothing open.
   `check-axioms.sh`'s bare `mktemp -d` (due in skills v2.2.0). Skills
   will send the tag.
 - `check-axioms.sh` begins with a bare `lake clean`, which deletes every
-  package's build, Mathlib's included (design 11.4). Skills v2.2.0 is
-  due to clean only the root package; until then T02b adds the `lake`
-  shim. If the tag lands before T02b's task is written, T02b drops the
-  shim.
+  package's build, Mathlib's included (design 11.4). T02b added the
+  shim `proofs/bin/lake`, which turns that one call into
+  `lake clean heald` (T02b, ruling C1). Remove the shim, its fixtures
+  and the witness's shim-specific checks when skills v2.2.0 lands with a
+  `check-axioms.sh` that cleans only the root package.
+- `check-axioms.sh` counts as theorems the field accessors of a
+  structure whose fields are propositions, since Lean makes each one a
+  theorem with a declaration range. Ask the skills repository for a gate
+  that leaves out structure projections, as it already leaves out
+  private and generated theorems (option (b) of the T02b blocked
+  handoff). Until then the coordinator's ruling R2 of 2026-12-14 holds:
+  `theorems.txt`, `Heald/Axioms.lean` and the report list the nine
+  accessors of `Admissible` and `NamesSound` after the three laws, and
+  `proofs/tools/Identity.lean` checks that each is Lean's projection of
+  its field.
+
+## T02b findings for the coordinator
+
+Settled: the shim's mode 755 (set by the coordinator's logged change of
+2026-12-14), the nine accessors (ruling R2), and the owner column of
+`generated.txt` with its link rule (ruling R6, which supersedes R5 and
+R3). No T02b finding is open.
+
+- The link rule, as `proofs/tools/Identity.lean` implements it: an owned
+  entry passes only when the entry is referred to by, or itself refers
+  to, the type or value of its owner or of a constant that
+  `generated.txt` lists without an owner under the owner's name as a
+  proper prefix. On the real build the 21 `DecidableEq` entries pass
+  through their owners, and the two `PSigma.casesOn._arg_pusher`
+  helpers pass through `Heald.seval._unary.eq_def` and
+  `Heald.eval._unary.eq_def`, the equation lemmas Lean generated under
+  their owners' names. R5's rule had failed on those two helpers,
+  because neither `seval` nor `eval` refers to them. The fixture
+  `other_prefix` gives Grammar's helper the owner `Heald.eval`. Its only
+  referrer is then `Heald.seval._unary.eq_def`, which sits under another
+  declaration's name, and the check fails, naming that referrer.
 
 ## Moved from T01 to the implementation tranches
 

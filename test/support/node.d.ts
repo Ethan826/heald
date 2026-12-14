@@ -1,10 +1,11 @@
 // The project has no Node type package (as in tarlatan): each Node call a
 // test uses is declared here, so a new one is a reviewed line rather than
 // the whole of Node arriving with a dependency. These declare what the
-// vendored-copy, artwork, layer and statement tests and the closure
-// generator use: reading files as bytes or text, reading directories,
-// checking that a path exists, reading a link without following it, and
-// SHA-256 of bytes or of UTF-8 text.
+// vendored-copy, artwork, layer and statement tests, the closure
+// generator and the package witness of proofs/check.sh use: reading files
+// as bytes or text, reading directories, checking that a path exists,
+// reading a link without following it, an entry's type, size and
+// modification time, and SHA-256 of bytes or of UTF-8 text.
 declare module "node:fs" {
   /** Reads the whole file at `path` as bytes; throws when it cannot be read. */
   export function readFileSync(path: string): Uint8Array
@@ -18,6 +19,12 @@ declare module "node:fs" {
     isDirectory(): boolean
     /** Whether the entry is a symbolic link. */
     isSymbolicLink(): boolean
+    /** Whether the entry is a regular file. */
+    isFile(): boolean
+    /** The entry's size in bytes. */
+    readonly size: number
+    /** The entry's modification time, in milliseconds since the epoch, with any fraction the file system keeps. */
+    readonly mtimeMs: number
   }
   /** Describes the entry at `path` itself, never what a link points to. */
   export function lstatSync(path: string): EntryStats

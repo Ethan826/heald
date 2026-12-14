@@ -1,0 +1,12 @@
+Heald.L7_alt_comm_holds
+Heald.L9_alt_unit_holds
+Heald.L13_label_holds
+Heald.Admissible.sound
+Heald.Admissible.productive
+Heald.Admissible.reachable
+Heald.Admissible.noLeftRec
+Heald.Admissible.ll1
+Heald.NamesSound.names
+Heald.NamesSound.start
+Heald.NamesSound.refs
+Heald.NamesSound.owned

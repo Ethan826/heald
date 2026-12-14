@@ -5,3 +5,4 @@ import Heald.Mathlib
 import Heald.Analysis
 import Heald.Parser
 import Heald.Spec
+import Heald.Theorems.Laws

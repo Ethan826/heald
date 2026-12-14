@@ -69,12 +69,19 @@ import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
 import { closureFile, closureInputs, closureLine, generate, inventoryOf, laterVariablesOf } from "../support/closure.ts"
 import { forbiddenIn, normalize } from "../support/lean.ts"
+import { compareParse } from "../support/commands.ts"
+import { theoremNames } from "../support/axioms.ts"
 import {
   approvedOf,
+  axiomsModule,
   checkProject,
+  contextOf,
   type Inputs,
+  lawsModule,
+  leanKind,
   literalErrors,
   modulePath,
+  plansOf,
   propositionOf,
   readInputs,
 } from "../support/modules.ts"
@@ -578,6 +585,26 @@ describe("the modules against the approved text", () => {
     expectFindings(edited, "unexpected file proofs/heald/Heald/Extra.lean", "Heald.lean: expected exactly")
   })
 
+  it("fails on a third file beside the laws under Heald/Theorems (T02b, ruling C5)", () => {
+    const edited = withSource(base, "Heald/Theorems/Extra.lean", () => "import Heald.Spec\n")
+    expectFindings(edited, "unexpected file proofs/heald/Heald/Theorems/Extra.lean")
+  })
+
+  it("fails on Heald.lean without the import of the laws (T02b, ruling C5)", () => {
+    const edited = withSource(base, "Heald.lean", (m) => replaceOnce(m, "import Heald.Theorems.Laws\n", ""))
+    expectFindings(edited, "Heald.lean: expected exactly [import Heald.Attr; import Heald.Grammar; import Heald.Lowered; import Heald.Mathlib; import Heald.Analysis; import Heald.Parser; import Heald.Spec; import Heald.Theorems.Laws]")
+  })
+
+  it("fails on Heald.lean importing the axioms file, which would put #print into every build of Heald", () => {
+    const edited = withSource(base, "Heald.lean", (m) => `${m}import Heald.Axioms\n`)
+    expectFindings(edited, "Heald.lean: expected exactly")
+  })
+
+  it("scans the laws for forbidden tokens like every other module", () => {
+    const edited = withSource(base, lawsModule, beforeEnd("theorem probe : False := sorry\n"))
+    expectFindings(edited, "Heald/Theorems/Laws.lean:", "forbidden token `sorry`")
+  })
+
   it("fails when the attribute module declares something else", () => {
     const edited = withSource(base, modulePath("Attr"), beforeEnd("def extra : Nat := 1\n"))
     expectFindings(edited, "Heald/Attr.lean: its commands are not C2's")
@@ -787,7 +814,7 @@ describe("forbidden tokens", () => {
   })
 
   it("fails on sorry in Heald.lean", () => {
-    expectFindings(withSource(base, "Heald.lean", (m) => `${m}def probe := sorry\n`), "Heald.lean:8: forbidden token `sorry`")
+    expectFindings(withSource(base, "Heald.lean", (m) => `${m}def probe := sorry\n`), "Heald.lean:9: forbidden token `sorry`")
   })
 
   it("reports the token even when the command around it is also illegal", () => {
@@ -898,6 +925,85 @@ describe("C3's reference conversions", () => {
     expect(declaration).toBeDefined()
     const converted = declaration === undefined ? Result.fail("none") : propositionOf(declaration.text, declaration.ambient)
     expect(Result.map(converted, (t) => t.replace(/^\/--[\s\S]*?-\/ /u, ""))).toEqual(Result.succeed(normalize(text)))
+  })
+})
+
+describe("the Lean-parser comparator on the files T02b adds (ruling C5)", () => {
+  const context = contextOf(base, overrides)
+  const plans = Result.isSuccess(context) ? plansOf(context.success) : Result.fail([])
+  const planFor = (path: string) => (Result.isSuccess(plans) ? plans.success.get(path) : undefined)
+
+  /** A Lean position, line from 1 and column in code points, of an offset in `text`. */
+  const positionOf = (text: string, offset: number): ReadonlyArray<number> => {
+    const before = text.slice(0, offset).split("\n")
+    return [before.length, Array.from(before.at(-1) ?? "").length]
+  }
+
+  /** A parse as Lean's probe would report it: the header and each command, found in order in `text`. */
+  const parsedOf = (path: string, text: string, header: string, commands: ReadonlyArray<readonly [string, string]>) => {
+    const node = (kind: string, snippet: string, from: number) => {
+      const at = text.indexOf(snippet, from)
+      expect(at, `fixture snippet ${JSON.stringify(snippet.slice(0, 40))}`).toBeGreaterThanOrEqual(0)
+      return { kind, range: [...positionOf(text, at), ...positionOf(text, at + snippet.length)], end: at + snippet.length }
+    }
+    const head = node(leanKind.header, header, 0)
+    const nodes = commands.reduce<ReadonlyArray<{ readonly kind: string; readonly range: ReadonlyArray<number>; readonly end: number }>>(
+      (found, [kind, snippet]) => [...found, node(kind, snippet, found.at(-1)?.end ?? head.end)],
+      [],
+    )
+    return { path, header: head, commands: nodes, messages: [], complete: true }
+  }
+
+  /** The commands of a laws file: the namespace, each theorem up to its blank line, the end. */
+  const lawsCommands = (text: string): ReadonlyArray<readonly [string, string]> => [
+    [leanKind.namespace, "namespace Heald"],
+    ...text
+      .split("\n\n")
+      .filter((chunk) => chunk.startsWith("theorem ") || chunk.startsWith("open "))
+      .map((chunk): readonly [string, string] => [chunk.startsWith("open ") ? "Lean.Parser.Command.open" : leanKind.declaration, chunk.trimEnd()]),
+    [leanKind.end, "end Heald"],
+  ]
+
+  const laws = textOf(base.sources.find((source) => source.path === lawsModule)?.text ?? Result.fail(""))
+  const compareLaws = (text: string): ReadonlyArray<string> => {
+    const plan = planFor(lawsModule)
+    expect(plan).toBeDefined()
+    return plan === undefined ? [] : compareParse(lawsModule, text, parsedOf(lawsModule, text, "import Heald.Spec", lawsCommands(text)), plan)
+  }
+
+  it("passes the committed laws file (the twin)", () => {
+    expect(compareLaws(laws)).toEqual([])
+  })
+
+  it("fails on L7 stated as True", () => {
+    const at = laws.indexOf("theorem L7_alt_comm_holds")
+    const end = laws.indexOf("\n\ntheorem L9_alt_unit_holds")
+    const edited = `${laws.slice(0, at)}theorem L7_alt_comm_holds : True := trivial${laws.slice(end)}`
+    expect(compareLaws(edited)).toEqual([
+      expect.stringContaining(
+        "the command Lean parses as L7_alt_comm_holds is `theorem L7_alt_comm_holds : True := trivial`; C2 gives `theorem L7_alt_comm_holds : L7_alt_comm := <proof>`",
+      ),
+    ])
+  })
+
+  it("fails on an open command between the laws", () => {
+    const edited = replaceOnce(laws, "\n\ntheorem L9_alt_unit_holds", "\n\nopen Classical\n\ntheorem L9_alt_unit_holds")
+    expect(compareLaws(edited)).toEqual([
+      expect.stringContaining("Lean parses command 3 as `Lean.Parser.Command.open`; C2 lists `Lean.Parser.Command.declaration` (L9_alt_unit_holds)"),
+    ])
+  })
+
+  it("fails on an axioms file with a #check in place of a #print axioms", () => {
+    const plan = planFor(axiomsModule)
+    expect(plan).toBeDefined()
+    const commands = theoremNames.map((name): readonly [string, string] =>
+      name === "Heald.L9_alt_unit_holds" ? ["Lean.Parser.Command.check", `#check ${name}`] : [leanKind.printAxioms, `#print axioms ${name}`],
+    )
+    const text = `import Heald\n${commands.map(([, command]) => `${command}\n`).join("")}`
+    const parsed = parsedOf(axiomsModule, text, "import Heald", commands)
+    expect(plan === undefined ? [] : compareParse(axiomsModule, text, parsed, plan)).toEqual([
+      expect.stringContaining("Lean parses command 2 as `Lean.Parser.Command.check`; C2 lists `Lean.Parser.Command.printAxioms`"),
+    ])
   })
 })
 
