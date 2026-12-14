@@ -165,6 +165,29 @@ in about two corrections. The tasks run in this order:
 - T02d (`docs/plans/2026-12-14-t02d-commonmark-task.md`): the
   CommonMark cross-check, on `commonmark` 0.31.2, which is pinned as a
   devDependency and reviewed in `docs/dependency-intake.md`.
+  Done on 2026-12-14: implemented and reviewed in session
+  `mxnl5rbt-2oheh5`, not yet landed; the coordinator records the
+  landing. `test/support/crosscheck.ts` is the check. Its fixtures, its
+  scan floor and the contract test of `test/support/commonmark.d.ts` are
+  in `test/docs/crosscheck.test.ts`. Every must-fail fixture fails by
+  the parser alone and its repaired counterpart passes. Correction 1
+  fixed the reader of the declaration's signatures and added checks of
+  node identity and source positions. Correction 2 made each
+  "refuses ... in the declaration" probe also assert that the unedited
+  read equals C2's table and that the edited read differs from the
+  unedited read. The coordinator ran the mutants in a scratch copy
+  outside the worktree: 40 for the task's Tests table (ruling R9), 28
+  for correction 1 (R10) and 8 for correction 2 (R12). An assertion
+  killed every one, and none survived. That settles the blocker the
+  first handoff recorded. The Codex gate review then found two gaps in
+  the contract test. Corrections 4 to 6, on rounds the owner granted,
+  check every node against the exported `Node` constructor and against
+  the walk (`Node` became a class, ruling R14), require the
+  `declare module` wrapper, and add probes with nodes from a separate
+  parse on entering and exit events. The coordinator's mutants for them
+  (R15, R17, R19) were all killed in the end; the gate review
+  `mxnoau2u-28h7bp` passed with no findings, and the session closed
+  finished. Landed on 2026-12-14.
 - T02c (`docs/plans/2026-12-14-t02c-digests-task.md`): the digests,
   answering F7.
 - T02e (`docs/plans/2026-12-14-t02e-controls-task.md`): the kernel

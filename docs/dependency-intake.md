@@ -247,9 +247,11 @@ reference config was checked against
   `mdurl` 1.0.1 (MIT) and `minimist` 1.2.8 (MIT, used only by
   `commonmark`'s command-line `bin`, which nothing runs). None of the
   three has dependencies of its own. Nothing ships.
-- Fit: imported only by the T02d cross-check under `test/support/`. It
-  uses `Parser`, the node walker and five node fields; the renderers go
-  unused. The import says the test reads Markdown as CommonMark does.
+- Fit: imported by the T02d cross-check, `test/support/crosscheck.ts`,
+  and by its tests in `test/docs/crosscheck.test.ts`. The tests check the
+  runtime export names and use the exported `Node` constructor to
+  validate node references. It uses `Parser`, `Node`, the node walker and
+  five node fields; the renderers go unused. The import says the test reads Markdown as CommonMark does.
 - Release cycle and maintenance: the reference implementation of the
   CommonMark spec, by the spec's author John MacFarlane (npm maintainer
   `fiddlosopher`). 0.31.0 was published on 2024-01-28, 0.31.1 on

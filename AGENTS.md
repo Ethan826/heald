@@ -84,7 +84,11 @@ boundary, and `test-first` before changing behavior.
 
 - TypeScript with Effect v4, exact pins, `bun.lock` committed.
 - No Node type package. A Node call a test needs is declared in
-  `test/support/node.d.ts`, one reviewed line at a time.
+  `test/support/node.d.ts`, one reviewed line at a time. A package that
+  ships no types is declared the same way in its own file:
+  `test/support/commonmark.d.ts` declares only the part of `commonmark`
+  that the T02d cross-check uses, and `test/docs/crosscheck.test.ts`
+  checks it against the installed package.
 
 ## Proofs
 
