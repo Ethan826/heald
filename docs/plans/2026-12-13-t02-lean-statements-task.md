@@ -151,31 +151,53 @@ The coordinator committed the approval baseline,
 exactly as the owner approved them at commit `273371e`, each with its
 index, header line, line count and SHA-256. Do not edit it.
 
-Add `test/docs/statements.test.ts`. Text is compared after collapsing
-each run of whitespace to one space, and nothing else is normalized. It
-fails:
+The baseline holds only hashes. So one extractor,
+`test/support/statements.ts`, is the only reader of approved text. It
+reads the design's fenced `lean` blocks whose first line starts
+`-- Statement.` and checks their raw text, unnormalized, against the
+baseline: the count, the order, and each block's header, line count
+and hash. It returns the verified blocks only when every check passes,
+and fails otherwise. The statement test and the closure generator (C5) both
+take their approved text from it, and from nowhere else.
 
-- unless the fenced `lean` blocks of the design whose first line starts
-  `-- Statement.` match the baseline exactly, in count and order and in
-  every header and hash: a block edited, added, removed, duplicated or
-  reordered in the design fails, even with a matching edit in Lean;
+Add `test/docs/statements.test.ts`. Text in Lean modules is compared
+after collapsing each run of whitespace to one space, and nothing else
+is normalized. It fails:
+
+- unless the extractor verifies the design against the baseline: a
+  block edited (whitespace alone included), added, removed, duplicated
+  or reordered in the design fails, even with a matching edit in Lean;
 - unless `placement.json` equals the placement the test computes from
-  the baseline blocks by C2's rule, with the eleven overrides above as the
-  test's only table: a declaration moved together with an edit to the
-  map fails;
+  the verified blocks by C2's rule. The eleven overrides above are
+  constants in the test, its only table; the test never reads the
+  design's 10.1, whose text the baseline does not pin. So a declaration
+  moved together with an edit to the map fails, and so does `SSem` moved
+  to `Lowered` in 10.1, in `placement.json` and in Lean at once (a
+  fixture);
 - unless each module holds exactly C2's commands, in C2's order, each
   approved declaration equal to the approved text after C3 and the
-  listed syntax changes. A column-0 line the test cannot classify as one
-  of C2's commands fails, so an extra command or a declaration hidden in
-  a comment or string fails;
+  listed syntax changes. The test splits each module into commands at
+  Lean's command keywords wherever they start a line, indented or not,
+  and any command it cannot classify as one of C2's fails. So an extra
+  command, indented or not, or a declaration hidden in a comment or
+  string fails;
+- unless `Heald.lean` and the files under `Heald/` are exactly the seven
+  modules of C2 and `Attr`: an extra file, imported or not, fails;
 - on any `sorry`, `admit`, `native_decide`, `axiom`, `partial`, `unsafe`,
   `implemented_by` or `extern` outside comments and strings, in
-  `Heald.lean` or under `Heald/`;
+  `Heald.lean` or under `Heald/`. This scan runs on its own, before the
+  command check, so its diagnostic appears even when the command around
+  the token is also illegal;
 - on an entry of `proofs/heald/dossier/syntax-changes.md` with no reason,
   whose "before" text is not in its declaration, matches more than once
   or is never applied, and on any difference between approved and Lean
-  text that no entry covers. Each entry gives its block, its
-  declaration, the exact text before and after, and the reason;
+  text that no entry covers. An entry is one of two kinds. A
+  declaration entry gives its block, its declaration, the exact text
+  before and after, and the reason. An import entry gives its module,
+  the one `import Mathlib....` line it adds, and the reason, and fails
+  when that module lacks the line, has it twice, or the line is not a
+  Mathlib import. Each kind has its own must-pass and must-fail
+  fixtures;
 - on an empty or unreadable design, baseline, placement file or module.
 
 Give each failure a must-fail fixture outside `proofs/heald/Heald/`.
@@ -188,19 +210,28 @@ obligation (C9), never the test's.
 ### C5. Lean confirms each proposition
 
 The text rule of C3 restates how Lean closes a theorem over its
-`variable`s. Check it against Lean itself. `proofs/check.sh`, after the
-build (C6), runs a generator, a TypeScript file covered by `tsc` and
-ESLint, that writes `proofs/.tmp/Closure.lean`:
+`variable`s. Check it against Lean itself. The generator,
+`test/support/closure.ts` (inside the scope of `tsc` and ESLint, which
+skip `proofs/`), writes to standard output; `proofs/check.sh`, after the
+build (C6), redirects that into `proofs/.tmp/Closure.lean`:
 
 - `import Heald`, `namespace Heald`, block 2's `variable` line;
-- each approved theorem of blocks 3, 11 and 12 in order, verbatim from
-  the baseline blocks except that `theorem N` becomes
-  `theorem N_approved` and any proof becomes `sorry`, and block 12's
-  `variable` line where block 12 has it;
-- after each, `example : type_of% @N_approved = N := rfl`.
+- each approved theorem of blocks 3, 11 and 12 in order, from the
+  extractor's verified text, except that `theorem N` becomes
+  `theorem N_approved`, any proof becomes `sorry`, and any declaration
+  entry of `syntax-changes.md` for that theorem is applied, exactly as
+  in Spec; and block 12's `variable` line where block 12 has it;
+- after each, `theorem N_closure : type_of% @N_approved = N := rfl`,
+  named so that a failure names its theorem.
 
-It then elaborates the file with `lake env lean` in `proofs/heald` and
-fails on any error. So each proposition is the type Lean itself gives
+The generator fails unless its output holds exactly one `N_approved`
+and one `N_closure` for each of the 56 theorem names of
+`placement.json`, and nothing else besides the header lines;
+`proofs/check.sh` then elaborates the file with `lake env lean` in
+`proofs/heald` and fails on any error. A theorem whose raw signature
+does not elaborate takes a syntax-change entry like any other text; the
+entry is applied in both Spec and the generated file, and reviewers
+judge it under C9. So each proposition is the type Lean itself gives
 the approved signature in the approved context. The placeholder must be
 a theorem: the coordinator checked on Lean 4.35.0 (2026-12-13) that a
 theorem's type includes an instance binder such as `[DecidableEq K]`
@@ -210,10 +241,11 @@ unless the statement uses it. A theorem's proof does not affect which
 which `proofs/check.sh` deletes on exit, is never imported by `Heald`,
 and is the one place a `sorry` appears; the generator's header says
 why, and C6's check for `declaration uses 'sorry'` reads only the
-build's output. Must-fail fixture: the same file with one `example`
-pairing a placeholder with another proposition
-(`L7_alt_comm_approved` against `L8_alt_assoc`) fails with a type
-mismatch naming that example.
+build's output. Must-fail fixtures: a generated file in which
+`L7_alt_comm_closure` compares `L7_alt_comm_approved` with
+`L8_alt_assoc` fails with a type mismatch naming `L7_alt_comm_closure`;
+and a generator run with one theorem's pair left out fails its
+inventory check, naming that theorem, before Lean runs.
 
 ### C6. The build gate on `proofs/heald`, for T02a
 
@@ -222,7 +254,11 @@ shim, which are T02b's. Until then `proofs/check.sh` does this for
 `proofs/heald`, after the fixtures:
 
 - `lake build` in `proofs/heald`, never `lake clean`; it fails on a build
-  error, and on any `declaration uses 'sorry'` in its output;
+  error, and on any `declaration uses 'sorry'` in its output. Exercise
+  both paths with a stand-in for `lake` on `PATH` in a fixture: one that
+  exits 0 and prints the warning, and one that exits nonzero and prints
+  nothing. Each must fail with its own message, before the closure check
+  and without printing SKIP;
 - the closure check of C5.
 
 Keep the fixture verdicts exactly: `Clean` passes; `Sorry` fails on
@@ -256,7 +292,11 @@ checks it after the push.
   theorem as its own row (all 56, including `G1_language`, which the
   design's 10.8 folds into G1). Each row gives the name, its block, its
   provenance label and nearest published source as 10.8 gives them,
-  status proposed, and 10.8's separating example. The dossier links the
+  status proposed, and 10.8's separating example. Where 10.8 gives one
+  example for a group (H2 to H2l, L1 to L16 and the others), the row
+  cites it as the group's and says whether it separates this theorem;
+  where it does not, the row says "no theorem-specific separating
+  example yet", never one invented. The dossier links the
   prior art of 10.9 and states the gap between the model and the code,
   as the design's 11.7 gives it. It says that no theorem is proved and no
   axioms report exists yet (T02b).
@@ -287,9 +327,9 @@ the result for reviewers.
 | Fact | Counterexample that must not pass |
 | --- | --- |
 | The design still matches the approval baseline. | A Statement block edited, added, removed, duplicated or reordered in the design, even with a matching edit in Lean. |
-| Each declaration is in the module the placement rule gives. | A declaration moved with a matching edit to `placement.json`; a declaration in the wrong module; one only in a comment. |
-| Each module holds the approved text in the approved context. | A body edited with no syntax-change entry; a theorem statement weakened; an extra `open`, `local` declaration or `variable` line in a module whose declaration text is unchanged. |
-| Each proposition is Lean's closure of the approved signature. | A binder or instance binder dropped or reordered; an `example` pairing one theorem's placeholder with another's proposition. |
+| Each declaration is in the module the placement rule gives. | A declaration moved with a matching edit to `placement.json`; `SSem` moved in 10.1, `placement.json` and Lean together; a declaration in the wrong module; one only in a comment. |
+| Each module holds the approved text in the approved context. | A body edited with no syntax-change entry; a theorem statement weakened; an extra `open`, `local` declaration or `variable` line, indented or not, in a module whose declaration text is unchanged; an extra module under `Heald/`, imported or not. |
+| Each proposition is Lean's closure of the approved signature. | A binder or instance binder dropped or reordered; a comparison pairing one theorem's placeholder with another's proposition; a theorem's pair left out of the generated file. |
 | Syntax-change entries are exact. | An entry with no reason; a "before" text that matches twice or nowhere; an entry never applied; an entry applied outside its declaration. |
 | Nothing forbidden is in the project. | `sorry`, `admit`, `native_decide`, `axiom`, `partial`, `unsafe`, `implemented_by` or `extern` in `Heald.lean` or under `Heald/`; a build that reports `declaration uses 'sorry'`. |
 | The gate's fixtures keep their verdicts. | `Clean` failing; `Sorry` or `Extra` failing for a reason other than its own. |
@@ -312,6 +352,14 @@ covers `Heald.lean`); the exact report and axiom set are T02b's. F9:
 C6 (the three verdicts) and C6 and C8 (bootstrap and intake notes); the
 shim part is T02b's. F2, F5, F7 and F8 are T02b's. `docs/backlog.md`
 lists T02b and the findings it answers.
+
+Codex reviewed T02a (`mxmpfj02-j8a679`) and asked for changes. F1: C4
+(the shared extractor). F2: C4 (import entries) and C5 (corrected
+signatures). F3: C8 (grouped evidence). F4: C4 (the test never reads
+10.1; the `SSem` fixture; indented commands; extra modules). F5: C5
+(named comparisons, the 56-name inventory). F6: C5 (the generator under
+`test/support/`). The review's other rows: C4 (whitespace edits, the
+scan before the command check) and C6 (the two `lake` paths).
 
 ## Rules
 
