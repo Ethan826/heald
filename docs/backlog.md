@@ -23,8 +23,9 @@ removes the exception in the same commit.
 
 - `tools/tsdoc/check.sh` skips the scan of `src/` while `src/` does not
   exist.
-- `proofs/check.sh` skips `proofs/heald` while that project does not
-  exist.
+- `proofs/check.sh` skips `proofs/heald` while it has no `Heald.lean`.
+  T02a narrows this: it builds `proofs/heald` and skips only the axioms
+  gate there, which T02b turns on and the exception ends.
 
 ## Decided (owner, 2026-12-13)
 
@@ -62,6 +63,11 @@ Nothing open.
 - Drop `proofs/bin/mktemp` once a skills release fixes
   `check-axioms.sh`'s bare `mktemp -d` (due in skills v2.2.0). Skills
   will send the tag.
+- `check-axioms.sh` begins with a bare `lake clean`, which deletes every
+  package's build, Mathlib's included (design 11.4). Skills v2.2.0 is
+  due to clean only the root package; until then T02b adds the `lake`
+  shim. If the tag lands before T02b's task is written, T02b drops the
+  shim.
 
 ## Moved from T01 to the implementation tranches
 
@@ -81,6 +87,43 @@ mxmkjvxc-q74i8f:F5 (minor): Sections 7.7, 16.3, and claims row 22 say nullable r
 
 mxmkjvxc-q74i8f:F6 (minor): Section 6.6 promises that a conflict message counts the other shared lookaheads. The generic algebra in section 5.3 supplies a witness and emptiness, but has no cardinality operation. With representatives over structured tokens, a single equality class can contain infinitely many actual tokens. Specify a generic message that shows the witness and can indicate further shared lookaheads without promising an exact count.
 ```
+
+## T02b: the gates around the approved statements
+
+The owner split T02 on 2026-12-13. T02a
+(`docs/plans/2026-12-13-t02-lean-statements-task.md`) places and
+checks the approved text. T02b, whose task the coordinator writes once
+T02a closes, adds: the axioms gate on `proofs/heald` with its clean
+build, ending T02a's narrowed bootstrap exception; the `lake` shim
+(owner's choice, design 19 Q7) unless skills v2.2.0 makes it
+unnecessary; the proofs of L7, L9 and L13 and nothing else; the exact
+axioms report and the agreed axiom set; the inventory of executable
+definitions with digests (`functions.txt`, design 11.2); the kernel
+controls of 10.8 that need no theorem; and the dossier's statuses and
+axioms per theorem. Its task answers these findings of the second T02
+task review, in full or in the part T02a's task review section leaves
+to T02b. The findings, verbatim:
+
+```text
+mxmoomel-fya5ns:F2 (major): Recover kept packages before taking the checksum, exercise that order through the full proof command, and verify the move-aside clean with real Lake offline.
+
+mxmoomel-fya5ns:F3 (minor): Record actual proof status on blocked handoff, link the dossier evidence and axiom dependencies, and complete the dependency intake beyond staging facts.
+
+mxmoomel-fya5ns:F5 (major): Check each law proof's type against its approved proposition and cover additional proofs that the public theorem inventory omits.
+
+mxmoomel-fya5ns:F6 (major): Require exact axioms report entries and enforce the agreed axiom set. Include the root Heald.lean in the forbidden-construct checks.
+
+mxmoomel-fya5ns:F7 (major): Define the executable digest boundary and show that a change confined to a marked definition's where helper changes its digest.
+
+mxmoomel-fya5ns:F8 (major): Pin the required kernel controls and prove that deletion or a vacuous replacement is detected. Use the design's separating refusal grammars.
+
+mxmoomel-fya5ns:F9 (minor): Require Clean to pass and preserve the reason-specific failures for Sorry and Extra. Update the bootstrap and dependency intake notes when enabling the gate.
+```
+
+The detail of the second review is in
+`~/Desktop/projects/heald-state/task-review.mxmoomel-fya5ns.last-message.txt`;
+T02b's task quotes what it needs, since that file is outside the
+repository.
 
 ## For the design session
 

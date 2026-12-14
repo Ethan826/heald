@@ -1,0 +1,1219 @@
+{
+  "source": "docs/plans/2026-12-13-heald-design.md",
+  "approvedAtCommit": "273371e",
+  "rule": "a theorem goes to Heald/Spec.lean as a named proposition; any other declaration goes to the module design 10.1 lists it in, and a declaration 10.1 does not list goes to the first module its block's '-- Statement.' header names. Within a module, declarations keep the order of the blocks and of the text.",
+  "committedBy": "coordinator, 2026-12-13, for T02a (second task review, finding F4)",
+  "declarations": [
+    {
+      "block": 1,
+      "name": "Name",
+      "kind": "abbrev",
+      "module": "Heald/Grammar.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 1,
+      "name": "Expr",
+      "kind": "inductive",
+      "module": "Heald/Grammar.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 1,
+      "name": "Grammar",
+      "kind": "structure",
+      "module": "Heald/Grammar.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 1,
+      "name": "Grammar.lookup",
+      "kind": "def",
+      "module": "Heald/Grammar.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 1,
+      "name": "Tree",
+      "kind": "inductive",
+      "module": "Heald/Grammar.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 1,
+      "name": "SValid",
+      "kind": "inductive",
+      "module": "Heald/Grammar.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 1,
+      "name": "seval",
+      "kind": "def",
+      "module": "Heald/Grammar.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 1,
+      "name": "SSem",
+      "kind": "def",
+      "module": "Heald/Grammar.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 2,
+      "name": "NodeId",
+      "kind": "structure",
+      "module": "Heald/Lowered.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 2,
+      "name": "Shape",
+      "kind": "inductive",
+      "module": "Heald/Lowered.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 2,
+      "name": "Lowered",
+      "kind": "structure",
+      "module": "Heald/Lowered.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 2,
+      "name": "Lowered.ids",
+      "kind": "def",
+      "module": "Heald/Lowered.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 2,
+      "name": "Lowered.WF",
+      "kind": "def",
+      "module": "Heald/Lowered.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 2,
+      "name": "Lowered.shape",
+      "kind": "def",
+      "module": "Heald/Lowered.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 2,
+      "name": "lowerExpr",
+      "kind": "def",
+      "module": "Heald/Lowered.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 2,
+      "name": "lowerAlts",
+      "kind": "def",
+      "module": "Heald/Lowered.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 2,
+      "name": "lower",
+      "kind": "def",
+      "module": "Heald/Lowered.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 2,
+      "name": "Lowered.Realized",
+      "kind": "def",
+      "module": "Heald/Lowered.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 2,
+      "name": "Valid",
+      "kind": "inductive",
+      "module": "Heald/Lowered.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 2,
+      "name": "eval",
+      "kind": "def",
+      "module": "Heald/Lowered.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 2,
+      "name": "Shape.rules",
+      "kind": "def",
+      "module": "Heald/Mathlib.lean",
+      "source": "design 10.1 names it"
+    },
+    {
+      "block": 2,
+      "name": "toCFG",
+      "kind": "def",
+      "module": "Heald/Mathlib.lean",
+      "source": "design 10.1 names it"
+    },
+    {
+      "block": 2,
+      "name": "DerivesK",
+      "kind": "def",
+      "module": "Heald/Mathlib.lean",
+      "source": "design 10.1 names it"
+    },
+    {
+      "block": 3,
+      "name": "G1_bridge",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 3,
+      "name": "G1_language",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 3,
+      "name": "G2_lower",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 3,
+      "name": "G3_lower_wf",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 3,
+      "name": "G4_lift",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 4,
+      "name": "NullableSpec",
+      "kind": "def",
+      "module": "Heald/Mathlib.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 4,
+      "name": "ProductiveSpec",
+      "kind": "def",
+      "module": "Heald/Mathlib.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 4,
+      "name": "AllProductive",
+      "kind": "def",
+      "module": "Heald/Mathlib.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 4,
+      "name": "FirstSpec",
+      "kind": "def",
+      "module": "Heald/Mathlib.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 4,
+      "name": "ReachableSpec",
+      "kind": "def",
+      "module": "Heald/Mathlib.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 4,
+      "name": "FollowSpec",
+      "kind": "def",
+      "module": "Heald/Mathlib.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 4,
+      "name": "Sym",
+      "kind": "abbrev",
+      "module": "Heald/Lowered.lean",
+      "source": "design 10.1 names it"
+    },
+    {
+      "block": 4,
+      "name": "Prod",
+      "kind": "structure",
+      "module": "Heald/Lowered.lean",
+      "source": "design 10.1 names it"
+    },
+    {
+      "block": 4,
+      "name": "Shape.prods",
+      "kind": "def",
+      "module": "Heald/Lowered.lean",
+      "source": "design 10.1 names it"
+    },
+    {
+      "block": 4,
+      "name": "Lowered.prods",
+      "kind": "def",
+      "module": "Heald/Lowered.lean",
+      "source": "design 10.1 names it"
+    },
+    {
+      "block": 4,
+      "name": "Lowered.Closed",
+      "kind": "def",
+      "module": "Heald/Lowered.lean",
+      "source": "design 10.1 names it"
+    },
+    {
+      "block": 4,
+      "name": "SeqDerives",
+      "kind": "inductive",
+      "module": "Heald/Mathlib.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 4,
+      "name": "PredictSpec",
+      "kind": "def",
+      "module": "Heald/Mathlib.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 4,
+      "name": "SymNullable",
+      "kind": "def",
+      "module": "Heald/Mathlib.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 4,
+      "name": "LeftCalls",
+      "kind": "def",
+      "module": "Heald/Mathlib.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 4,
+      "name": "ChainTo",
+      "kind": "def",
+      "module": "Heald/Mathlib.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 4,
+      "name": "IsCycle",
+      "kind": "def",
+      "module": "Heald/Mathlib.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 4,
+      "name": "NamesSound",
+      "kind": "structure",
+      "module": "Heald/Mathlib.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 4,
+      "name": "Admissible",
+      "kind": "structure",
+      "module": "Heald/Spec.lean",
+      "source": "design 10.1 names it"
+    },
+    {
+      "block": 4,
+      "name": "Leads",
+      "kind": "inductive",
+      "module": "Heald/Mathlib.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 4,
+      "name": "ConflictKind",
+      "kind": "inductive",
+      "module": "Heald/Mathlib.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 4,
+      "name": "Refusal",
+      "kind": "inductive",
+      "module": "Heald/Mathlib.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 4,
+      "name": "Refusal.Holds",
+      "kind": "def",
+      "module": "Heald/Spec.lean",
+      "source": "design 10.1 names it"
+    },
+    {
+      "block": 4,
+      "name": "Viable",
+      "kind": "def",
+      "module": "Heald/Spec.lean",
+      "source": "design 10.1 names it"
+    },
+    {
+      "block": 5,
+      "name": "Item",
+      "kind": "inductive",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "Expected",
+      "kind": "structure",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "Expected.union",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "Table",
+      "kind": "abbrev",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "Table.valueAt",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "Lowered.blank",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "Lowered.rounds",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "iterate",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "Sym.node?",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "Checked",
+      "kind": "structure",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "Checked.nullableOf",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "Checked.firstOf",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "Checked.itemsOf",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "Checked.epsilonOf",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "Diagnostic",
+      "kind": "inductive",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "Diagnostic.pos",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "Diagnostic.expected",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "ParseResult",
+      "kind": "inductive",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 5,
+      "name": "ExpectedResult",
+      "kind": "inductive",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 6,
+      "name": "seqNullable",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 6,
+      "name": "nullableTable",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 6,
+      "name": "nullable",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 6,
+      "name": "seqProductive",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 6,
+      "name": "productiveTable",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 6,
+      "name": "productive",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 6,
+      "name": "reachableTable",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 6,
+      "name": "reachable",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 7,
+      "name": "firstSeq",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 7,
+      "name": "firstTable",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 7,
+      "name": "first",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 7,
+      "name": "followOf",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 7,
+      "name": "followTable",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 7,
+      "name": "follow",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 8,
+      "name": "leftHeads",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 8,
+      "name": "leftCallsOf",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 8,
+      "name": "leftReach",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 8,
+      "name": "shortestCycle",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 8,
+      "name": "leftCycles",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 9,
+      "name": "itemsSeq",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 9,
+      "name": "itemsTable",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 9,
+      "name": "items",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 9,
+      "name": "leads",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 9,
+      "name": "factorHint",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 9,
+      "name": "repeatSteps",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 9,
+      "name": "epsilonStep",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 9,
+      "name": "epsilonTable",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 10,
+      "name": "predict",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 10,
+      "name": "conflictKind",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 10,
+      "name": "conflictsOf",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 10,
+      "name": "check",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 10,
+      "name": "Item.denote",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 11,
+      "name": "G3c_lower_closed",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "A1_nullable",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "A2_productive",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "A2r_reachable",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "A3_first_complete",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "A4_first_sound",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "A3n_first_needs_productive",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "A5_follow",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "A6_leftCycles_none",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "A6s_leftCycles_sound",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "A6c_leftCycles_cover",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "A7_items",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "H1_check_ok",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "H1l_check_lowered",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "H1c_check_closed",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "H2_refusals_hold",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "H2c_conflicts_complete",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "H2n_nonproductive_complete",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "H2l_leftRecursion_reported",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "H3_factorHint_sound",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 11,
+      "name": "H3k_hint_firstFirst",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "U1_unambiguous",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "P1_parse_not_stuck",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "P1f_fuel",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "P1p_prefix_not_stuck",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "P2_parse_sound",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "P3_parse_complete",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "P4_parse_error",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "P4k_parse_error_kind",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "P5_expected_exact",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "P5i_expected_items",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "P5n_expected_items_nonempty",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "P5t_expected_tokens",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "P5v_expected_viable",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "P6_expected_error",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "L1_map_id",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "L2_map_comp",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "L3_seq_pure_left",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "L4_seq_pure_right",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "L5_seq_assoc",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "L6_seq_map",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "L7_alt_comm",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "L8_alt_assoc",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "L9_alt_unit",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "L10_seq_alt_left",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "L11_seq_alt_right",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "L12_seq_fail",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "L13_label",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "L14_star",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "L15_map_alt",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 12,
+      "name": "L16_seq_map_right",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 13,
+      "name": "Entry",
+      "kind": "inductive",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "State",
+      "kind": "structure",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "State.init",
+      "kind": "def",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "admits",
+      "kind": "def",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "countDown",
+      "kind": "def",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "scan",
+      "kind": "def",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "expand",
+      "kind": "def",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "build",
+      "kind": "def",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "readOut",
+      "kind": "def",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "fail",
+      "kind": "def",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "Step",
+      "kind": "inductive",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "step",
+      "kind": "def",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "run",
+      "kind": "def",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "fuelFor",
+      "kind": "def",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "parse",
+      "kind": "def",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "PrefixResult",
+      "kind": "inductive",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "runPrefix",
+      "kind": "def",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "parsePrefix",
+      "kind": "def",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 13,
+      "name": "expectedNext",
+      "kind": "def",
+      "module": "Heald/Parser.lean",
+      "source": "first module its block header names"
+    }
+  ]
+}
