@@ -297,7 +297,7 @@ rule an identity that depends on how the grammar was assembled. So
 `Many` is a primitive whose meaning is defined by its lowering, a fresh
 node `n` with the two productions `n -> ε` and `n -> m n` (5.5). The
 analysis sees only those standard productions, so repetition brings in
-no new theory. This choice is open question Q2 in section 19.
+no new theory. The owner chose this (question Q2, section 19).
 
 ### 5.2 Named references and recursion
 
@@ -3708,9 +3708,13 @@ that means solving three problems together. The sandbox has no network, so Mathl
 before the session that needs it. That session, T02, is also the one
 that creates `proofs/heald`, so the project files the fetch reads must
 exist before T02 starts. And the vendored `check-axioms.sh` begins with
-a bare `lake clean`, which may delete the fetched Mathlib build and
-force a rebuild that takes hours. Which packages a bare `lake clean`
-cleans is unverified, so the plan below works whichever it does.
+a bare `lake clean`, which deletes the fetched Mathlib build and would
+force a rebuild that takes hours. The skills repository's coordinator
+checked this on 2026-12-13: `lake help clean` says that with no package
+named it "deletes the build directories of every package in the
+workspace", and a scratch project with one dependency lost both builds,
+while `lake clean root` kept the dependency's. The shim below is
+therefore needed until `check-axioms.sh` changes.
 
 1. The coordinator stages the files outside the sandbox, before the
    T02 session. It writes two project files into `proofs/heald` in the
@@ -5036,9 +5040,9 @@ check that would catch it again, never by a document edit alone.
 ### 16.9 Open items and decision
 
 The open items are the arguments named in 16.1, the unverified sources
-listed at the start of section 19, and open questions Q1, Q2, Q4, Q5,
-Q6 and Q7. The decision: the design is ready for the owner's review,
-and should be approved once the open questions are answered.
+listed at the start of section 19. The owner answered questions Q1,
+Q2, Q4, Q5, Q6 and Q7 on 2026-12-13 (section 19). The decision: the
+design is ready for the owner's review and approval.
 
 ## 17. Implementation tranches
 
@@ -5074,7 +5078,7 @@ has elaborated the statements.
 | Grammars beyond LL(1) | The lowered form is an ordinary context-free grammar and the trees are production-identified, so a general interpreter (Earley, entry 14) could be added beside the predictive parser without changing grammars users write (owner ruling 8). |
 | Help text, syntax diagrams, test generation (`docs/use-cases.md`) | The grammar is inspectable data; the oracle's random derivation already generates members. |
 
-## 19. Open questions for the owner
+## 19. Questions for the owner, answered
 
 The design marks these sources unverified, and no decision rests on
 them: Tarjan's algorithm (provenance row 6); the content of entry 10's
@@ -5088,11 +5092,23 @@ nowhere as evidence; Chevrotain's "content assist" (`docs/prior-art.md`
 checked its version and none of its features); whether Effect 4.2.1 has
 `Iterable.unfold` and a property-testing module; whether the vendored
 lint rules allow `===` on owner objects (5.2); which packages a bare
-`lake clean` cleans, which the shim of 11.4 makes irrelevant; and how
+`lake clean` cleans (since checked: all of them, 11.4); and how
 `lake update` and `lake exe cache get` behave under Lean v4.35.0, which
 the coordinator observes while staging (11.4).
 
-The answers to these questions change what is built:
+The owner answered every question below on 2026-12-13, each with the
+recommended option, so none is open:
+
+| # | Owner's answer |
+| --- | --- |
+| Q1 | (a): `check` refuses unreachable rules with R5. |
+| Q2 | (a): `many` is a primitive, lowered to `n -> ε \| m n`. |
+| Q4 | (a): a column counts code points, with `utf16Offset` beside it. The owner asked how Vim counts; Vim's `charcol()` counts characters, the same unit, while `col()` counts UTF-8 bytes and `virtcol()` screen cells, which an editor derives from the offset. |
+| Q5 | (a): `check` reports by stage. |
+| Q6 | (a): the differential check runs at the end of `bun run proofs`. |
+| Q7 | (a): the `proofs/bin/lake` shim keeps `.lake/packages` through the clean. A bare `lake clean` does delete dependency builds (11.4), so the shim is needed. The coordinator asked the skills repository for a root-only clean in `check-axioms.sh`; the shim comes out when that release is vendored. |
+
+The questions as they were put, for the record:
 
 | # | Question | Options | Recommendation |
 | --- | --- | --- | --- |
