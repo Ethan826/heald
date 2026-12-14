@@ -14,8 +14,10 @@
 # axioms-report.txt and theorems.txt.
 #
 # Bootstrap exception, to be removed by the tranche that writes the first
-# approved statements: while proofs/heald does not exist, that step is
-# skipped and says so.
+# approved statements: while proofs/heald has no root module Heald.lean,
+# that step is skipped and says so. (The coordinator commits the staged
+# project files, lakefile.toml, lean-toolchain and lake-manifest.json,
+# before T02 writes any source, so the directory alone is not the sign.)
 set -u
 cd "$(dirname "$0")"
 gate="$PWD/../.claude/skills/proof-dossier/check-axioms.sh"
@@ -56,8 +58,8 @@ grep -q "FAIL: axioms report differs" "$log" || { cat "$log" >&2; fail "the Extr
 (cd fixtures && lake clean) >/dev/null 2>&1
 echo "proofs: gate fixtures OK (Clean passes; Sorry and Extra fail for their own reasons)"
 
-if [ -d heald ]; then
+if [ -f heald/Heald.lean ]; then
   (cd heald && bash "$gate" Heald Heald/Axioms.lean axioms-report.txt theorems.txt) || fail "heald's proofs"
 else
-  echo "proofs: SKIP proofs/heald: it does not exist yet (bootstrap exception)"
+  echo "proofs: SKIP proofs/heald: it has no Heald.lean yet (bootstrap exception)"
 fi

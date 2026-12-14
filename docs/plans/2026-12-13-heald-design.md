@@ -3794,8 +3794,8 @@ v4.35.0: whether `lake update` writes every transitive pin, and whether
 `lake exe cache get` fills `.lake/packages`. The coordinator sees both
 happen while staging, outside the sandbox, and records the output in
 the intake record; if either does not, T02 does not start, and the
-coordinator reports to the owner. Whether to accept the shim is open
-question Q7.
+coordinator reports to the owner. The owner accepted the shim
+(question Q7, section 19).
 
 ### 11.5 The generator and its bounds (C5)
 
