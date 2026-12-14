@@ -159,6 +159,20 @@ on any Markdown outside the subset the design uses (session ruling R16);
 the parser is the second line of defense against the hiding class that
 five of T02a's reviews found.
 
+The owner split this work three ways on 2026-12-14, again to converge
+in about two corrections. The tasks run in this order:
+
+- T02d (`docs/plans/2026-12-14-t02d-commonmark-task.md`): the
+  CommonMark cross-check, on `commonmark` 0.31.2, which is pinned as a
+  devDependency and reviewed in `docs/dependency-intake.md`.
+- T02c (`docs/plans/2026-12-14-t02c-digests-task.md`): the digests,
+  answering F7.
+- T02e (`docs/plans/2026-12-14-t02e-controls-task.md`): the kernel
+  controls, answering F8. It reuses T02c's serialization.
+
+Two sessions cannot share the state directory's lock, and both Lean
+tasks rebuild `proofs/heald`, so the sessions run one at a time.
+
 The detail of the second review is in
 `~/Desktop/projects/heald-state/task-review.mxmoomel-fya5ns.last-message.txt`;
 each task quotes what it needs, since that file is outside the

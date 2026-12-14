@@ -223,3 +223,74 @@ reference config was checked against
 - Pinning: the owner's wrapper `tl-heald` refuses to run unless the
   release worktree is at that tag's commit with no changes.
 - License: MIT.
+
+## commonmark 0.31.2, for tests only
+
+- Why: T02d cross-checks the design's 13 Statement blocks, their count
+  and their contents, against a CommonMark parser (owner, 2026-12-14).
+  The extractor in `test/support/statements.ts` tracks fences by hand
+  and refuses Markdown outside the design's subset; five of T02a's
+  reviews each found a new way to hide a block from it. A parser that
+  implements the spec is the second line of defense. Neither the
+  standard library nor any package in `bun.lock` parses Markdown.
+- Alternatives considered: `micromark` 4.0.3 (MIT), which also follows
+  CommonMark, has 18 direct dependencies and emits events or HTML; a
+  syntax tree needs `mdast-util-from-markdown` and more on top.
+  `markdown-it` 15.0.3 (MIT) has six dependencies, turns on extensions
+  by default and yields a token stream. `marked` 18.4.1 (MIT) has none,
+  but does not aim at strict CommonMark. A parser of our own repeats
+  what T02a's reviews kept breaking. `@types/commonmark` 0.27.10 was
+  written for an older version and is not a reviewed type; the test
+  declares the members it uses in `test/support/commonmark.d.ts`.
+- Footprint: four packages, all dev-only: `commonmark` 0.31.2 (16
+  files, 673,094 bytes unpacked), `entities` 3.0.1 (BSD-2-Clause),
+  `mdurl` 1.0.1 (MIT) and `minimist` 1.2.8 (MIT, used only by
+  `commonmark`'s command-line `bin`, which nothing runs). None of the
+  three has dependencies of its own. Nothing ships.
+- Fit: imported only by the T02d cross-check under `test/support/`. It
+  uses `Parser`, the node walker and five node fields; the renderers go
+  unused. The import says the test reads Markdown as CommonMark does.
+- Release cycle and maintenance: the reference implementation of the
+  CommonMark spec, by the spec's author John MacFarlane (npm maintainer
+  `fiddlosopher`). 0.31.0 was published on 2024-01-28, 0.31.1 on
+  2024-07-28 and 0.31.2, the `latest` tag, on 2024-09-19; it implements
+  spec 0.31.2, the version `statements.ts` cites. The versions are below
+  1.0 and follow the spec. An upgrade can change how a document parses,
+  so it is a review: read the spec's changes and rerun the cross-check's
+  fixtures.
+- Security and supply chain: none of the four packages has a
+  `preinstall`, `install` or `postinstall` script. `entities` has a
+  `prepare` script, which runs only for an install from git, and Bun runs
+  no dependency's lifecycle script unless `trustedDependencies` lists
+  it, which `package.json` does not. No downloaded binaries and no
+  network access at run time.
+- License: the registry lists BSD-2-Clause, and the tarball's `LICENSE`
+  is the two-clause BSD text (copyright 2014, John MacFarlane), followed
+  by MIT notices for `lib/from-code-point.js` and for benchmark samples
+  the tarball does not include. A comment at the top of `lib/index.js`
+  says "BSD3"; the `LICENSE` file governs. All compatible with MIT;
+  nothing is copied into heald.
+- Pinning: exact, `0.31.2` in `devDependencies`, added with
+  `bun add -E -d commonmark@0.31.2`. `commonmark` asks for `~3.0.1`,
+  `~1.0.1` and `~1.2.8`, and on 2026-12-14 the newest version in each
+  range was 3.0.1, 1.0.1 and 1.2.8; `bun.lock` holds them.
+- Checked on 2026-12-14, with network, by the coordinator's drafting
+  agent:
+  - `npm view commonmark@0.31.2` gave the license, the three dependency
+    ranges, the scripts (`build`, `lint`, `test`, `prepublish`,
+    `pretest`), the `bin`, the `exports` map (`require` to
+    `dist/commonmark.js`, `default` to `lib/index.js`), the maintainer
+    and the integrity
+    `sha512-2fRLTyb9r/2835k5cwcAwOj0DEc44FARnMp5veGsJ+mEAZdi52sNopLu07ZyElQUz058H43whzlERDIaaSw4rg==`;
+    `npm view commonmark time` and `dist-tags` gave the dates above and
+    `latest` 0.31.2.
+  - `npm pack commonmark@0.31.2` into an empty scratch directory: the
+    tarball's SHA-512 equals that integrity, and its shasum is
+    `9d8d5439c82c9a235154d858a53e1a7965d573a5`. Nothing in it was run. The
+    files read were `LICENSE`, `package.json`, `lib/index.js` (exports
+    `Node`, `Parser`, `Renderer`, `HtmlRenderer`, `XmlRenderer`),
+    `lib/node.js` and `lib/blocks.js`. The copy was deleted afterward.
+  - `npm view` of `entities@3.0.1`, `mdurl@1.0.1` and `minimist@1.2.8`
+    gave each license, no dependencies and no install scripts; of each
+    range, the version above; of `micromark`, `markdown-it`, `marked`
+    and `@types/commonmark`, the facts under "Alternatives considered".
