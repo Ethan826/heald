@@ -9,9 +9,10 @@ statement of what to build. When this file and `vision.md` disagree
 about what is being built, `vision.md` wins. When they disagree about
 how, this file wins.
 
-Status (2026-12-13): bootstrap done; `src/` and `proofs/heald/` do not
-exist yet. The next work is the design (`docs/handoff.md`, "Order of
-work").
+Status (2026-12-13): the owner approved the design,
+`docs/plans/2026-12-13-heald-design.md`, including the Lean statements
+and definitions in its section 10. `src/` and `proofs/heald/` do not
+exist yet. The next work is tranche T02 (the design's section 17).
 
 ## Principle
 

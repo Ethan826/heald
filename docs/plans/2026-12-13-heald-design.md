@@ -1,10 +1,11 @@
 # heald's design
 
-Status: draft for the owner's approval, written 2026-12-13 for task T01
-(`docs/plans/2026-12-13-design-task.md`). Nothing here is built yet.
-Every theorem in this document is proposed: none has a kernel-checked
-proof. When the owner approves this design, that approval also covers
-the Lean statements in section 10 (ruling 14).
+Status: approved by the owner on 2026-12-13, with the answers in
+section 19. Written for task T01 (`docs/plans/2026-12-13-design-task.md`).
+Nothing here is built yet. Every theorem in this document is proposed:
+none has a kernel-checked proof. The owner's approval covers the Lean
+statements and definitions in section 10 (ruling 14); a change to what
+one of them means goes back to the owner (C14).
 
 Sections 1 to 4 say what heald is for and why it is built this way.
 Sections 5 to 9 describe the library: the grammar, the analysis, the
