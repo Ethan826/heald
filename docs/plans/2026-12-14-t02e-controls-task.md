@@ -2,19 +2,16 @@
 
 ## Task
 
-This task runs after T02c lands. The tranches run in this order: T02d,
-the CommonMark cross-check
+This task runs after T02c, which landed as `dbb1422`. The tranches run
+in this order: T02d, the CommonMark cross-check
 (`docs/plans/2026-12-14-t02d-commonmark-task.md`); T02c, the digests of
 the executable definitions (`docs/plans/2026-12-14-t02c-digests-task.md`);
-then T02e, this task. T02e reuses T02c's work as it lands: the digest
-traversal and serialization in `proofs/tools/Functions.lean`, the
-list reader and SHA-256 hash reader in `test/support/functions.ts`, the
-required list `proofs/heald/dossier/functions-required.txt`, and the
-functions stage in `proofs/functions.sh`, which `proofs/check.sh` calls
-and `bun run proofs:functions` runs alone. Where this task says "T02c's serialization" or
-"T02c's boundary", it means those files and the T02c task's sections
-"The digest boundary" and "The serialization, the hash and why both are
-deterministic".
+T02e, this task; then T02f, the digest rejections
+(`docs/plans/2026-12-14-t02f-digest-rejections-task.md`). T02e reuses
+T02c's files as they are on `main`, cited under "Input domain" below.
+Where this task says "T02c's serialization" or "T02c's boundary", it
+means those files and the T02c task's sections "The digest boundary" and
+"The serialization, the hash and why both are deterministic".
 
 One finding of the second T02 task review is still open. T02e answers
 it. Verbatim:
@@ -35,12 +32,13 @@ to T02e.
 Read AGENTS.md; the design's 10.8 and the rows M6 (`:4765`) and M47
 (`:4779`) of 15.3; T02b's task
 (`docs/plans/2026-12-14-t02b-axioms-gate-task.md`); the T02c task and
-the files it added; `proofs/check.sh`; `proofs/tools/Identity.lean`;
-`test/support/axioms.ts` and `test/support/modules.ts`; the vendored
-gate `.claude/skills/proof-dossier/check-axioms.sh`; and the skills
+its files; `proofs/check.sh`; `proofs/tools/Identity.lean`;
+`test/support/axioms.ts`, `test/support/modules.ts` and
+`test/support/lean.ts`; the vendored gate
+`.claude/skills/proof-dossier/check-axioms.sh`; and the skills
 `proof-dossier` and `gate-integrity`.
 
-### What the tree shows (checked at `7d41c52`)
+### What the tree shows (checked at `dbb1422`)
 
 - The vendored gate inventories every public theorem with declaration
   ranges in every module under `Heald/` and requires each one in
@@ -50,12 +48,18 @@ gate `.claude/skills/proof-dossier/check-axioms.sh`; and the skills
   therefore be listed in `theorems.txt`, `Heald/Axioms.lean` and
   `axioms-report.txt`, and the gate's last line counts it.
 - Several T02b checks pin "twelve" theorems: `test/support/axioms.ts:58`,
-  `test/docs/axioms.test.ts`, `proofs/check.sh:155`, `:397` and `:399`,
+  `test/docs/axioms.test.ts`, `proofs/check.sh:155`, `:404` and `:406`,
   and the Axioms plan in `test/support/modules.ts:670`. Lines that pin
   the module set or the root imports are `test/support/modules.ts:75` and
   `:899`, `proofs/tools/Identity.lean:95`, and
-  `test/docs/statements.test.ts:595`. T02c changes none of these, but it
-  adds a stage to `proofs/check.sh`, so line numbers there may move.
+  `test/docs/statements.test.ts:595`. The root-`sorry` assertion at
+  `test/docs/statements.test.ts:817` expects line 9 of `Heald.lean`.
+- The statement test refuses every string and character literal outside
+  `Heald/Attr.lean` (`test/support/modules.ts:994`, ruling R8 of T02a).
+  Codex ran it on the appendix under the path `Heald/Examples.lean` and
+  got 89 findings. The appendix's literals are the strings `"A"`, `"R"`,
+  `"S"`, `"T"`, `"U"` and `"X"` and the characters `'a'`, `'b'`, `'x'`
+  and `'y'` (probe 7).
 - `Refusal` (`Heald/Mathlib.lean:114`) has no `DecidableEq`, and the
   approved definitions must not change (T02a's statement test), so each
   refusal control states its value through a projection defined in
@@ -87,11 +91,14 @@ match the real build.
    proved the specification facts with `simp`, which declared private
    `splitter` constants that no control reached. The appendix's proofs
    use no `simp`.
-3. Mutants against the controls, each a copy of `Heald/Analysis.lean`
-   with R6 and R7 appended. With M6 (`leftHeads` returns `[m]` for a
-   leading node), `decide` reports R6's statement false. With M47
-   (`predict` without the FOLLOW term), `decide` reports R7's statement
-   false.
+3. M6 and M47 as module-copy fixtures: a copy of `Heald/Analysis.lean`
+   followed by `namespace Heald.Examples`, the appendix's text from
+   `abbrev G` up to `def gR1`, its text from `def gR6` up to `def gR8`,
+   and `end Heald.Examples`, elaborated under `--root`. Unchanged, it
+   elaborates with no error. With M6 (`leftHeads` returns `[m]` for a
+   leading node) the only error is ``Tactic `decide` proved that the
+   proposition`` at R6's line; with M47 (`predict` without the FOLLOW
+   term) the only error is the same message at R7's line.
 4. `theorem t : 2 + 2 = 4 := by decide +native` depends on the axiom
    `t._native.decide.ax_1_1`. In Lean 4.35 native evaluation shows up as
    this generated axiom. `Lean.ofReduceBool` does not appear.
@@ -101,29 +108,55 @@ match the real build.
    `Lean.addDecl` returned at once for the mismatched pair and reported
    the kernel error only at the end of the file, because Lean 4.35 checks
    theorems asynchronously. Do not use it for the re-check.
+6. R6 with its equality reversed,
+   `some [⟨"S", []⟩, ⟨"S", [0]⟩, ⟨"S", [0, 1]⟩, ⟨"S", [0, 1, 0]⟩] =
+   cycleOf (check gR6)`, is proved by `decide`. Its type mentions
+   exactly the constants R6's type mentions, and the two types differ as
+   expressions.
+7. The literals of the appendix, counted: `'a'` 7, `'b'` 7, `'x'` 1,
+   `'y'` 1, `"A"` 2, `"R"` 2, `"S"` 49, `"T"` 2, `"U"` 2, `"X"` 16. Each
+   is one ASCII letter.
+8. Lean's parser gives `open Nat` the kind `Lean.Parser.Command.open`.
 
 ## Input domain
 
-- `proofs/heald` as T02c leaves it. To the extent the T02c task fixes
-  it, that means: `proofs/heald/functions.txt` and
-  `proofs/heald/dossier/functions-required.txt` committed;
-  `proofs/tools/Functions.lean` and `test/support/functions.ts`, whose
-  traversal, serialization and hash reader take a root that is either a
-  constant or an expression; a serialization whose first record encodes
-  the root itself and whose records and fields are framed by byte
-  length, so no field content can forge a boundary; a list reader for
-  required lists that fails closed; a functions stage in
-  `proofs/functions.sh`, called by `proofs/check.sh` after the identity
-  stage and run alone by `bun run proofs:functions`; and
-  `theorems.txt`, `Heald/Axioms.lean` and `axioms-report.txt` unchanged
-  at twelve theorems. Check the T02c handoff for the names it reports.
-  If T02c's files do not offer what this paragraph says, stop and say so
-  in a blocked handoff; do not rewrite them beyond what this task needs.
+- `main` at or after `dbb1422`. T02c's files, as they are there:
+  - `proofs/tools/Functions.lean`: the traversal and serialization.
+    `Scope.make env fixture entries` builds a scope that stops at the
+    named entries; `Scope.closure` takes a `Root`, either `.const n` or
+    `.expr e`, and returns the root record's fields and the walk;
+    `Scope.textOf` assembles the text through the single framing
+    function `framed`, root record first. A constant that a root or a
+    reached declaration references and that is absent from the
+    environment fails closed, naming it. `writeTexts` writes the JSON
+    that the TypeScript side reads.
+  - `test/support/functions.ts`: `readFile` and `decodeUtf8` (fatal
+    UTF-8 decoding), `readRequired` (the required-list reader, failing
+    closed), `readTexts` (the JSON reader), `digestOf` and
+    `renderFunctions` (SHA-256 and the `<name> <hex>` lines),
+    `compareFunctions`, `orderProblems`, and `applyEdits`, whose anchors
+    must occur exactly once. Its fixture registries look a name up as
+    an own property only.
+  - `proofs/functions.sh`, whose `--stage` `proofs/check.sh` calls after
+    the identity stage (`proofs/check.sh:457`), and which
+    `bun run proofs:functions` runs alone.
+  - `proofs/heald/functions.txt` and `functions-required.txt`
+    committed; `theorems.txt`, `Heald/Axioms.lean` and
+    `axioms-report.txt` at twelve theorems.
+
+  Reuse these by name. Extend them only as ruling C2 allows. If they do
+  not offer what this paragraph says, stop and say so in a blocked
+  handoff.
 - Mathlib and its dependencies are staged in `proofs/heald/.lake/packages`
-  (7.2 GB, ignored by git). The sandbox has no network: never run
-  `lake update`, `lake exe cache get` or anything else that fetches, and
-  never delete anything under `proofs/heald/.lake`.
-- Lean 4.35.0 and the pinned Mathlib. No other dependency.
+  (7.2 GB, ignored by git). Never delete anything under
+  `proofs/heald/.lake/packages`. The gate removes and rebuilds
+  `proofs/heald/.lake/build` on every `bun run proofs`, as its witness
+  requires; remove that directory no other way. The sandbox has no
+  network: never run `lake update`, `lake exe cache get` or anything
+  else that fetches.
+- Lean 4.35.0, pinned by `proofs/heald/lean-toolchain`, and the Mathlib
+  of `proofs/heald/lake-manifest.json`. No other dependency. Ruling C10
+  says where the toolchain is available.
 - What exists: every definition the controls need (`check`, `lower`,
   `reachable`, `follow`, `parse`, `expectedNext` and `Expected` in
   `Analysis.lean` and `Parser.lean`; `Lowered.WF`, `Lowered.Closed`,
@@ -135,16 +168,10 @@ match the real build.
   `Heald/Examples.lean`.
 
 Everything a new check reads outside what it needs fails closed with a
-message that names the item:
-- a line of the required list (ruling C2) that is not one plain Lean
-  name (letters, digits, `_`, `.`, `?`, `!`, `'`, as `Identity.lean`'s
-  `approvedNames` accepts), a blank or comment line, a repeated line, or
-  a missing final newline. Read it with T02c's list reader;
-- a file that the Lean tool writes and the TypeScript support reads, if
-  it has any other shape than T02c's reader accepts;
-- a fixture edit whose anchor text does not occur exactly once in the
-  module it copies. A fixture that silently changes nothing would pass
-  for the wrong reason.
+message that names the item. `controls-required.txt` is read with
+`readRequired`, and the controls' JSON with `readTexts`. T02f owns the
+breadth of negative fixtures for those shared readers and for anchors;
+ruling C5 lists the controls-specific negatives that are T02e's.
 
 Outside the domain: a control that cannot be proved without changing an
 approved definition. Make no such change; end with a blocked handoff
@@ -200,56 +227,60 @@ with a first/first conflict.
 `proofs/heald/dossier/controls-required.txt` lists the fourteen full
 names (`Heald.Examples.R1_duplicateRule`, ...) in ruling C1's order,
 copied once from this task. It changes only with a design change, which
-goes through review. A check in Lean, `proofs/tools/Controls.lean`, runs
-after T02c's functions stage on a probe that imports `Heald`. It fails
-unless the following hold, and its message names the item at fault:
-- the public theorems with declaration ranges in `Heald.Examples` are
-  exactly the required names (the gate's own test,
-  `check-axioms.sh:137` to `:141`), so a deleted, renamed or extra
-  control fails;
-- every other constant of `Heald.Examples` is reached from the type or
-  value of a control, through constants of that module;
-- each control's axioms, by `Lean.collectAxioms`, lie within `propext`,
-  `Classical.choice` and `Quot.sound`. Any other axiom fails by name,
-  which covers `Lean.ofReduceBool` and the `_native` axioms of probe 4;
-- each control's type and value, submitted again to the kernel under a
-  fresh name through `Lean.Kernel.Environment.addDeclCore` as in probe
-  5, are accepted.
+goes through review. Every name in it must be under `Heald.Examples`.
 
-It writes each control's statement text with T02c's serialization,
-with the theorem's type (not its proof) as an expression root. That text
-begins with the root record encoding the type itself, then the records
-of its closure across T02c's boundary, so two statements that reach the
-same constants still differ when the types differ. That boundary takes in the grammars and projections the
-statement names and stops at the entries of `functions.txt`. T02c's
-hash reader in `test/support/functions.ts` hashes the texts into
-`proofs/heald/controls.txt`, one `<name> <hex digest>` line per control
-in the required order, and `bun run proofs` fails unless it equals the
-committed file. So a weakened statement fails, and so does an unchanged
-statement whose projection or grammar changed. Extend T02c's files only
-as far as this needs (a second entry point, say); keep their behavior on
-`functions.txt` unchanged, and every T02c fixture keeps its verdict.
+A new Lean tool, `proofs/tools/Controls.lean`, holds five checks, each
+its own function, so that a fixture can run one alone (ruling C5). The
+real run runs all five on a probe that imports `Heald`. Each fails with
+the exact diagnostic given here, in which `<n>` is a full name:
+1. **Names.** The public theorems with declaration ranges in
+   `Heald.Examples` (the gate's own test, `check-axioms.sh:137` to
+   `:141`) are exactly the required names.
+   `controls: <n> is required by dossier/controls-required.txt but is not a public theorem of Heald.Examples`
+   and `controls: <n> is a public theorem of Heald.Examples but is not in dossier/controls-required.txt`.
+2. **Reachability.** Every constant the module declares, whatever its
+   namespace and read through any private prefix, other than the tool's
+   own, is a control or is reached from a control's type or value
+   through constants the module declares.
+   `controls: <n> is declared in Heald.Examples but no control's type or value reaches it`.
+3. **Axioms.** Each control's axioms, by `Lean.collectAxioms`, lie
+   within `propext`, `Classical.choice` and `Quot.sound`; this covers
+   `Lean.ofReduceBool` and the `_native` axioms of probe 4.
+   `controls: <n> depends on the axiom <a>, which is not propext, Classical.choice or Quot.sound`.
+4. **Kernel.** Each control's type and value, submitted again under a
+   fresh name through `Lean.Kernel.Environment.addDeclCore` as in probe
+   5, are accepted. The check takes its list of (name, type, value)
+   triples as an argument; the real run passes each control's own value.
+   `controls: the kernel rejects <n>: <the kernel's message>`.
+5. **Statements.** For each control, the text of T02c's serialization
+   with the theorem's type as the root `.expr` (its proof stays out), through
+   `Scope.textOf` with the scope's entries those of
+   `functions-required.txt`. The root record encodes the type itself, so
+   two statements that reach the same constants still differ when their
+   types differ (probe 6). The rest is the closure across T02c's
+   boundary: the grammars and projections the statement names, up to
+   the entries of `functions.txt`, where it stops. `writeTexts` writes the JSON;
+   `readTexts`, `renderFunctions` and `compareFunctions` read, hash,
+   render and compare it as `proofs/heald/controls.txt`, one `<name>
+   <hex>` line per control in the required order. A changed line fails
+   with a message that contains `the digest of <n> changed`.
 
-The stated blind spot: an edit to `Examples.lean` together with a
-regenerated `controls.txt`, or with a matching edit to a required list,
-passes the gate. Review of those three files catches it, as review of
-`axioms-report.txt` does (design 11.2 says the same of `required.json`).
+Extend T02c's files only where the controls need an entry point they
+lack. Keep their behavior on `functions.txt` unchanged; every T02c
+fixture keeps its verdict and its message.
 
-Fixtures, each a copy of `Examples.lean` changed at one anchor and run
-under `--root`, each asserting its own message:
-- `twin`: unchanged; reproduces `controls.txt` byte for byte;
-- `deleted`: `R6_leftRecursion` removed;
-- `renamed`: it renamed `R6_leftRecursion_renamed`;
-- `vacuous`: it replaced by `theorem R6_leftRecursion : True := trivial`;
-- `weakened`: its statement `cycleOf (check gR6) ≠ none`;
-- `projection`: `cycleOf`'s body replaced by `fun _ => some [...]` with
-  the same list, so the statement text and its `decide` proof are
-  unchanged;
-- `native`: its proof `by decide +native`;
-- `extra_theorem`: a fifteenth public theorem;
-- `unreached`: a definition nothing reaches;
-- `kernel`: the re-check given R6's type with R7's value, through a
-  fixture-mode argument of the tool, as `Identity.lean` takes `structures`.
+What the gate leaves to review:
+- The statement digest omits proofs. A helper that only a control's
+  proof uses passes reachability, axioms and the kernel without changing
+  `controls.txt`. It cannot weaken a statement, since the kernel checks
+  every proof against its statement, so review of `Examples.lean` covers
+  it.
+- An edit to `Examples.lean` together with a regenerated `controls.txt`
+  passes the gate. So does a matching edit to `controls-required.txt`,
+  but only together with matching edits to `theorems.txt`,
+  `Heald/Axioms.lean` and `axioms-report.txt` (ruling C3). Review of
+  those files catches it, as review of `axioms-report.txt` does (design
+  11.2 says the same of `required.json`).
 
 ### C3. The theorem list grows from twelve to twenty-six
 
@@ -259,10 +290,131 @@ order. The gate's last line becomes `OK: own modules rebuilt, no
 placeholders, 26 theorems in an unchanged axioms report without
 sorryAx`. T02b's exactness checks keep every rule they enforce, now over
 twenty-six names. `test/support/axioms.ts` reads the controls' names
-from `controls-required.txt`, so the names have one source. Existing
-tests change only as listed under "Rules".
+from `controls-required.txt` with `readRequired`, so the names have one
+source, and a change to the control inventory must change all four
+files together.
 
-### C4. Controls that wait, and why
+### C4. Where the checks run
+
+A new script, `proofs/controls.sh --stage`, runs the controls stage, in
+the pattern of `proofs/functions.sh`. `proofs/check.sh` calls it right
+after `functions.sh --stage`, on the gate's build, with its own
+`TMPDIR`, and fails unless the stage exits 0 and its last line is
+exactly `proofs: controls OK: 14 controls, by name, reachability,
+axioms, kernel and statement digest`. The stage writes every probe and
+fixture copy into `TMPDIR` from the committed sources on every run, so
+`proofs/check.sh`'s cleanup of `proofs/.tmp` removes nothing a later
+step needs. Every probe is written before any starts, all run in
+parallel, and the stage prints every fixture's result before it
+decides. Its fixture registries look names up as own properties only, as
+T02c's do.
+
+### C5. Fixtures
+
+Each fixture asserts its own exact diagnostic from ruling C2 or names
+the one it asserts, and each has a passing twin.
+
+**Focused fixtures.** Each is a copy of `Examples.lean` with one edit at
+one anchor, staged by the stage and elaborated under `--root` with the
+tool and an `#eval` that runs exactly one of ruling C2's checks: the
+same function the real run calls. No other check runs, so a stranded
+`gR6` or `cycleOf` cannot fail the fixture in place of the check under
+test. The statement fixtures compare the copy's digests with those of
+an unchanged copy from the same run and the same tool, never with the
+committed `controls.txt`, and require that exactly R6's digest changes.
+
+| Fixture | Edit | Check | Diagnostic |
+| --- | --- | --- | --- |
+| `deleted` | `R6_leftRecursion` removed | Names | `controls: Heald.Examples.R6_leftRecursion is required by dossier/controls-required.txt but is not a public theorem of Heald.Examples` |
+| `renamed` | it renamed `R6_leftRecursion_renamed` | Names | that line, and `controls: Heald.Examples.R6_leftRecursion_renamed is a public theorem of Heald.Examples but is not in dossier/controls-required.txt` |
+| `extra_theorem` | a fifteenth public theorem `Extra_control : True := trivial` | Names | `controls: Heald.Examples.Extra_control is a public theorem of Heald.Examples but is not in dossier/controls-required.txt` |
+| `unreached` | `def unreachedHelper : Nat := 0` | Reachability | `controls: Heald.Examples.unreachedHelper is declared in Heald.Examples but no control's type or value reaches it` |
+| `unreached_outside` | `def Heald.strayHelper : Nat := 0`, outside the `Heald.Examples` namespace | Reachability | the same line for `Heald.strayHelper` |
+| `native` | R6's proof `by decide +native` | Axioms | contains `controls: Heald.Examples.R6_leftRecursion depends on the axiom` and `_native` |
+| `kernel` | none; the check is given R6's type with R7's value | Kernel | starts `controls: the kernel rejects Heald.Examples.R6_leftRecursion:` |
+| `vacuous` | R6 replaced by `theorem R6_leftRecursion : True := trivial` | Statements | `the digest of Heald.Examples.R6_leftRecursion changed` |
+| `weakened` | R6's statement `cycleOf (check gR6) ≠ none` | Statements | the same |
+| `reversed` | R6's equality reversed, as probe 6 | Statements | the same |
+| `projection` | `cycleOf`'s body `fun _ => some [...]` with the same list | Statements | the same |
+
+The twin of each is the unchanged copy under the same check, which
+passes. The `kernel` fixture changes only the value it submits, through
+the same argument the real run uses.
+
+**M6 and M47.** Fixtures `m6` and `m47` are probe 3: a copy of
+`Heald/Analysis.lean` with the M6 or M47 edit at its anchor, followed by
+the two blocks of `Examples.lean` that probe 3 names, taken from the
+committed file by anchors that must each occur exactly once. Each must
+fail with ``Tactic `decide` proved that the proposition``, and the
+error's line must fall inside R6's theorem for `m6` and inside R7's for
+`m47`. The twin, the same copy without an edit, elaborates. These are
+permanent fixtures, so no mutant edits an approved module.
+
+**Controls-specific inputs and wiring.** These are T02e's. The breadth
+of negatives for `readRequired`, `readTexts` and anchors stays in T02f.
+- `controls_namespace`, a unit test in the new
+  `test/docs/controls.test.ts`: a copy of `controls-required.txt` with a
+  name outside `Heald.Examples` fails with `dossier/controls-required.txt:
+  line <k> is <name>, which is not under Heald.Examples`. The twin is
+  the committed file.
+- `controls_list_wiring`, in the stage: the controls stage given a copy
+  of `controls-required.txt` with a repeated line fails with
+  `readRequired`'s message for it. This shows the stage reads the list
+  through the shared reader; T02f tests the reader's other rules.
+- `changed_digit`, in the stage: the stage's comparison, called the way
+  the real run calls it, given an expected copy of `controls.txt` with
+  one hex digit changed in R6's line, fails with `the digest of
+  Heald.Examples.R6_leftRecursion changed`; the unchanged copy passes.
+  With `proofs/check.sh`'s requirement of the stage's last line (ruling
+  C4), this shows `bun run proofs` runs the comparison and propagates its
+  failure.
+- `examples_open`, a command fixture in `proofs/check.sh` beside
+  `unif_hint` and `notation3`: a copy of `Examples.lean` with `open Nat`
+  after `namespace Heald.Examples` fails the command comparator with a
+  message that contains `Heald/Examples.lean:` and ``as
+  `Lean.Parser.Command.open` `` (probe 8). The twin is the committed file.
+- `axioms_swapped`, in `test/docs/axioms.test.ts`: an `Axioms.lean` text
+  with the `#print axioms` lines of R6 and R7 swapped fails with
+  `Heald/Axioms.lean: line 19 is "#print axioms
+  Heald.Examples.R7_conflict"; expected "#print axioms
+  Heald.Examples.R6_leftRecursion"` and the matching line 20. The twin
+  is the committed file.
+
+### C6. The literal rule for `Examples.lean`, and the statement test
+
+In `test/support/modules.ts`, the literal rule keeps refusing every
+literal in every file other than `Heald/Attr.lean` and
+`Heald/Examples.lean`, and keeps its rule for `Attr.lean`. In
+`Heald/Examples.lean` alone it accepts a double-quoted string of one or
+more ASCII letters and nothing else, and a character literal of one
+ASCII letter (probe 7). Any other literal there fails, and the message gives its line.
+That covers an escape, a raw or interpolated string, a digit and a space. The
+forbidden-token scan applies to `Examples.lean` unchanged. If the
+lexer of `test/support/lean.ts` must report each literal's text as well
+as its line, extend it so; leave every result it gives today unchanged.
+
+Tests in a new file, `test/docs/examples.test.ts`:
+- the same `def probe : Char := 'a'` passes under `Heald/Examples.lean`
+  and fails under `Heald/Spec.lean` with the existing message, so the
+  scoped rule does not reach an approved module;
+- `"S"` and `'x'` pass in `Examples.lean` (the twin); `"S\n"`, `"ab1"`,
+  `"a b"` and `s!"S"` each fail there, and the message gives the line;
+- the appendix under the path `Heald/Examples.lean` has no literal
+  finding.
+
+These existing tests must keep their verdicts and messages: in
+`test/docs/statements.test.ts`, the literal tests around `:837` to
+`:867` (a literal in `Heald/Spec.lean` fails; a primed name passes; a
+literal in a module fails through the statement test) and the
+forbidden-token tests around `:806` to `:822`.
+
+In `test/docs/statements.test.ts` change exactly two assertions and
+nothing else: the import-list assertion at `:595`, which gains
+`import Heald.Examples`, and the root-`sorry` assertion at `:817`, whose
+expected line moves from 9 to 10 because `Heald.lean` gains a line. Both
+keep failing as they do now.
+
+### C7. Controls that wait, and why
 
 - `Admissible` for `S -> a R`, `R -> ε | b`, the C1 grammar of 8.1, the
   grammar of 14.2 and a reduced JSON grammar: each needs H1, which is
@@ -275,35 +427,58 @@ tests change only as listed under "Rules".
 
 List these in the dossier as deferred controls, each with its reason.
 
-### C5. Mutants to run and report
+### C8. Mutants to run and report
 
-Run each mutant in a copy under `proofs/.tmp`. Never commit a mutant.
-Restore the code and rerun after each one.
-- M6 and M47, as probe 3. `decide` must report R6, and then R7, false.
-- For each fixture of ruling C2, restore the defect it guards against
-  and see the fixture fail by its own assertion. At least: the
-  required-name, reachability, axioms and kernel checks each removed in
-  turn (`deleted`, `unreached`, `native`, `kernel`), and a statement
-  digest that omits the closure of the statement's constants
-  (`projection`).
+The implementer's sandbox allows only `bun run check`, `bun run test`
+and `bun run proofs`: no scratch copy, no `git diff`, no binary write.
+So a mutant is an edit to a tool file (`proofs/tools/Controls.lean`,
+`proofs/controls.sh`, `test/support/functions.ts` or the new TypeScript
+support), run through `bun run proofs` or `bun run test`, then undone by
+the reverse edit. Never edit an approved module for a mutant; `m6` and
+`m47` are the permanent fixtures that stand for M6 and M47. Confirm
+each restore by the same command passing again. A mutant counts as
+caught only when its fixture fails by its own assertion; report the
+other results the stage printed. `bun run proofs` takes several minutes,
+so expect about an hour for the Lean-side mutants.
 
-### C6. Records
+At least:
+- each of the five checks made to report nothing, in turn: its focused
+  fixtures;
+- a statement text without its root record: `reversed`;
+- a statement text without the closure: `projection`;
+- the kernel check given each control's own value whatever it is
+  passed: `kernel`;
+- reachability limited to names under `Heald.Examples`:
+  `unreached_outside`;
+- the comparison made to report equal: `changed_digit`;
+- the call to `proofs/controls.sh` removed from `proofs/check.sh`: the
+  missing last line;
+- the namespace rule removed: `controls_namespace`;
+- the scoped literal rule applied to every module: the `Heald/Spec.lean`
+  case of ruling C6.
+
+### C9. Records
 
 - `proofs/heald/dossier/README.md` gets a "Controls" section: each of
   the fourteen with its design bullet and the hypothesis it shows can be
-  met or fails; the deferred controls of ruling C4; `Examples.lean`,
-  `controls.txt` and `controls-required.txt` in the "Files" table; and
-  the count in `theorems.txt` changed to twenty-six. The statements
-  table is unchanged, since controls are not claims.
+  met or fails; the deferred controls of ruling C7; what ruling C2 leaves
+  to review; `Examples.lean`, `controls.txt` and
+  `controls-required.txt` in the "Files" table; and the count in
+  `theorems.txt` changed to twenty-six. The statements table is
+  unchanged, since controls are not claims.
 - `docs/lean.md`: extend the closing section T02c added so that it also
   points to the dossier for the controls.
 - `docs/backlog.md`, under "T02b and T02c": F8 answered by T02e, with
-  this task's path; the deferred controls of ruling C4.
+  this task's path; the deferred controls of ruling C7.
 
-### C7. The Lean toolchain in the sandbox
+### C10. Where Lean runs
 
-As in T02b (its C8): the implementer's sandbox sees elan's toolchain.
-The coordinator runs `bun run proofs` outside the sandbox after each
+The implementers of T02a, T02b, T02c and T02d ran `bun run proofs` in
+this same editing profile, with the pinned toolchain and no network. The
+read-only review sandbox has no elan default toolchain, so `lake env
+lean` there tried to download one and failed; that is not the
+implementer's environment, and it is not a finding against the task. The
+coordinator also runs `bun run proofs` outside the sandbox after each
 step and records the result as a ruling.
 
 ## Tests
@@ -312,25 +487,64 @@ Run every counterexample and report its result.
 
 | Fact | Counterexample that must not pass |
 | --- | --- |
-| `controls.txt` is regenerated and compared on every run. | One changed hex digit in the committed file. |
-| Each control is pinned by name and by statement. | A control deleted, renamed, replaced by `True`, weakened to `≠ none`, or kept with a projection that ignores its argument. |
-| Each control stays within the agreed axioms and passes the kernel. | `decide +native`; R6's type paired with R7's proof. |
-| `Heald.Examples` declares only the controls and what they reach. | An extra public theorem; an unreached definition. |
-| R6 and R7 tell the M6 and M47 defects from the correct analysis. | M6 in `leftHeads`; M47 in `predict`. |
-| The theorem list, `Axioms.lean` and the report hold the twelve, then the fourteen, in order. | A control missing from the report; two controls swapped in `theorems.txt`. |
-| T02c's checks are unchanged in effect. | Any T02c fixture changing its verdict; `functions.txt` changing. |
+| `controls.txt` is regenerated and compared on every run, and `bun run proofs` fails when the comparison does. | One changed hex digit in R6's line; the comparison made to report equal; the stage's call removed from `proofs/check.sh`. |
+| Each control is pinned by name. | `deleted`, `renamed`, `extra_theorem`, each under the names check alone. |
+| Each control is pinned by statement, the root term included. | `vacuous`, `weakened`, `reversed`, `projection` under the statements check alone; a text without its root record passing `reversed`. |
+| Each control stays within the agreed axioms and passes the kernel. | `native`; `kernel` (R6's type with R7's value). |
+| The module declares only the controls and what they reach, in any namespace. | `unreached`; `unreached_outside`. |
+| R6 and R7 tell the M6 and M47 defects from the correct analysis. | `m6`; `m47`. |
+| The theorem list, `Axioms.lean` and the report hold the twelve, then the fourteen, in order. | A control missing from the report; two controls swapped in `theorems.txt`; `axioms_swapped`. |
+| `Examples.lean` holds only declarations between its namespace lines. | `examples_open`. |
+| The required list names only controls, and the stage reads it through the shared reader. | `controls_namespace`; `controls_list_wiring`. |
+| Literals are allowed in `Examples.lean` only, and only as single-letter forms. | The same character literal in `Heald/Spec.lean`; `"S\n"`, `"ab1"`, `"a b"`, `s!"S"` in `Examples.lean`. |
+| T02c's checks are unchanged in effect. | Any T02c fixture changing its verdict or its message; `functions.txt` changing. |
 
 ## Task review
 
-Not yet reviewed.
+Codex reviewed this task (`mxo20m3l-ygtvv1`) and asked for changes.
+Each finding and what changed:
+
+- F1: "Input domain" protects `.lake/packages` only and lets the gate
+  rebuild `.lake/build`; ruling C10 records that the implementer's
+  profile has the pinned toolchain offline and that the review sandbox's
+  missing elan default is not that environment. The Input domain cites
+  T02c's landed files directly instead of a handoff.
+- F2: ruling C2's "What the gate leaves to review" covers proof-only
+  helpers and says an inventory change must move all four files
+  together; ruling C3 says the same.
+- F3: ruling C2 splits the checks into five functions with exact
+  diagnostics; ruling C5's focused fixtures run one check each on a
+  copy, so stranded declarations cannot stand in for the check under
+  test. Reachability covers every declaration of the module
+  (`unreached_outside`).
+- F4: fixture `reversed` (probe 6); ruling C8's root-record mutant must
+  be caught by it.
+- F5: ruling C5's controls-specific fixtures: `controls_namespace`,
+  `controls_list_wiring`, `changed_digit` through the stage with ruling
+  C4's last-line requirement, `examples_open` (probe 8) and
+  `axioms_swapped`. It states that T02f keeps the shared readers'
+  breadth.
+- F6: ruling C6's literal rule, scoped to `Heald/Examples.lean`, with
+  its must-fail case in an approved module and the existing tests that
+  keep their verdicts (probe 7).
+- F7: ruling C6 authorizes exactly the assertions at
+  `test/docs/statements.test.ts:595` and `:817`.
+- F8: the owner approved the 14 control theorems exactly as written in
+  the appendix on 2026-12-14 (task ruling T1). Record that approval in
+  `proofs/heald/dossier` beside the approval of the design's Statement
+  blocks, with its date. A change to any control's statement goes back
+  to the owner: end with a blocked handoff instead of making it.
+
+Also changed: the sandbox allows only the three check commands, so
+ruling C8 runs mutants as edits to tool files and makes M6 and M47
+permanent fixtures (probe 3) instead of edits to `Analysis.lean`.
 
 ## Rules
 
-- Never edit the design, `vision.md`, AGENTS.md, this task, T02a's,
-  T02b's, T02c's or T02d's task, `docs/dependency-intake.md`,
-  `docs/coordinator-checkpoint.md`, the vendored files under
-  `.claude/skills/` and `tools/`, the approved modules
-  (`Heald/Attr.lean` through `Heald/Spec.lean`),
+- Never edit the design, `vision.md`, AGENTS.md, this task or any other
+  task, `docs/dependency-intake.md`, `docs/coordinator-checkpoint.md`,
+  the vendored files under `.claude/skills/` and `tools/`, the approved
+  modules (`Heald/Attr.lean` through `Heald/Spec.lean`),
   `Heald/Theorems/Laws.lean`, `functions.txt`,
   `functions-required.txt`, `approved-statements.json`,
   `placement.json`, `syntax-changes.md` or `generated.txt`. The sandbox
@@ -340,43 +554,48 @@ Not yet reviewed.
   failure it asserts:
   - `test/support/axioms.ts` and `test/docs/axioms.test.ts`: twelve
     becomes twenty-six (ruling C3). Messages that say "twelve" and
-    fixture line numbers move with the list.
+    fixture line numbers move with the list; `axioms_swapped` is added.
   - `proofs/check.sh`: the gate's expected last line, the two messages
-    that say "twelve", the header, and the new stage, after the call to
-    `proofs/functions.sh`.
+    that say "twelve", the header, the call to `proofs/controls.sh` with
+    its last-line check, and the `examples_open` command fixture.
   - `test/support/modules.ts` and `test/support/commands.ts`: the root
     imports, the expected files, the plans for `Heald/Examples.lean` and
-    `Heald/Axioms.lean`, and the flat probe identifier `Examples`.
-  - `test/docs/statements.test.ts:595`: the expected root import list.
+    `Heald/Axioms.lean`, the flat probe identifier `Examples`, and
+    ruling C6's literal rule.
+  - `test/support/lean.ts`: only as ruling C6 allows.
+  - `test/docs/statements.test.ts`: exactly the two assertions of
+    ruling C6.
   - `proofs/tools/Identity.lean`: `allModules` gains `Heald.Examples`,
     and its constant rule skips the constants of `Heald.Examples`, which
-    ruling C2's check accounts for. Every identity fixture keeps its
-    verdict.
+    ruling C2's reachability check accounts for. Every identity fixture
+    keeps its verdict.
   - `proofs/tools/Functions.lean` and `test/support/functions.ts`: only
     as ruling C2 allows.
   T02a's placement, `variable`-line and approved-text rules do not apply
   to `Heald/Examples.lean`. Its forbidden-token scan does.
 - No `sorry`, `admit`, `native_decide`, `decide +native` or `axiom` in
   `proofs/heald`.
-- Every new check fails closed as the "Input domain" section says. Each
-  has a must-fail fixture that asserts its own message, a passing twin,
-  and a mutant you ran (ruling C5).
+- Every new check fails closed as the "Input domain" section says, and
+  each one ruling C5 names has its fixture, its twin and a mutant you
+  ran (ruling C8). The shared readers' other branches are T02f's.
 - No lint-disable comments, type-checker suppressions, casts or
   non-null assertions to silence the compiler, skipped or focused tests,
-  new allowlist entries, or loosened tests. If a rule blocks you, stop
-  and report the line and the rule.
+  new allowlist entries, or loosened tests. No new declaration in
+  `test/support/node.d.ts`. If a rule blocks you, stop; report the line
+  and the rule.
 - Prose you write passes `bun run prose` with no blocking finding.
 
 ## Done when
 
 - `bun run check`, `bun run test` and `bun run proofs`, exactly as
   written, pass. `bun run proofs` regenerates and compares
-  `functions.txt` and `controls.txt`, and the gate's last line counts 26
-  theorems. Or the handoff is a blocked handoff (Input domain).
-- The records of ruling C6 are updated.
-- The handoff lists each mutant run with what it showed; how long
-  `bun run proofs` takes; anything for AGENTS.md; and any file to
-  delete.
+  `functions.txt` and `controls.txt`, ends the controls stage with its
+  last line, and the gate's last line counts 26 theorems. Or the handoff
+  is a blocked handoff (Input domain).
+- The records of ruling C9 are updated.
+- The handoff lists each mutant run with the results the stage printed;
+  how long `bun run proofs` takes; anything for AGENTS.md; and any file
+  to delete.
 
 ## Appendix: the controls as probed
 
