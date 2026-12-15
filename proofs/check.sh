@@ -48,11 +48,12 @@
 #    source directory Heald, axioms file Heald/Axioms.lean, report
 #    axioms-report.txt and theorem list theorems.txt. Before it,
 #    theorems.txt and Heald/Axioms.lean must be
-#    exactly the twelve theorems' (ruling C4, as ruling R2 amends it: the
-#    three laws, then the nine field accessors of Admissible and
-#    NamesSound). It must exit 0 with the last line `OK: own modules
-#    rebuilt, no placeholders, 12 theorems in an unchanged axioms report
-#    without sorryAx`. A gate build that fails, or a placeholder the gate
+#    exactly the twenty-six theorems' (ruling C4, as ruling R2 amends it:
+#    the three laws, then the nine field accessors of Admissible and
+#    NamesSound; then, task T02e's ruling C3, the fourteen controls of
+#    dossier/controls-required.txt). It must exit 0 with the last line `OK:
+#    own modules rebuilt, no placeholders, 26 theorems in an unchanged
+#    axioms report without sorryAx`. A gate build that fails, or a placeholder the gate
 #    finds, fails with the build stand-ins' messages of step 1.
 # 6. The report (ruling C3, C4): the gate deletes the report it
 #    regenerates, so this script runs `lake env lean Heald/Axioms.lean`
@@ -90,6 +91,15 @@
 #    runs its fixtures; proofs/functions.sh describes them. `bun run
 #    proofs:functions` runs the same stage alone, after a `lake build` that
 #    never cleans.
+# 7b. The controls stage (T02e, ruling C4): proofs/controls.sh --stage,
+#    right after the functions stage, on the gate's build, with its own
+#    TMPDIR under this script's. It checks the fourteen kernel controls of
+#    Heald/Examples.lean by name, reachability, axioms and a second kernel
+#    check, regenerates proofs/heald/controls.txt from their statements
+#    and compares it byte for byte, and runs its fixtures; proofs/controls.sh
+#    describes them. This script fails unless the stage exits 0 and its
+#    last line is exactly `proofs: controls OK: 14 controls, by name,
+#    reachability, axioms, kernel and statement digest`.
 # 8. The command check (T02a, ruling R10): Lean's own parser decides
 #    where each command of Heald.lean and Heald/*.lean begins and ends.
 #    test/support/commands.ts writes one probe per file into proofs/.tmp:
@@ -104,16 +114,33 @@
 #    (ruling R14) makes a stand-in for lake fail the first probe at once
 #    and finish the last one slowly: no failure log may be printed before
 #    the slow probe ends, since the wait loop only records failed names and
-#    the logs follow once every probe is waited for. Then the comparator
+#    the logs follow once every probe is waited for. Each probe also
+#    parses its own file alone, and the Examples probe each small source
+#    under test/docs/fixtures/boundary alone (T02e, coordinator ruling
+#    R29): each of those single-file parses must equal, byte for byte, its
+#    committed copy in test/docs/fixtures/boundary/parsed, which the
+#    boundary review's vitest file reads, and that directory holds no other
+#    file, hidden names included; a copy holding ..extra.json must fail
+#    (boundary_stage). Then the comparator
 #    fails unless each
 #    file's header is C2's imports and its commands are exactly C2's, in
 #    kind, order and text; for Heald/Theorems/Laws.lean the namespace, the
-#    three laws by name and statement, and the end; for Heald/Axioms.lean
-#    the twelve `#print axioms` commands. First two fixtures must fail, each naming the
-#    kind Lean gives its command: a syntax-change entry that appends
-#    `unif_hint` (a Lean command) to Grammar.lookup, and one that appends
-#    `notation3` (a Mathlib command), each applied in a copy of
-#    Heald/Grammar.lean. The repository's own entries are the passing twin.
+#    three laws by name and statement, and the end; for
+#    Heald/Examples.lean (T02e, ruling C1) `namespace Heald.Examples`, its
+#    declarations by keyword and name, and `end Heald.Examples`; for
+#    Heald/Axioms.lean the twenty-six `#print axioms` commands. First three
+#    fixtures must fail, each naming the kind Lean gives its command: a
+#    syntax-change entry that appends `unif_hint` (a Lean command) to
+#    Grammar.lookup, and one that appends `notation3` (a Mathlib command),
+#    each applied in a copy of Heald/Grammar.lean; and examples_open, a copy
+#    of Heald/Examples.lean with `open Nat` after its namespace line. The
+#    repository's own files and entries are the passing twin. The parse
+#    also lists every literal with the syntax kind Lean gives it (T02e,
+#    coordinator ruling R13): each literal fixture, a copy of
+#    Heald/Examples.lean with R3's "T" written as `s!`, `m!` or `f!` with
+#    every spacing before the quote, must fail because Lean parses
+#    `interpolatedStrKind` there, and only so; the twin, `render! "T"`, must
+#    pass.
 # 9. The closure check (T02a, ruling C5): test/support/closure.ts writes
 #    proofs/.tmp/Closure.lean, which states each approved theorem as
 #    written, with `sorry` as its proof, and checks by `rfl` that its type
@@ -159,7 +186,8 @@ echo "proofs: gate fixtures OK (gate-clean passes; gate-sorry and gate-extra fai
 build_failed="the build of proofs/heald failed"
 build_sorry="proofs/heald, or something it uses, holds a placeholder (sorry or admit)"
 closure_started="proofs: closure check"
-gate_ok="OK: own modules rebuilt, no placeholders, 12 theorems in an unchanged axioms report without sorryAx"
+gate_ok="OK: own modules rebuilt, no placeholders, 26 theorems in an unchanged axioms report without sorryAx"
+controls_ok="proofs: controls OK: 14 controls, by name, reachability, axioms, kernel and statement digest"
 stale_name="heald-stale-file"
 
 # witness_before <project>: before the gate (ruling C2), the inventory of
@@ -304,19 +332,42 @@ closure_check() {
   return 1
 }
 
-# The command fixtures of test/support/commands.ts (ruling R10).
-command_fixtures="unif_hint notation3"
+# The command fixtures of test/support/commands.ts (ruling R10; T02e's
+# examples_open). Its literal fixtures and their twins are listed by
+# commands.ts itself.
+command_fixtures="unif_hint notation3 examples_open"
 
-# command_fixture <name> <kind>: the comparator, with that fixture's module
-# and entry in place of the real ones, must fail because Lean parses the
-# appended command, of that kind, where C2 lists another.
+# command_fixture <name> <kind> <path>: the comparator, with that fixture's
+# module (and entry) in place of the real ones, must fail because Lean
+# parses the added command, of that kind, in <path>, where C2 lists another.
 command_fixture() {
   if (cd .. && bun test/support/commands.ts --check --fixture "$1") 2>"$TMPDIR/$1.err"; then
     echo "proofs: FAIL: the $1 command fixture passed; Lean's command boundaries no longer bite" >&2
     return 1
   fi
-  grep '^Heald/Grammar.lean:[0-9]*: Lean parses command [0-9]* as ' "$TMPDIR/$1.err" | grep -qF "as \`$2\`; C2 lists " ||
+  grep "^$3:[0-9]*: Lean parses command [0-9]* as " "$TMPDIR/$1.err" | grep -qF "as \`$2\`; C2 lists " ||
     { cat "$TMPDIR/$1.err" >&2; echo "proofs: FAIL: the $1 command fixture failed for another reason" >&2; return 1; }
+}
+
+# literal_fixture <name>: the comparator, with that literal fixture's copy
+# of Heald/Examples.lean in place of the real one, must fail because Lean
+# parses an interpolated string there (T02e, coordinator ruling R13), and
+# for no other reason.
+literal_fixture() {
+  if (cd .. && bun test/support/commands.ts --check --fixture "$1") 2>"$TMPDIR/$1.err"; then
+    echo "proofs: FAIL: the $1 literal fixture passed; Lean's literal kinds no longer bite" >&2
+    return 1
+  fi
+  grep -q "^Heald/Examples.lean:[0-9]*: Lean parses \`interpolatedStrKind\`, an interpolated string: " "$TMPDIR/$1.err" &&
+    [ "$(grep -c '^Heald/' "$TMPDIR/$1.err")" = 1 ] ||
+    { cat "$TMPDIR/$1.err" >&2; echo "proofs: FAIL: the $1 literal fixture failed for another reason" >&2; return 1; }
+}
+
+# plain_fixture <name>: the comparator, with that twin's copy of
+# Heald/Examples.lean in place of the real one, must pass.
+plain_fixture() {
+  (cd .. && bun test/support/commands.ts --check --fixture "$1") 2>"$TMPDIR/$1.err" ||
+    { cat "$TMPDIR/$1.err" >&2; echo "proofs: FAIL: the $1 literal twin failed; a plain literal after an identifier ending in ! is refused" >&2; return 1; }
 }
 
 # probe_stage: writes every probe, then elaborates them in parallel (ruling
@@ -352,6 +403,94 @@ probe_stage() {
   done
   echo "proofs: FAIL: Lean could not parse with the probes:$parse_failed" >&2
   return 1
+}
+
+# boundary_stage: after the probes, each single-file parse they wrote for
+# the parse boundary's review (T02e, coordinator ruling R29, correction 10)
+# must equal, byte for byte, its committed copy in
+# test/docs/fixtures/boundary/parsed, which test/docs/boundary-review.test.ts
+# reads; that directory holds no other file. So the parses the vitest suite
+# reads are Lean's own, from this run. A missing copy is written from
+# Lean's output and fails the run, so a new copy is reviewed before it is
+# committed. A copy with one byte changed must differ (the comparison's
+# fixture).
+boundary_dir="../test/docs/fixtures/boundary/parsed"
+
+# boundary_extras DIR NAMES: fails, naming each entry, unless every entry
+# of DIR is a regular file NAMES.json for a name in NAMES. The three globs
+# together match every name but . and ..: `*` the names without a leading
+# dot, `.[!.]*` those with one dot then another character, and `..?*`
+# those that start with two dots, such as ..extra.json. It sets
+# boundary_unexpected to the entries it refused.
+boundary_extras() {
+  boundary_unexpected=""
+  for entry in "$1"/* "$1"/.[!.]* "$1"/..?*; do
+    [ -e "$entry" ] || [ -L "$entry" ] || continue
+    case " $(echo $2) " in
+      *" $(basename "$entry" .json) "*) [ "$entry" = "$1/$(basename "$entry" .json).json" ] && [ -f "$entry" ] && [ ! -L "$entry" ] && continue ;;
+    esac
+    echo "proofs: FAIL: $entry is not a boundary parse this run writes" >&2
+    boundary_unexpected="$boundary_unexpected $entry"
+  done
+  [ -z "$boundary_unexpected" ]
+}
+
+boundary_stage() {
+  boundary_names=$(cd .. && bun test/support/commands.ts --boundary) && [ -n "$boundary_names" ] ||
+    { echo "proofs: FAIL: the boundary parses could not be listed" >&2; return 1; }
+  mkdir -p "$boundary_dir" || { echo "proofs: FAIL: $boundary_dir could not be made" >&2; return 1; }
+  boundary_failed=""
+  for name in $boundary_names; do
+    written="$TMPDIR/boundary-$name.json"
+    committed="$boundary_dir/$name.json"
+    if [ ! -f "$written" ]; then
+      echo "proofs: FAIL: no probe wrote the boundary parse $written" >&2
+      boundary_failed="$boundary_failed $name"
+    elif [ ! -e "$committed" ]; then
+      cp "$written" "$committed" || { echo "proofs: FAIL: $committed could not be written" >&2; return 1; }
+      echo "proofs: FAIL: $committed was missing; it is now Lean's parse from this run, to review before committing" >&2
+      boundary_failed="$boundary_failed $name"
+    elif ! cmp -s "$written" "$committed"; then
+      echo "proofs: FAIL: $committed differs from Lean's parse in this run ($written)" >&2
+      boundary_failed="$boundary_failed $name"
+    fi
+  done
+  boundary_extras "$boundary_dir" "$boundary_names" || boundary_failed="$boundary_failed $boundary_unexpected"
+  [ -z "$boundary_failed" ] || { echo "proofs: FAIL: the committed boundary parses differ from Lean's:$boundary_failed" >&2; return 1; }
+  # The inventory's fixture: a copy of the folder with one extra file whose
+  # name starts with two dots must fail, naming that file; the copy without
+  # it, its twin, must pass.
+  extras_dir="$TMPDIR/boundary-extras"
+  rm -rf "$extras_dir" && mkdir -p "$extras_dir" ||
+    { echo "proofs: FAIL: $extras_dir could not be made" >&2; return 1; }
+  for name in $boundary_names; do
+    cp "$boundary_dir/$name.json" "$extras_dir/$name.json" ||
+      { echo "proofs: FAIL: $extras_dir/$name.json could not be written" >&2; return 1; }
+  done
+  boundary_extras "$extras_dir" "$boundary_names" 2>"$TMPDIR/boundary-extras-twin.log" || {
+    cat "$TMPDIR/boundary-extras-twin.log" >&2
+    echo "proofs: FAIL: the inventory refuses a copy of the boundary folder that holds only the expected parses" >&2
+    return 1
+  }
+  printf '{}\n' >"$extras_dir/..extra.json" ||
+    { echo "proofs: FAIL: $extras_dir/..extra.json could not be written" >&2; return 1; }
+  if boundary_extras "$extras_dir" "$boundary_names" 2>"$TMPDIR/boundary-extras.log"; then
+    echo "proofs: FAIL: the inventory accepts a boundary folder holding ..extra.json" >&2
+    return 1
+  fi
+  grep -qxF "proofs: FAIL: $extras_dir/..extra.json is not a boundary parse this run writes" "$TMPDIR/boundary-extras.log" || {
+    cat "$TMPDIR/boundary-extras.log" >&2
+    echo "proofs: FAIL: the inventory refused a boundary folder holding ..extra.json without naming that file" >&2
+    return 1
+  }
+  first=$(printf '%s\n' $boundary_names | head -n 1)
+  { printf ' '; cat "$boundary_dir/$first.json"; } >"$TMPDIR/boundary-changed.json" ||
+    { echo "proofs: FAIL: the changed boundary fixture was not written" >&2; return 1; }
+  if cmp -s "$TMPDIR/boundary-changed.json" "$boundary_dir/$first.json"; then
+    echo "proofs: FAIL: a boundary parse with one byte added compares equal; the comparison no longer bites" >&2
+    return 1
+  fi
+  echo "proofs: boundary parses OK: $(printf '%s\n' $boundary_names | wc -l | tr -d ' ') single-file parses equal their committed copies byte for byte, and no other file is there (one with a byte added differs; a copy holding ..extra.json is refused)"
 }
 
 report_failed="lake env lean Heald/Axioms.lean failed"
@@ -401,9 +540,9 @@ EOF
 # heald_stage: everything this script runs on proofs/heald, in order.
 heald_stage() {
   (cd .. && bun test/support/axioms.ts --theorems proofs/heald/theorems.txt) ||
-    { echo "proofs: FAIL: proofs/heald/theorems.txt is not exactly the twelve theorems of ruling R2" >&2; return 1; }
+    { echo "proofs: FAIL: proofs/heald/theorems.txt is not exactly the twenty-six theorems of ruling R2 and T02e's ruling C3" >&2; return 1; }
   (cd .. && bun test/support/axioms.ts --axioms-file proofs/heald/Heald/Axioms.lean) ||
-    { echo "proofs: FAIL: proofs/heald/Heald/Axioms.lean is not exactly the twelve theorems' commands" >&2; return 1; }
+    { echo "proofs: FAIL: proofs/heald/Heald/Axioms.lean is not exactly the twenty-six theorems' commands" >&2; return 1; }
   # Settle the dependencies first: a dependency's first build can write a
   # file of its own beside its sources (ProofWidgets writes
   # widget/package-lock.json.hash, which CI's cache does not ship), and
@@ -456,16 +595,43 @@ heald_stage() {
 
   sh functions.sh --stage || { echo "proofs: FAIL: the functions stage failed on proofs/heald" >&2; return 1; }
 
-  for name in $command_fixtures; do
+  # The controls stage (T02e, ruling C4), with its own TMPDIR: it must exit
+  # 0 and end with exactly $controls_ok.
+  mkdir -p "$TMPDIR/controls" || { echo "proofs: FAIL: the controls stage's TMPDIR was not made" >&2; return 1; }
+  controls_status=0
+  TMPDIR="$TMPDIR/controls" sh controls.sh --stage >"$TMPDIR/controls-stage.log" 2>&1 || controls_status=$?
+  cat "$TMPDIR/controls-stage.log"
+  if [ "$controls_status" -ne 0 ]; then
+    echo "proofs: FAIL: the controls stage failed on proofs/heald" >&2
+    return 1
+  fi
+  if [ "$(tail -n 1 "$TMPDIR/controls-stage.log")" != "$controls_ok" ]; then
+    echo "proofs: FAIL: the controls stage did not end with \"$controls_ok\"" >&2
+    return 1
+  fi
+
+  literal_fixtures=$(cd .. && bun test/support/commands.ts --interpolated) && [ -n "$literal_fixtures" ] ||
+    { echo "proofs: FAIL: the literal fixtures could not be listed" >&2; return 1; }
+  plain_fixtures=$(cd .. && bun test/support/commands.ts --plain) && [ -n "$plain_fixtures" ] ||
+    { echo "proofs: FAIL: the literal twins could not be listed" >&2; return 1; }
+  for name in $command_fixtures $literal_fixtures $plain_fixtures; do
     (cd .. && bun test/support/commands.ts --fixture "$name") >"$TMPDIR/fixture-$name.lean" ||
       { echo "proofs: FAIL: the $name command fixture was not written" >&2; return 1; }
   done
   probe_stage || return 1
-  command_fixture unif_hint "Lean.«command__Unif_hint____Where_|_-⊢__»" || return 1
-  command_fixture notation3 "Mathlib.Notation3.notation3" || return 1
+  boundary_stage || return 1
+  command_fixture unif_hint "Lean.«command__Unif_hint____Where_|_-⊢__»" Heald/Grammar.lean || return 1
+  command_fixture notation3 "Mathlib.Notation3.notation3" Heald/Grammar.lean || return 1
+  command_fixture examples_open "Lean.Parser.Command.open" Heald/Examples.lean || return 1
+  for name in $literal_fixtures; do
+    literal_fixture "$name" || return 1
+  done
+  for name in $plain_fixtures; do
+    plain_fixture "$name" || return 1
+  done
   (cd .. && bun test/support/commands.ts --check) ||
     { echo "proofs: FAIL: Lean does not parse the modules into exactly C2's commands" >&2; return 1; }
-  echo "proofs: commands OK: Lean parses each file into exactly C2's commands (an appended unif_hint or notation3 fails)"
+  echo "proofs: commands OK: Lean parses each file into exactly C2's commands (an appended unif_hint or notation3 fails, and so does open Nat in Heald/Examples.lean); an interpolated string there fails by Lean's syntax kind, whatever its spacing ($(echo $literal_fixtures)), and a plain string after render! passes ($(echo $plain_fixtures))"
 
   echo "$closure_started"
   (cd .. && bun test/support/closure.ts) >"$TMPDIR/Closure.lean" || { echo "proofs: FAIL: the closure generator failed" >&2; return 1; }

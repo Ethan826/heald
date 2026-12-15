@@ -11,3 +11,17 @@ import Heald
 #print axioms Heald.NamesSound.start
 #print axioms Heald.NamesSound.refs
 #print axioms Heald.NamesSound.owned
+#print axioms Heald.Examples.R1_duplicateRule
+#print axioms Heald.Examples.R2_undefinedRule
+#print axioms Heald.Examples.R3_undefinedStart
+#print axioms Heald.Examples.R4_nonproductive
+#print axioms Heald.Examples.R5_unreachableRule
+#print axioms Heald.Examples.R6_leftRecursion
+#print axioms Heald.Examples.R7_conflict
+#print axioms Heald.Examples.R8_foreignReference
+#print axioms Heald.Examples.Closed_A2r
+#print axioms Heald.Examples.Closed_A5
+#print axioms Heald.Examples.P2_values_differ
+#print axioms Heald.Examples.P5_end_and_terminal
+#print axioms Heald.Examples.Realized_identity
+#print axioms Heald.Examples.Realized_unit

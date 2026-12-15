@@ -11,7 +11,11 @@ this file.
 ## Status
 
 The owner approved the Statement blocks of section 10 on 2026-12-13
-(design ruling 14). Task T02a placed them in `proofs/heald` and made
+(design ruling 14). On 2026-12-14 the owner approved the fourteen
+control theorems of `Heald/Examples.lean` exactly as written in the
+appendix of task T02e (`docs/plans/2026-12-14-t02e-controls-task.md`,
+owner ruling R1); a change to any control's statement goes back to the
+owner. Task T02a placed the Statement blocks in `proofs/heald` and made
 them elaborate against Mathlib `v4.35.0`:
 
 - every definition is in the module C2 of the T02a task gives it, as
@@ -29,10 +33,11 @@ Task T02b proved three laws, L7, L9 and L13, in
 proposition itself; `proofs/tools/Identity.lean` checks that in Lean,
 compared as an expression. The axioms report, `axioms-report.txt`, is
 regenerated from `Heald/Axioms.lean` on every `bun run proofs` and
-compared byte for byte. It and `theorems.txt` list twelve theorems in
-the same order: the three laws, lines 1 to 3, and then, on lines 4 to
-12, the nine field accessors described under "Generated field
-accessors" below. Each law depends on `propext`, `Classical.choice` and
+compared byte for byte. It and `theorems.txt` list twenty-six theorems
+in the same order: the three laws, lines 1 to 3; the nine field
+accessors described under "Generated field accessors" below, lines 4 to
+12; and the fourteen controls described under "Controls" below, lines
+13 to 26. Each law depends on `propext`, `Classical.choice` and
 `Quot.sound`, the set design 10.8 agrees to:
 
 - `propext` and `Quot.sound` come from proving two sets equal and from
@@ -124,6 +129,134 @@ any byte that differs from the committed one. `proofs/functions.sh`
 describes the stage and its fixtures, and
 `proofs/tools/Functions.lean` the traversal and the serialization.
 
+### Controls
+
+Design 10.8 asks `Heald/Examples.lean` to show that the theorems are
+not vacuous: a concrete grammar meets each hypothesis a theorem assumes,
+and each refusal has a negative control. Task T02e added the fourteen
+controls that need no unproved theorem. Each is a public theorem in
+`Heald.Examples`, evaluated in the kernel by `decide`, `decide +kernel`
+or `rfl`. None is a claim, so the statements table has no row for them.
+
+| Control | Design 10.8 bullet | What it shows |
+| --- | --- | --- |
+| `R1_duplicateRule` | `check` returns each refusal R1 to R8 | Two rules `S`: exactly `[duplicateRule "S"]` |
+| `R2_undefinedRule` | the same | `S -> ref X` with no `X`: exactly `[undefinedRule "X" S]` |
+| `R3_undefinedStart` | the same | start `T` with one rule `S`: exactly `[undefinedStart "T"]` |
+| `R4_nonproductive` | the same | `S -> a \| oneOf()` (M34): exactly `[nonproductive S/1]` |
+| `R5_unreachableRule` | the same | rules `S` and `U`, start `S`: exactly `[unreachableRule "U"]` |
+| `R6_leftRecursion` | the same; M6 of 15.3 | `S -> A S x \| y`, `A -> ε`: exactly `[leftRecursion [S, S/0, S/0/1, S/0/1/0]]`, which a search that ignores nullable prefixes misses |
+| `R7_conflict` | the same; M47 of 15.3 | `oneOf(pure 1, pure 2)`: exactly one follow/follow conflict at `S` between 0 and 1 on `{none}`, with no hint, which a predict set without FOLLOW misses |
+| `R8_foreignReference` | the same | a reference owned by another rule set: exactly `[foreignReference "S" S/0]` |
+| `Closed_A2r` | the negative control for `Closed` of A2r | the lowered `S = star f X` with no node `X` is well formed and not closed, `reachable X = false`, and yet `ReachableSpec X` holds: without `Closed`, A2r fails |
+| `Closed_A5` | the negative control for `Closed` of A5 | the same lowering is productive, `follow X = ∅`, and yet `FollowSpec X none` holds: without `Closed`, A5 fails |
+| `P2_values_differ` | P2 is not trivial | `S -> a R`, `R -> ε \| b`: `a` yields 1 and `ab` yields 2 |
+| `P5_end_and_terminal` | P5 is not trivial | the same grammar after `a`: the expected set is `{none, some 'b'}`, end of input and a terminal |
+| `Realized_identity` | `Realized` can be met | the same grammar with `T = K` and `kind` the identity |
+| `Realized_unit` | the negative control for `Realized` (5.3) | `T` the unit type, `kind` constant at `a`, a class `{b}`: not realized |
+
+Each refusal control states its value through a projection that
+matches the whole refusal list, so a second refusal, another kind or a
+hint makes it false. `Refusal` has no `DecidableEq`, and the approved
+definitions do not change.
+
+`proofs/controls.sh`, which `bun run proofs` runs after the functions
+stage, pins the controls five ways, each a function of
+`proofs/tools/Controls.lean`:
+
+1. by name: the public theorems with declaration ranges in
+   `Heald.Examples` are exactly the names of `controls-required.txt`;
+2. by reachability: every constant the module declares, in any
+   namespace, is a control or is reached from a control's type or value;
+3. by axioms: each control depends on nothing outside `propext`,
+   `Classical.choice` and `Quot.sound`, which rules out `native_decide`
+   and `decide +native`;
+4. by the kernel: each control's type and value are checked again under
+   a fresh name;
+5. by statement: `../controls.txt` gives each control the SHA-256 of
+   T02c's serialization of its type, the root record and the closure
+   across T02c's boundary, regenerated and compared byte for byte.
+
+Each fixture edits a copy of `Examples.lean` once and fails its own
+check. One deletes R6, one renames it, and one adds a fifteenth theorem.
+Four change R6's statement: to `True`, to a weaker claim, to the
+reversed equality, or through the projection it names. One gives R6
+R7's proof. Two add a helper no control reaches, one inside the
+namespace and one outside. One proves R6 by native evaluation. Two
+permanent fixtures put the defect M6 or M47 into a copy of
+`Heald/Analysis.lean`; R6 or R7 then fails by `decide`.
+
+Lean's parser places every edit (coordinator ruling R13). Before the
+fixtures are made, the stage parses `Examples.lean` and five copies
+whose R6 proof differs: a line comment in column 0 between `by` and
+`decide`, a block comment there, `apply Eq.symm` then `decide`, `by` in
+column 0 on the line after `:=`, and `by rfl`. Each edit replaces a
+range that the parse gives: a whole declaration, its name or its value.
+The error that `m6` or `m47` accepts must fall inside R6's or R7's
+range. A fixture that changes R6's statement proves its own proposition,
+and the `m6`, `m47` and `m_twin` copies prove each theorem with their own
+`by decide`, so a `by rfl` proof of R6 still gives an `m6` copy that
+fails by `decide`. Each fixture that replaces R6's proof must make the
+same copy from every source. The fixtures that keep R6's proof also run
+on the `apply Eq.symm` copy, and `m6` also runs on both comment copies
+and on the `by rfl` copy.
+
+Every parse reaches the fixtures and checks through one boundary,
+`readParses` in `test/support/parse.ts`. Under the owner's scope ruling
+R32 of 2026-12-15, the boundary trusts the pinned Lean's own description
+of a file: it checks that the description is well formed and fits the
+source text, but does not re-derive Lean's syntax tree, so a description
+edited by hand into a different, geometrically valid parse is out of its
+scope.
+
+The same stage pins each statement against the approved appendix
+(coordinator rulings R10 and R16). Lean also parses the appendix, and
+copies of it with one edit each. From those spans, the committed file
+and each of the five copies must hold the appendix's header and commands
+byte for byte, each theorem only up to the `:=` of its proof. A copy whose
+proof alone differs, such as one with `by` in column 0, must pin the same.
+A copy with R6's statement reversed, weakened or given one more space,
+or with another definition or one more command, must not.
+
+What the gate leaves to review:
+
+- The statement digest omits proofs. A helper that only a control's
+  proof uses passes the reachability, axioms and kernel checks without
+  changing `controls.txt`. It cannot weaken a statement, since the kernel checks
+  every proof against its statement, so review of `Examples.lean` covers
+  it.
+- A change to `Examples.lean` meets two checks in the stage. The first
+  compares each control's statement digest with `controls.txt`; a
+  regenerated `controls.txt` satisfies it. The second pins the header,
+  every definition and each theorem's statement, byte for byte, against
+  the appendix the owner approved in T02e's task; regenerating
+  `controls.txt` does not satisfy it. So only a proof edit passes both
+  checks. A change to any control's statement or to a definition it
+  names fails the pin, and goes back to the owner for approval before
+  the appendix and `controls.txt` change with it.
+- A matching edit to `controls-required.txt` passes the names check,
+  but only together with matching edits to `theorems.txt`,
+  `Heald/Axioms.lean` and `axioms-report.txt`, since the axioms checks
+  read the controls' names from `controls-required.txt`. Review of those
+  files catches it, as review of `axioms-report.txt` does.
+- The owner's scope ruling of 2026-12-15: the controls and command
+  fixtures must never pass a source they should fail. On a source they
+  cannot handle they must fail closed with a message that gives the
+  cause. A proof edit that only makes them fail closed is acceptable,
+  since supporting every legal proof shape is out of scope.
+
+The controls that wait, and why:
+
+- `Admissible` for `S -> a R`, `R -> ε | b`, the C1 grammar of 8.1, the
+  grammar of 14.2 and a reduced JSON grammar: each needs H1, which is not
+  proved.
+- `Realized` for the C1 grammar, the grammar of 14.2 and the reduced
+  JSON grammar: those grammars have no Lean definition yet. They arrive
+  with their `Admissible` controls.
+- A3n as the negative control for A4: A3n is itself an unproved
+  proposition of `Spec.lean`, and its proof belongs to the tranche that
+  proves it.
+
 ## Files
 
 | File | What it holds |
@@ -132,8 +265,11 @@ describes the stage and its fixtures, and
 | `placement.json` | Each approved declaration's block, kind and module |
 | `syntax-changes.md` | Every syntax-only change to the approved text, with its reason |
 | `generated.txt` | Each constant Lean generated for an approved declaration, by module and full name, with an owner where the name does not show it |
-| `../theorems.txt` | The theorems the axioms gate expects: the three proved laws, then the nine generated field accessors |
-| `../axioms-report.txt` | The axioms each of those twelve depends on, as `#print axioms` writes it |
+| `../theorems.txt` | The theorems the axioms gate expects: the three proved laws, the nine generated field accessors, then the fourteen controls |
+| `../axioms-report.txt` | The axioms each of those twenty-six depends on, as `#print axioms` writes it |
+| `../Heald/Examples.lean` | The fourteen kernel controls of design 10.8, as the owner approved them on 2026-12-14 |
+| `controls-required.txt` | The fourteen controls, one fully qualified name per line, each under `Heald.Examples`, in the order of the task's ruling C1 |
+| `../controls.txt` | Each of those fourteen with the SHA-256 of its statement's text, as `bun run proofs` regenerates it |
 | `functions-required.txt` | The 65 executable definitions of the design's section 10 tables, one fully qualified name per line, in table order |
 | `../functions.txt` | Each of those 65 with the SHA-256 of its text, as `bun run proofs` regenerates it |
 | `../../tools/FunctionsCases.lean` | The controlled cases of the digest tool's fixtures, under `Heald.Cases`; nothing imports it |

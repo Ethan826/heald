@@ -204,7 +204,54 @@ in about two corrections. The tasks run in this order:
   `test/correspondence/required.json` (design 11.2) must equal that
   file, and a check of that equality retires this blind spot.
 - T02e (`docs/plans/2026-12-14-t02e-controls-task.md`): the kernel
-  controls, answering F8. It reuses T02c's serialization.
+  controls. They answer F8. It reuses T02c's serialization. The work was
+  done on 2026-12-14 and is not yet reviewed or landed. The fourteen
+  controls the owner approved are in `Heald/Examples.lean`, and
+  `proofs/controls.sh` pins them by name, reachability, axioms, a second
+  kernel check and the digests of their statements
+  (`proofs/heald/controls.txt`). Its fixtures show that the gate fails
+  when R6 is deleted, renamed, weakened, reversed or replaced with
+  `True`. The permanent fixtures `m6` and `m47` show that R6 and R7 tell
+  M6 and M47 from the analysis. Under coordinator rulings R13 and R16 of
+  that task, the stage uses Lean's parse of the committed `Examples.lean`
+  and of five variants of R6's proof: a column-0 line comment, a column-0
+  block comment, `apply Eq.symm`, `by` alone in column 0, and `by rfl`.
+  Lean's ranges place every edit a focused fixture makes to a copy of
+  `Examples.lean` (R6's whole declaration, its name, its value, `cycleOf`
+  and the closing `end`), the blocks of `Examples.lean` that `m6`, `m47`
+  and their twin copy, the span inside which `m6` and `m47` must report
+  their `decide` failure, and every part the statement pin slices. Exact
+  anchors, each required to occur once, make two kinds of edit. The M6
+  and M47 defects go into the staged copy of `Analysis.lean`, as ruling
+  C5 requires. The statement pin's cases edit the appendix's text, and
+  the pin then reads each result through Lean's ranges. A string's
+  interpolation is the syntax kind Lean gives it. Lean's parse output
+  tags every command with its variant (`declaration`, `type` or
+  `plain`). The reader requires the fields and kinds of that variant
+  alone (review `mxozfqlt-ss4swa` F1). Both consumers read the output
+  through one function, `readParses` in `test/support/parse.ts`
+  (coordinator ruling R28). It rejects a repeated key in the raw JSON,
+  decodes the output, and checks every span against the source text it
+  describes: each lies in the text, nests inside its command, and the
+  commands come in order without overlap. Under coordinator ruling R29,
+  both read the bytes with T02c's fatal UTF-8 decoder. `readParses` takes
+  the exact list of files it must find. It refuses numbers written in any
+  form but plain integers and lone surrogates, a header or literal of
+  another kind, and empty spans. It also refuses a name that ends after
+  its value starts, a name span that does not spell the name, a literal
+  whose text is not of its kind, and code outside every command. Every
+  refusal quotes the raw parse, cut to 600 characters with its length
+  given. `test/docs/boundary-review.test.ts` runs the coordinator's
+  reject list on Lean's own parses. Each probe of `bun run proofs` writes
+  them, and the run fails unless each equals its committed copy in
+  `test/docs/fixtures/boundary/parsed`.
+- Deferred controls of T02e (ruling C7). Each waits on a theorem or a
+  definition: `Admissible` for `S -> a R`, `R -> ε | b`, the C1 grammar
+  of 8.1, the grammar of 14.2 and a reduced JSON grammar, which needs H1;
+  `Realized` for the last three, which have no Lean definition yet and
+  arrive with their `Admissible` controls; and A3n as the negative
+  control for A4, which is itself an unproved proposition and comes with
+  the tranche that proves it.
 - T02f (`docs/plans/2026-12-14-t02f-digest-rejections-task.md`): the
   rejection fixtures for the digest tools, answering finding F8 of
   T02c's task review `mxnjsv5j-d6dssk`. The owner moved them out of

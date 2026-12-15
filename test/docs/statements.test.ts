@@ -592,7 +592,7 @@ describe("the modules against the approved text", () => {
 
   it("fails on Heald.lean without the import of the laws (T02b, ruling C5)", () => {
     const edited = withSource(base, "Heald.lean", (m) => replaceOnce(m, "import Heald.Theorems.Laws\n", ""))
-    expectFindings(edited, "Heald.lean: expected exactly [import Heald.Attr; import Heald.Grammar; import Heald.Lowered; import Heald.Mathlib; import Heald.Analysis; import Heald.Parser; import Heald.Spec; import Heald.Theorems.Laws]")
+    expectFindings(edited, "Heald.lean: expected exactly [import Heald.Attr; import Heald.Grammar; import Heald.Lowered; import Heald.Mathlib; import Heald.Analysis; import Heald.Parser; import Heald.Spec; import Heald.Theorems.Laws; import Heald.Examples]")
   })
 
   it("fails on Heald.lean importing the axioms file, which would put #print into every build of Heald", () => {
@@ -814,7 +814,7 @@ describe("forbidden tokens", () => {
   })
 
   it("fails on sorry in Heald.lean", () => {
-    expectFindings(withSource(base, "Heald.lean", (m) => `${m}def probe := sorry\n`), "Heald.lean:9: forbidden token `sorry`")
+    expectFindings(withSource(base, "Heald.lean", (m) => `${m}def probe := sorry\n`), "Heald.lean:10: forbidden token `sorry`")
   })
 
   it("reports the token even when the command around it is also illegal", () => {

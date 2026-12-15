@@ -13,15 +13,16 @@ when elaborated alone.
 after the axioms gate, on the gate's build. The check fails unless:
 
 - the modules under `Heald` that the environment holds are exactly
-  `Heald`, C2's seven modules, `Heald.Theorems.Laws` and `Heald.Axioms`;
+  `Heald`, C2's seven modules, `Heald.Theorems.Laws`, `Heald.Examples`
+  (task T02e) and `Heald.Axioms`;
 - each law is a theorem in `Heald.Theorems.Laws` with no universe
   parameters, whose type is the expression `Heald.N` itself, the constant
   with no arguments, for its proposition `N` in `Heald/Spec.lean`. The
   types are compared as expressions (`==`), never by definitional
   equality, so a law stated as the unfolded form of its proposition
   fails;
-- every constant of any kind declared in those modules, private ones
-  included, is an approved declaration of `dossier/placement.json`, the
+- every constant of any kind declared in those modules other than
+  `Heald.Examples`, private ones included, is an approved declaration of `dossier/placement.json`, the
   attribute `Heald.healdExecAttr` or the initializer Lean registers for
   it, one of the three laws, or an entry of `dossier/generated.txt` in
   the module that entry names;
@@ -91,8 +92,13 @@ def specModules : List Name :=
   [`Heald.Attr, `Heald.Grammar, `Heald.Lowered, `Heald.Mathlib, `Heald.Analysis,
    `Heald.Parser, `Heald.Spec]
 
+/-- The module of the kernel controls (task T02e). Its constants are not
+approved declarations; `proofs/tools/Controls.lean` accounts for every one
+of them (ruling C2's reachability check), so this check skips them. -/
+def examplesModule : Name := `Heald.Examples
+
 /-- The modules under `Heald` that the real probe must see. -/
-def allModules : List Name := [`Heald] ++ specModules ++ [lawsModule, `Heald.Axioms]
+def allModules : List Name := [`Heald] ++ specModules ++ [lawsModule, examplesModule, `Heald.Axioms]
 
 /-- The attribute's declaration in `Heald/Attr.lean`. -/
 def attributeName : Name := `Heald.healdExecAttr
@@ -249,7 +255,7 @@ def problems (env : Environment) (fixture : Bool) (approved : List Name)
     (expected.filter (fun m => !present.contains m)).map (fun m => s!"identity: the module {m} is missing") ++
     (present.filter (fun m => !expected.contains m)).map
       (fun m => s!"identity: the module {m} is not one the check expects")
-  let found := foundIn env (if fixture then specModules else allModules)
+  let found := foundIn env (if fixture then specModules else allModules.filter (· != examplesModule))
   let initFn := getInitFnNameFor? env attributeName
   let isLaw (n : Name) := laws.any (·.1 == n)
   let listed (f : Found) := generated.any fun e => e.module == f.module && e.name == toString f.name

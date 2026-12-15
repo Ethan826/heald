@@ -21,7 +21,9 @@ import {
   declarationHead,
   forbiddenIn,
   identifiers,
+  type Literal,
   literalsIn,
+  literalTextsIn,
   mask,
   normalize,
   splitCommands,
@@ -64,6 +66,57 @@ const lawsImport = "import Heald.Theorems.Laws"
 /** The axioms file of the gate (task T02b, ruling C4). */
 export const axiomsModule = "Heald/Axioms.lean"
 
+/** The module of the kernel controls (task T02e, ruling C1), and its import line. */
+export const examplesModule = "Heald/Examples.lean"
+const examplesImport = "import Heald.Examples"
+
+/**
+ * The declarations of Heald/Examples.lean, in order, each as its keyword
+ * and name (task T02e, ruling C1): the controls of the appendix the owner
+ * approved on 2026-12-14 and the grammars and projections they name.
+ * Lean's parse of the file must be `namespace Heald.Examples`, exactly
+ * these declarations, and `end Heald.Examples`.
+ */
+export const examplesDeclarations: ReadonlyArray<string> = [
+  "abbrev G",
+  "abbrev CheckResult",
+  "def gR1",
+  "def duplicatesOf",
+  "theorem R1_duplicateRule",
+  "def gR2",
+  "def undefinedOf",
+  "theorem R2_undefinedRule",
+  "def gR3",
+  "def startOf",
+  "theorem R3_undefinedStart",
+  "def gR4",
+  "def nonproductiveOf",
+  "theorem R4_nonproductive",
+  "def gR5",
+  "def unreachableOf",
+  "theorem R5_unreachableRule",
+  "def gR6",
+  "def cycleOf",
+  "theorem R6_leftRecursion",
+  "def gR7",
+  "def followConflictOf",
+  "theorem R7_conflict",
+  "def gR8",
+  "def foreignOf",
+  "theorem R8_foreignReference",
+  "def gX",
+  "theorem Closed_A2r",
+  "theorem Closed_A5",
+  "def gAR",
+  "def valueOf",
+  "theorem P2_values_differ",
+  "def expectedSetOf",
+  "theorem P5_end_and_terminal",
+  "theorem Realized_identity",
+  "def gUnit",
+  "theorem Realized_unit",
+]
+
 /** The three laws, in order: each theorem and the proposition in Spec it proves (ruling C5). */
 export const laws: ReadonlyArray<{ readonly name: string; readonly proposition: string }> = [
   { name: "L7_alt_comm_holds", proposition: "L7_alt_comm" },
@@ -71,8 +124,8 @@ export const laws: ReadonlyArray<{ readonly name: string; readonly proposition: 
   { name: "L13_label_holds", proposition: "L13_label" },
 ]
 
-/** The root module's imports: C2's modules in order, then the laws (ruling C5). */
-export const rootImports: ReadonlyArray<string> = [...moduleOrder.map((module) => `import Heald.${module}`), lawsImport]
+/** The root module's imports: C2's modules in order, then the laws (ruling C5), then the controls (T02e, ruling C1). */
+export const rootImports: ReadonlyArray<string> = [...moduleOrder.map((module) => `import Heald.${module}`), lawsImport, examplesImport]
 
 /** The module that holds every theorem, as a named proposition. */
 const specModule = modulePath("Spec")
@@ -663,12 +716,16 @@ const exactly = (label: string, kind: string, text: string): Listed => ({
 
 /**
  * C2's plan for each file Lean parses (ruling R10): Heald.lean imports the
- * seven modules, then Heald.Theorems.Laws (T02b, ruling C5), and has no
- * command; Heald/Theorems/Laws.lean imports Heald.Spec and has the
- * namespace, the three law theorems by name, each stating its proposition
- * in Spec, and the end; Heald/Axioms.lean imports Heald and has one
- * `#print axioms` for each of the twelve theorems of ruling R2 (the laws,
- * then the accessors of Admissible and NamesSound), in order; Attr has `import Lean`, the namespace,
+ * seven modules, then Heald.Theorems.Laws (T02b, ruling C5), then
+ * Heald.Examples (T02e, ruling C1), and has no command;
+ * Heald/Theorems/Laws.lean imports Heald.Spec and has the namespace, the
+ * three law theorems by name, each stating its proposition in Spec, and
+ * the end; Heald/Examples.lean imports Heald.Parser and has
+ * `namespace Heald.Examples`, the declarations of `examplesDeclarations`
+ * in order, each read by its keyword and name, and `end Heald.Examples`;
+ * Heald/Axioms.lean imports Heald and has one `#print axioms` for each of
+ * the twenty-six theorems (the laws, the accessors of Admissible and
+ * NamesSound, then the controls), in order; Attr has `import Lean`, the namespace,
  * the documented initializer of `heald_exec` and its end; every other
  * module has its imports, the namespace, block 2's `variable` line after
  * Grammar, its declarations in placement order, each the approved text
@@ -693,6 +750,21 @@ export const plansOf = (context: Context): Result.Result<ReadonlyMap<string, Pla
         }
       }),
       exactly("end Heald", leanKind.end, "end Heald"),
+    ],
+  })
+  plans.set(examplesModule, {
+    imports: ["import Heald.Parser"],
+    commands: [
+      exactly("namespace Heald.Examples", leanKind.namespace, "namespace Heald.Examples"),
+      ...examplesDeclarations.map(
+        (head): Listed => ({
+          label: head,
+          kind: leanKind.declaration,
+          text: `${head} <rest>`,
+          matches: (source) => normalize(source).startsWith(`${head} `),
+        }),
+      ),
+      exactly("end Heald.Examples", leanKind.end, "end Heald.Examples"),
     ],
   })
   plans.set(axiomsModule, {
@@ -893,10 +965,10 @@ const filesUnder = (base: string, dir: string): ReadonlyArray<string> =>
 
 /**
  * The Lean files of proofs/heald: Heald.lean, C2's modules under Heald/,
- * and the two T02b adds (ruling C5), the laws and the axioms file. No
- * other file may be under Heald/.
+ * the two T02b adds (ruling C5), the laws and the axioms file, and the
+ * controls T02e adds (ruling C1). No other file may be under Heald/.
  */
-export const expectedFiles: ReadonlyArray<string> = [rootModule, ...moduleOrder.map(modulePath), lawsModule, axiomsModule]
+export const expectedFiles: ReadonlyArray<string> = [rootModule, ...moduleOrder.map(modulePath), lawsModule, examplesModule, axiomsModule]
 
 /** Reads the statement test's inputs from the repository at `root`. */
 export const readInputs = (root: string): Inputs => {
@@ -986,17 +1058,52 @@ const locationErrors = (
 }
 
 /**
- * Every string or character literal of a file other than Heald/Attr.lean
- * (ruling R8): the approved Lean has none, so any one is refused rather
- * than lexed. Attr.lean's one literal, its description, is held to the
- * exact pattern of its initializer instead.
+ * A character that, just before a quote, means the literal is not a plain
+ * argument: an identifier character (`r"`, `s!"`) or `#` (`r#"`). Lean
+ * takes an argument only after whitespace, so a string glued to any of
+ * these is raw, interpolated, or not Lean at all. A plain string after
+ * whitespace that follows an identifier ending in `!` (`render! "S"`)
+ * passes; whether a spaced string is interpolated is Lean's syntax kind
+ * (coordinator ruling R13).
+ */
+const literalPrefix = /[\p{L}\p{N}_'!?#₀-₉]/u
+
+/**
+ * Whether a literal of Heald/Examples.lean is one the controls may hold
+ * (task T02e, ruling C6): a double-quoted string of one or more ASCII
+ * letters, or a character literal of one ASCII letter, with no character
+ * just before its opening quote that may make it raw. This text scan can
+ * only refuse. Whether a string is interpolated (`s!`, `m!`, `f!`, however
+ * spaced) is decided by the syntax kind Lean's parser gives it, in the
+ * command comparator (`literalProblems` in test/support/commands.ts,
+ * coordinator ruling R13), which also holds every `str` and `char`
+ * literal Lean parses to the same two forms.
+ */
+const isExamplesLiteral = (literal: Literal): boolean =>
+  !literalPrefix.test(literal.before) && (/^"[A-Za-z]+"$/u.test(literal.text) || /^'[A-Za-z]'$/u.test(literal.text))
+
+/**
+ * Every string or character literal a file may not hold. Every file other
+ * than Heald/Attr.lean and Heald/Examples.lean holds none (ruling R8): the
+ * approved Lean has none, so any one is refused rather than lexed.
+ * Attr.lean's one literal, its description, is held to the exact pattern
+ * of its initializer instead. Heald/Examples.lean (task T02e, ruling C6)
+ * holds only double-quoted runs of ASCII letters and single-letter
+ * character literals; any other literal there is refused, with its line.
  */
 export const literalErrors = (path: string, text: string): ReadonlyArray<string> =>
   path === modulePath("Attr")
     ? []
-    : literalsIn(text).map(
-        (line) => `${path}:${String(line)}: a string or character literal; only ${modulePath("Attr")} may hold one`,
-      )
+    : path === examplesModule
+      ? literalTextsIn(text)
+          .filter((literal) => !isExamplesLiteral(literal))
+          .map(
+            (literal) =>
+              `${path}:${String(literal.line)}: a literal other than a double-quoted run of ASCII letters or a single-quoted ASCII letter: ${JSON.stringify(literal.text.slice(0, 40))}`,
+          )
+      : literalsIn(text).map(
+          (line) => `${path}:${String(line)}: a string or character literal; only ${modulePath("Attr")} may hold one`,
+        )
 
 /**
  * Every finding of the statement test, or none. The scan for forbidden

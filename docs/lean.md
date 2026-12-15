@@ -66,3 +66,8 @@ The Lean model's executable definitions are pinned by digest in
 correspondence gate of design 11.2 can tell when a Lean definition
 changes. The proof dossier, `proofs/heald/dossier/README.md`, says
 what each digest covers and how the list of definitions was fixed.
+
+The kernel controls of design 10.8, which show that the theorems are
+not vacuous, are in `proofs/heald/Heald/Examples.lean`. The dossier's
+"Controls" section lists each control, how the gate pins it, what it
+leaves to review, and the controls that wait for a theorem.

@@ -1,0 +1,14 @@
+Heald.Examples.R1_duplicateRule
+Heald.Examples.R2_undefinedRule
+Heald.Examples.R3_undefinedStart
+Heald.Examples.R4_nonproductive
+Heald.Examples.R5_unreachableRule
+Heald.Examples.R6_leftRecursion
+Heald.Examples.R7_conflict
+Heald.Examples.R8_foreignReference
+Heald.Examples.Closed_A2r
+Heald.Examples.Closed_A5
+Heald.Examples.P2_values_differ
+Heald.Examples.P5_end_and_terminal
+Heald.Examples.Realized_identity
+Heald.Examples.Realized_unit

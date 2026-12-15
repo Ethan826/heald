@@ -29,6 +29,12 @@
 //
 // Commands (paths in probes are relative to proofs/heald, where Lean runs):
 //
+//   --interpolated          prints the name of each literal fixture that
+//                           must fail, one per line.
+//   --plain                 prints the name of each literal twin.
+//   --boundary              prints the name of each single-file parse the
+//                           probes write for the boundary review, which
+//                           check.sh compares with its committed copy.
 //   --probes                prints the name of each probe, one per line.
 //   --probe <name>          prints that probe; it writes
 //                           proofs/.tmp/parsed-<name>.json. The Grammar
@@ -46,10 +52,26 @@
 // Mathlib one; neither is in the statement test's word list, so the entry
 // passes the entry checks, and only Lean's parse can fail it. Each must
 // fail with the kind Lean gives the appended command; the repository with
-// its own entries is the passing twin.
-import { Predicate, Result } from "effect"
+// its own entries is the passing twin. examples_open (task T02e, ruling
+// C5) adds `open Nat` after the namespace line of a copy of
+// Heald/Examples.lean, with no entry; it must fail as
+// `Lean.Parser.Command.open`, and the committed file is its twin. The
+// Examples probe parses it.
+//
+// Literals (task T02e, ruling C6, coordinator ruling R13): the parse also
+// lists every string, character and interpolated-string literal with the
+// syntax kind Lean gives it, and the comparator applies `literalProblems`
+// to each file. The interpolated_* fixtures rewrite R3's `"T"` in a copy
+// of Heald/Examples.lean as `s!`, `m!` or `f!` with every spacing before
+// the quote; each must fail because Lean parses `interpolatedStrKind`. The
+// plain_* fixture writes `render! "T"`, a `str` literal after an
+// identifier that ends in `!`; it must pass.
+import { Result } from "effect"
+import { readFile } from "./functions.ts"
+import { literalKind, type Node, onlySource, type Parsed, type Range, readParseFile, readParses, type Source, spanIn } from "./parse.ts"
 import {
   contextOf,
+  examplesModule,
   expectedFiles,
   leanKind,
   modulePath,
@@ -63,7 +85,7 @@ import {
   sources,
 } from "./modules.ts"
 import { normalize } from "./lean.ts"
-import { entriesOf, parseJson, readText, stringField } from "./statements.ts"
+import { parseJson, readText } from "./statements.ts"
 
 /**
  * The overrides of C2's header rule, as placement.json records them. The
@@ -89,6 +111,67 @@ export const fixtures: Readonly<Record<string, string>> = {
   unif_hint: "unif_hint where ⊢ Nat =?= Nat",
   notation3: "notation3 healdProbe => healdProbe",
 }
+
+/**
+ * Where the literal fixtures edit Heald/Examples.lean: R3's statement,
+ * whose `"T"` they rewrite. Nothing after it on its line depends on its
+ * column, so a form that breaks the line parses as the one literal.
+ */
+const literalAnchor = '= some "T"'
+
+/**
+ * The literal fixtures that must fail (task T02e, coordinator ruling R13):
+ * R3's `"T"` as an interpolated string, with every spacing between the
+ * interpolation token and its quote. Each must fail the comparator because
+ * Lean parses `interpolatedStrKind` there. Tabs are not among the
+ * spacings: Lean's parser refuses a tab anywhere ("tabs are not
+ * allowed"), so the comparator fails such a file before any literal is
+ * read.
+ */
+export const interpolatedForms: Readonly<Record<string, string>> = {
+  interpolated_s: 's!"T"',
+  interpolated_s_space: 's! "T"',
+  interpolated_m_space: 'm! "T"',
+  interpolated_f_space: 'f! "T"',
+  interpolated_s_newline: 's!\n    "T"',
+  interpolated_s_block: 's! /- c -/ "T"',
+  interpolated_s_block_tight: 's!/- c -/"T"',
+  interpolated_s_line: 's! -- c\n    "T"',
+}
+
+/**
+ * Their passing twin: `"T"` as a plain string after an identifier that
+ * ends in `!`. Lean parses an application of `render!` to a `str`
+ * literal, so the comparator passes it. The unspaced `render!"T"` is not
+ * a twin: Lean takes an argument only after whitespace, so its parser
+ * refuses that text outright.
+ */
+export const plainForms: Readonly<Record<string, string>> = {
+  plain_render_space: 'render! "T"',
+}
+
+/**
+ * Each fixture that edits a module directly, with no syntax-change entry
+ * (task T02e, ruling C5): its module, and the anchor, which must occur
+ * once, and its replacement. examples_open adds `open Nat` after the
+ * namespace line of Heald/Examples.lean; the committed file is its twin.
+ */
+export const moduleFixtures: Readonly<Record<string, { readonly target: string; readonly anchor: string; readonly replacement: string }>> = {
+  examples_open: { target: examplesModule, anchor: "namespace Heald.Examples\n", replacement: "namespace Heald.Examples\n\nopen Nat\n" },
+  ...Object.fromEntries(
+    Object.entries(interpolatedForms).map(([name, form]) => [name, { target: examplesModule, anchor: literalAnchor, replacement: `= some ${form}` }]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(plainForms).map(([name, form]) => [name, { target: examplesModule, anchor: literalAnchor, replacement: `= some ${form}` }]),
+  ),
+}
+
+/** The value a registry holds under `key` as its own property, or undefined. */
+const own = <V>(registry: Readonly<Record<string, V>>, key: string): V | undefined => (Object.hasOwn(registry, key) ? registry[key] : undefined)
+
+/** The module a fixture stands in for, or undefined when no fixture has that name. */
+const targetOf = (name: string): string | undefined =>
+  own(fixtures, name) !== undefined ? fixtureModule : own(moduleFixtures, name)?.target
 
 /** Where a fixture's module is written, relative to proofs/heald. */
 export const fixturePath = (name: string): string => `../.tmp/fixture-${name}.lean`
@@ -126,9 +209,18 @@ const fixtureEntry = (command: string): string =>
 
 /** A fixture's module and syntax-change list, built from the repository's at `root`. */
 const fixtureOf = (root: string, name: string): Result.Result<{ readonly module: string; readonly changes: string }, string> => {
-  const command = fixtures[name]
-  if (command === undefined) return Result.fail(`no fixture named ${name}`)
   const inputs = readInputs(root)
+  const direct = own(moduleFixtures, name)
+  if (direct !== undefined) {
+    const module = inputs.sources.find((source) => source.path === direct.target)?.text ?? Result.fail(`no ${direct.target}`)
+    return Result.flatMap(module, (text) =>
+      Result.flatMap(inputs.changes, (changes) =>
+        Result.map(replaceOnce(text, direct.anchor, direct.replacement), (edited) => ({ module: edited, changes })),
+      ),
+    )
+  }
+  const command = own(fixtures, name)
+  if (command === undefined) return Result.fail(`no fixture named ${name}`)
   const grammar = inputs.sources.find((source) => source.path === fixtureModule)?.text ?? Result.fail(`no ${fixtureModule}`)
   return Result.flatMap(grammar, (text) =>
     Result.flatMap(inputs.changes, (changes) =>
@@ -140,59 +232,48 @@ const fixtureOf = (root: string, name: string): Result.Result<{ readonly module:
   )
 }
 
-/** One node Lean parsed: its syntax kind and range `[startLine, startColumn, endLine, endColumn]`. */
-interface Node {
-  readonly kind: string
-  readonly range: ReadonlyArray<number> | undefined
-}
-
-/** One file as Lean parsed it. */
-interface Parsed {
-  readonly path: string
-  readonly header: Node
-  readonly commands: ReadonlyArray<Node>
-  readonly messages: ReadonlyArray<string>
-  readonly complete: boolean
-}
-
-/** A node read from the parse JSON. */
-const nodeOf = (value: unknown): Node => {
-  const range = Predicate.isObject(value) ? value.range : undefined
-  const numbers = entriesOf(range).filter(Predicate.isNumber)
-  return { kind: stringField(value, "kind"), range: numbers.length === 4 ? numbers : undefined }
-}
-
-/** The files read from the parse JSON. */
-const parsedOf = (json: unknown): ReadonlyArray<Parsed> =>
-  entriesOf(json).map((entry) => ({
-    path: stringField(entry, "path"),
-    header: nodeOf(Predicate.isObject(entry) ? entry.header : undefined),
-    commands: entriesOf(Predicate.isObject(entry) ? entry.commands : undefined).map(nodeOf),
-    messages: entriesOf(Predicate.isObject(entry) ? entry.messages : undefined).filter(Predicate.isString),
-    complete: Predicate.isObject(entry) && entry.complete === true,
-  }))
-
-/** The offset in `lines` (joined by newlines) of a Lean position: a line from 1 and a column in code points. */
-const offsetOf = (lines: ReadonlyArray<string>, line: number, column: number): number | undefined => {
-  const text = lines[line - 1]
-  if (text === undefined) return undefined
-  const points = Array.from(text)
-  if (column > points.length) return undefined
-  const before = lines.slice(0, line - 1).reduce((sum, l) => sum + l.length + 1, 0)
-  return before + points.slice(0, column).join("").length
-}
-
 /** The source text a range covers, or undefined when the range is missing or outside the text. */
-const sliceOf = (text: string, range: ReadonlyArray<number> | undefined): string | undefined => {
-  if (range === undefined) return undefined
-  const lines = text.split("\n")
-  const start = offsetOf(lines, range[0] ?? 0, range[1] ?? 0)
-  const end = offsetOf(lines, range[2] ?? 0, range[3] ?? 0)
-  return start === undefined || end === undefined || end < start ? undefined : text.slice(start, end)
+const sliceOf = (text: string, range: Range | undefined): string | undefined => {
+  const span = spanIn(text, range)
+  return span === undefined ? undefined : text.slice(span.start, span.end)
 }
 
 /** Shortens text for a message. */
 const show = (text: string): string => `\`${text.length > 80 ? `${text.slice(0, 80)}...` : text}\``
+
+/** Lean's syntax kinds for a string literal, a character literal and an interpolated string, as test/support/parse.ts reads them. */
+export { literalKind }
+
+/**
+ * Why the literals Lean parses in a file are refused, or none (task T02e,
+ * ruling C6, and coordinator ruling R13: a literal's form is the syntax
+ * kind Lean's parser gives it, never a character before its quote).
+ * Heald/Attr.lean keeps its own rule, in the statement test. In
+ * Heald/Examples.lean a `str` literal must be a double-quoted run of ASCII
+ * letters and a `char` literal one ASCII letter in single quotes; an
+ * interpolated string (`interpolatedStrKind`, as `s!`, `m!` and `f!` make
+ * however they are spaced) and any other literal fail, naming the line.
+ * Every other file holds none. A file whose literals Lean could not list,
+ * or one Lean places outside the text, fails closed, naming the file.
+ */
+export const literalProblems = (path: string, text: string, literals: ReadonlyArray<Node> | undefined): ReadonlyArray<string> => {
+  if (path === modulePath("Attr")) return []
+  if (literals === undefined) return [`${path}: Lean's parse does not list its literals`]
+  return literals.flatMap((node) => {
+    const source = sliceOf(text, node.range)
+    const line = String(node.range?.[0] ?? 0)
+    if (source === undefined) return [`${path}: Lean's parse places a \`${node.kind}\` literal outside the text`]
+    if (path !== examplesModule) return [`${path}:${line}: Lean parses a \`${node.kind}\` literal; only ${modulePath("Attr")} may hold one`]
+    if (node.kind === literalKind.interpolated) {
+      return [`${path}:${line}: Lean parses \`${literalKind.interpolated}\`, an interpolated string: ${show(source)}; ${examplesModule} may hold only plain literals`]
+    }
+    if (node.kind === literalKind.string && /^"[A-Za-z]+"$/u.test(source)) return []
+    if (node.kind === literalKind.character && /^'[A-Za-z]'$/u.test(source)) return []
+    return [
+      `${path}:${line}: Lean parses a \`${node.kind}\` literal other than a double-quoted run of ASCII letters or a single-quoted ASCII letter: ${show(source)}`,
+    ]
+  })
+}
 
 /** Compares one file as Lean parsed it with C2's plan for it. */
 export const compareParse = (path: string, text: string, parsed: Parsed, plan: Plan): ReadonlyArray<string> => {
@@ -267,9 +348,11 @@ const probeNames = (): Result.Result<ReadonlyArray<string>, string> => {
 /** Where a probe writes its parse, relative to proofs/heald. */
 const parsedPath = (name: string): string => `../.tmp/parsed-${name}.json`
 
-/** The files a probe parses: its own, and in the Grammar probe each fixture's module. */
-const probeFiles = (path: string): ReadonlyArray<string> =>
-  path === fixtureModule ? [path, ...Object.keys(fixtures).map(fixturePath)] : [path]
+/** The files a probe parses: its own, and each module of a fixture that stands in for it (Grammar's and Examples'). */
+const probeFiles = (path: string): ReadonlyArray<string> => [
+  path,
+  ...[...Object.keys(fixtures), ...Object.keys(moduleFixtures)].filter((name) => targetOf(name) === path).map(fixturePath),
+]
 
 /**
  * The probe for one file: C2's imports for it, the parsing code of
@@ -294,19 +377,106 @@ export const probeOf = (root: string, name: string): Result.Result<string, Reado
       ...lines.slice(1),
       "#eval show Lean.Elab.Command.CommandElabM Unit from do",
       `  HealdCommands.parseAll (← Lean.getEnv) [${files}] ${JSON.stringify(parsedPath(name))}`,
+      ...boundaryParses(name, path).flatMap(({ file, output }) => [
+        "#eval show Lean.Elab.Command.CommandElabM Unit from do",
+        `  HealdCommands.parseAll (← Lean.getEnv) [${JSON.stringify(file)}] ${JSON.stringify(`../.tmp/${output}.json`)}`,
+      ]),
       "",
     ].join("\n"),
   )
 }
 
-/** Every file's parse, read from the probes' JSON, or why it cannot be read. */
+/**
+ * The small Lean sources of the parse boundary's review (coordinator ruling
+ * R29, correction 10), under test/docs/fixtures/boundary/: a non-BMP
+ * comment before a span (`nonbmp`, `utf16`), no newline at the end
+ * (`nonl`), Unicode in a string literal (`lit`), and an `inductive` and a
+ * `structure` (`types`). The Examples probe parses each, in its
+ * environment, so that test/docs/boundary-review.test.ts reads Lean's own
+ * parse of each.
+ */
+export const boundarySources = ["nonbmp", "nonl", "utf16", "lit", "types"] as const
+
+/** Where a boundary source lies, relative to proofs/heald, as its probe names it. */
+export const boundarySourcePath = (name: string): string => `../../test/docs/fixtures/boundary/${name}.lean`
+
+/** Where the committed copies of the boundary parses lie, relative to the repository root. */
+export const boundaryParsedDir = "test/docs/fixtures/boundary/parsed"
+
+/**
+ * The single-file parses a probe writes for the boundary review: its own
+ * file alone, as `boundary-<probe>`, and in the Examples probe each
+ * boundary source alone, as `boundary-synthetic-<name>`. proofs/check.sh
+ * compares each, byte for byte, with its committed copy in
+ * `boundaryParsedDir` (`<output without boundary->.json`).
+ */
+const boundaryParses = (name: string, path: string): ReadonlyArray<{ readonly file: string; readonly output: string }> => [
+  { file: path, output: `boundary-${name}` },
+  ...(path === examplesModule ? boundarySources.map((source) => ({ file: boundarySourcePath(source), output: `boundary-synthetic-${source}` })) : []),
+]
+
+/** The names of every boundary parse, as `boundaryParsedDir` holds them: each probe's name, then `synthetic-<name>` for each boundary source. */
+export const boundaryNames = (): ReadonlyArray<string> => [
+  ...expectedFiles.map(probeName),
+  ...boundarySources.map((source) => `synthetic-${source}`),
+]
+
+/**
+ * The source text of a file a probe parses, given relative to
+ * proofs/heald, read by T02c's fatal reader (coordinator ruling R29, item
+ * 1): bytes that are not UTF-8 fail closed, naming the file.
+ */
+const sourceText = (root: string, file: string): Result.Result<string, string> => readFile(`${root}/${projectPath}/${file}`)
+
+/**
+ * The files a probe's main parse must have entries for, in the order the
+ * probe lists them, each with its source text, or the first that cannot be
+ * read.
+ */
+const probeSources = (root: string, path: string): Result.Result<ReadonlyArray<Source>, string> =>
+  probeFiles(path).reduce<Result.Result<ReadonlyArray<Source>, string>>(
+    (all, file) => Result.flatMap(all, (found) => Result.map(sourceText(root, file), (text) => [...found, { path: file, text }])),
+    Result.succeed([]),
+  )
+
+/**
+ * Every file's parse, read from the probes' JSON, or why it cannot be read.
+ * Each probe's output is read as bytes by `readParseFile`, with exactly the
+ * files that probe parses.
+ */
 const parsesOf = (root: string): Result.Result<ReadonlyArray<Parsed>, ReadonlyArray<string>> => {
-  const read = expectedFiles.map((path) => {
-    const json = `${projectPath}/${parsedPath(probeName(path))}`
-    return Result.flatMap(readText(root, json), (text) => Result.map(parseJson(text, json), parsedOf))
-  })
+  const read = expectedFiles.map((path) =>
+    Result.flatMap(probeSources(root, path), (sources) => readParseFile(`${root}/${projectPath}/${parsedPath(probeName(path))}`, sources)),
+  )
   const errors = read.flatMap((result) => (Result.isFailure(result) ? [result.failure] : []))
   return errors.length > 0 ? Result.fail(errors) : Result.succeed(read.flatMap((result) => (Result.isSuccess(result) ? result.success : [])))
+}
+
+/**
+ * Compares one file with C2's plan for it, given every decoded parse:
+ * exactly one entry must be for `source`, the file Lean parsed (a fixture's
+ * module, or `path` itself), and `text` is its text.
+ */
+const fileProblems = (path: string, source: string, text: string, parsed: ReadonlyArray<Parsed>, plan: Plan): ReadonlyArray<string> => {
+  const found = parsed.filter((file) => file.path === source)
+  const file = found[0]
+  if (found.length !== 1 || file === undefined) {
+    return [`${path}: Lean's parse has ${String(found.length)} entries for ${source}; expected 1`]
+  }
+  return [...compareParse(path, text, file, plan), ...literalProblems(path, text, file.literals)]
+}
+
+/**
+ * The comparator on one file from the parse output as raw JSON, the way
+ * `checkParse` reads it: read by `readParses` (a repeated key, a malformed
+ * output or a span that does not fit `text` fails closed, naming
+ * `jsonPath`), then compared by the same per-file comparison. `path` is
+ * both the file and the entry's path, and the only file the reader asks
+ * for.
+ */
+export const compareJson = (path: string, text: string, json: string, jsonPath: string, plan: Plan): ReadonlyArray<string> => {
+  const parsed = readParses(json, jsonPath, onlySource(path, text))
+  return Result.isFailure(parsed) ? [parsed.failure] : fileProblems(path, path, text, parsed.success, plan)
 }
 
 /**
@@ -321,17 +491,15 @@ export const checkParse = (root: string, fixture: string | undefined): ReadonlyA
   if (Result.isFailure(plans)) return plans.failure
   const parsed = parsesOf(root)
   if (Result.isFailure(parsed)) return parsed.failure
+  const target = fixture === undefined ? undefined : targetOf(fixture)
   return expectedFiles.flatMap((path) => {
-    const source = fixture !== undefined && path === fixtureModule ? fixturePath(fixture) : path
+    const source = fixture !== undefined && path === target ? fixturePath(fixture) : path
     const found = parsed.success.filter((file) => file.path === source)
     const plan = plans.success.get(path)
-    const file = found[0]
-    if (found.length !== 1 || file === undefined) {
-      return [`${path}: Lean's parse has ${String(found.length)} entries for ${source}; expected 1`]
-    }
+    if (found.length !== 1) return [`${path}: Lean's parse has ${String(found.length)} entries for ${source}; expected 1`]
     if (plan === undefined) return [`${path}: C2 has no plan for it`]
-    const text = readText(root, `${projectPath}/${source}`)
-    return Result.isFailure(text) ? [text.failure] : compareParse(path, text.success, file, plan)
+    const text = sourceText(root, source)
+    return Result.isFailure(text) ? [text.failure] : fileProblems(path, source, text.success, parsed.success, plan)
   })
 }
 
@@ -347,7 +515,13 @@ if (import.meta.main) {
     process.stderr.write(`commands: ${String(problems.length)} problem(s)\n${problems.join("\n")}\n`)
     process.exitCode = 1
   }
-  if (argv.includes("--probes")) {
+  if (argv.includes("--interpolated")) {
+    process.stdout.write(`${Object.keys(interpolatedForms).join("\n")}\n`)
+  } else if (argv.includes("--plain")) {
+    process.stdout.write(`${Object.keys(plainForms).join("\n")}\n`)
+  } else if (argv.includes("--boundary")) {
+    process.stdout.write(`${boundaryNames().join("\n")}\n`)
+  } else if (argv.includes("--probes")) {
     const names = probeNames()
     if (Result.isSuccess(names)) process.stdout.write(`${names.success.join("\n")}\n`)
     else fail([names.failure])
@@ -363,6 +537,6 @@ if (import.meta.main) {
     if (Result.isSuccess(built)) process.stdout.write(built.success.module)
     else fail([built.failure])
   } else {
-    fail(["usage: commands.ts --probes | --probe <name> | --fixture <name> | --check [--fixture <name>]"])
+    fail(["usage: commands.ts --interpolated | --plain | --boundary | --probes | --probe <name> | --fixture <name> | --check [--fixture <name>]"])
   }
 }

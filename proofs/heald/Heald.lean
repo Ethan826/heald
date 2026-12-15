@@ -6,3 +6,4 @@ import Heald.Analysis
 import Heald.Parser
 import Heald.Spec
 import Heald.Theorems.Laws
+import Heald.Examples

@@ -13,7 +13,13 @@
 // character literal, so a module other than Heald/Attr.lean that has one
 // fails (`literalsIn`), and the forbidden-token scan masks comments only
 // (`forbiddenIn`), so a token inside any literal, interpolated or raw, is
-// reported.
+// reported. Heald/Examples.lean (task T02e, ruling C6) may hold only
+// double-quoted runs of ASCII letters and single-letter character
+// literals; `literalTextsIn` gives each literal's text and the character
+// before it, so that an escape, a raw string, a digit or a space there is
+// refused, not lexed. Whether a string there is interpolated is decided by
+// the syntax kind Lean's parser gives it (coordinator ruling R13), in the
+// command comparator, not here.
 
 /** Whether `c` can continue a Lean identifier (letters, digits, `_`, `'`, `!`, `?`, subscripts). */
 const isIdentChar = (c: string): boolean => /[\p{L}\p{N}_'!?₀-₉]/u.test(c)
@@ -36,6 +42,22 @@ interface Lexed {
   readonly codeAtLineStart: ReadonlyArray<boolean>
   /** The 1-based line of each string literal, character literal or stray quote outside comments. */
   readonly literals: ReadonlyArray<number>
+  /** Each of those literals with its text and the character just before it (task T02e, ruling C6). */
+  readonly literalTexts: ReadonlyArray<Literal>
+}
+
+/**
+ * One string literal, character literal or stray quote outside comments:
+ * its 1-based line; its text, from the opening quote through the closing
+ * one (to the end of the input for an unterminated string, the quote alone
+ * for a stray one); and the character just before the opening quote, empty
+ * at the start of the input. That character can mark a raw string (`r"`,
+ * `r#"`), which this lexer does not otherwise know.
+ */
+export interface Literal {
+  readonly line: number
+  readonly text: string
+  readonly before: string
 }
 
 /** Lexes Lean source `text` into its comments, literals and code. */
@@ -44,11 +66,19 @@ const lex = (text: string): Lexed => {
   const comments: Array<string> = []
   const starts: Array<boolean> = [true]
   const literals: Array<number> = []
+  const literalTexts: Array<Literal> = []
   let line = 1
   let depth = 0
   let inLine = false
   let inString = false
+  let stringStart = 0
   let i = 0
+  /** Records the string that starts at `stringStart` and ends just before `end`. */
+  const closeString = (end: number): void => {
+    const opened = literalTexts.length - 1
+    const current = literalTexts[opened]
+    if (current !== undefined) literalTexts[opened] = { ...current, text: text.slice(stringStart, end) }
+  }
   const blank = (c: string): string => (c === "\n" ? "\n" : " ")
   const emit = (c: string, kind: "code" | "comment" | "literal"): void => {
     full.push(kind === "code" ? c : blank(c))
@@ -86,7 +116,10 @@ const lex = (text: string): Lexed => {
         emit(next, "literal")
         i += 2
       } else {
-        if (c === '"') inString = false
+        if (c === '"') {
+          inString = false
+          closeString(i + 1)
+        }
         emit(c, "literal")
         i += 1
       }
@@ -102,6 +135,8 @@ const lex = (text: string): Lexed => {
       i += 2
     } else if (c === '"') {
       literals.push(line)
+      literalTexts.push({ line, text: text.slice(i), before: text.charAt(i - 1) })
+      stringStart = i
       inString = true
       emit(c, "literal")
       i += 1
@@ -109,9 +144,11 @@ const lex = (text: string): Lexed => {
       literals.push(line)
       const close = next === "\\" ? i + 3 : i + 2
       if (text.charAt(close) === "'" && next !== "\n") {
+        literalTexts.push({ line, text: text.slice(i, close + 1), before: text.charAt(i - 1) })
         for (let j = i; j <= close; j += 1) emit(text.charAt(j), "literal")
         i = close + 1
       } else {
+        literalTexts.push({ line, text: c, before: text.charAt(i - 1) })
         emit(c, "code")
         i += 1
       }
@@ -120,7 +157,7 @@ const lex = (text: string): Lexed => {
       i += 1
     }
   }
-  return { full: full.join(""), comments: comments.join(""), codeAtLineStart: starts, literals }
+  return { full: full.join(""), comments: comments.join(""), codeAtLineStart: starts, literals, literalTexts }
 }
 
 /** Masks the comments, strings and character literals of Lean source `text`. */
@@ -135,6 +172,9 @@ export const mask = (text: string): Masked => {
  * identifier character (so not the prime of a name such as `x'`).
  */
 export const literalsIn = (text: string): ReadonlyArray<number> => lex(text).literals
+
+/** The literals `literalsIn` finds, each with its text, the character before it and the last code character before it. */
+export const literalTextsIn = (text: string): ReadonlyArray<Literal> => lex(text).literalTexts
 
 /** Collapses each run of whitespace to one space and trims the ends: the only normalization C4 allows. */
 export const normalize = (text: string): string => text.replace(/\s+/gu, " ").trim()
