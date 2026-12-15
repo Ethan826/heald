@@ -5,7 +5,8 @@
 // generator and the package witness of proofs/check.sh use: reading files
 // as bytes or text, reading directories, checking that a path exists,
 // reading a link without following it, an entry's type, size and
-// modification time, and SHA-256 of bytes or of UTF-8 text.
+// modification time, SHA-256 of bytes or of UTF-8 text, and the fatal
+// UTF-8 decoder of the digest stage's file reader.
 declare module "node:fs" {
   /** Reads the whole file at `path` as bytes; throws when it cannot be read. */
   export function readFileSync(path: string): Uint8Array
@@ -61,4 +62,13 @@ declare module "node:crypto" {
   }
   /** Starts a digest with the named algorithm, such as `"sha256"`. */
   export function createHash(algorithm: "sha256"): Hash
+}
+
+declare module "node:util" {
+  /** The WHATWG Encoding standard's UTF-8 decoder, here only in its fatal, BOM-keeping form: {@link TextDecoder.decode} throws on bytes that are not well-formed UTF-8 instead of writing U+FFFD. */
+  export class TextDecoder {
+    constructor(label: "utf-8", options: { readonly fatal: true; readonly ignoreBOM: true })
+    /** The text `input` encodes; throws a TypeError when `input` is not well-formed UTF-8. */
+    decode(input: Uint8Array): string
+  }
 }

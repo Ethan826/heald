@@ -93,6 +93,37 @@ the entry and the type or value of the owner or of a constant that
 `generated.txt` lists without an owner under the owner's name as a
 proper prefix. Nothing else counts. Reviewers read the list.
 
+### Digests of the executable definitions
+
+`../functions.txt` gives each executable definition the SHA-256 of a
+text that Lean derives from the elaborated kernel declarations (task
+T02c, `docs/plans/2026-12-14-t02c-digests-task.md`). An entry's digest
+covers its own declaration and, transitively, every constant it reaches
+that is declared under `Heald` and is not another entry: `where`
+helpers such as `shortestCycle.go`, the auxiliaries Lean generates, and
+the inductive types, constructors and recursors used. The traversal
+stops at another entry, which it records by name, and at anything
+outside `Heald`, which `lean-toolchain` and `lake-manifest.json` pin.
+
+The entries are the 65 definitions of the two tables in the design's
+section 10 introduction, in table order, as `functions-required.txt`
+lists them. Task T02c reads "marked `@[heald_exec]`" in design 11.2 as
+those source declarations. A tag that Lean copies onto an auxiliary it
+generates, as it does for `Heald.seval._unary`, is not a mark: that
+constant gets no row, and its owner's digest covers it. Such a tagged
+constant needs an entry's name as a proper prefix of its kernel name, so
+a tagged `private def` under an entry's name has no owner and fails. Nothing
+mechanical checks `functions-required.txt` against the design's tables,
+so the same two names swapped in both it and a regenerated
+`functions.txt` would pass. Review guards the list until the
+correspondence gate's `test/correspondence/required.json` (design 11.2)
+lands; its Lean column must then equal this list.
+
+`bun run proofs` regenerates the file from the clean build and fails on
+any byte that differs from the committed one. `proofs/functions.sh`
+describes the stage and its fixtures, and
+`proofs/tools/Functions.lean` the traversal and the serialization.
+
 ## Files
 
 | File | What it holds |
@@ -103,6 +134,9 @@ proper prefix. Nothing else counts. Reviewers read the list.
 | `generated.txt` | Each constant Lean generated for an approved declaration, by module and full name, with an owner where the name does not show it |
 | `../theorems.txt` | The theorems the axioms gate expects: the three proved laws, then the nine generated field accessors |
 | `../axioms-report.txt` | The axioms each of those twelve depends on, as `#print axioms` writes it |
+| `functions-required.txt` | The 65 executable definitions of the design's section 10 tables, one fully qualified name per line, in table order |
+| `../functions.txt` | Each of those 65 with the SHA-256 of its text, as `bun run proofs` regenerates it |
+| `../../tools/FunctionsCases.lean` | The controlled cases of the digest tool's fixtures, under `Heald.Cases`; nothing imports it |
 | `README.md` | This file: the statements table, the prior art and the gap |
 
 ## Statements

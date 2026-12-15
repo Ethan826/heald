@@ -58,3 +58,11 @@ the same generated grammars, and their outputs must agree.
    together, then A3, in Lean 4, as a proof dossier with its statements
    approved before any proof is written.
 3. A5 to A7 stay as tests unless a proof of A3 needs them.
+
+## Digests of the executable definitions
+
+The Lean model's executable definitions are pinned by digest in
+`proofs/heald/functions.txt`, one line per definition, so that the
+correspondence gate of design 11.2 can tell when a Lean definition
+changes. The proof dossier, `proofs/heald/dossier/README.md`, says
+what each digest covers and how the list of definitions was fixed.

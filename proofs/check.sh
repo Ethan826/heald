@@ -83,6 +83,13 @@
 #    owner linked only through a constant under another declaration's
 #    name (ruling R6), a second row for a constant, and two lines out of
 #    order each fail too.
+# 7a. The functions stage (T02c): proofs/functions.sh --stage, on the
+#    gate's build and in this script's TMPDIR. It regenerates the
+#    inventory of executable definitions with digests into proofs/.tmp,
+#    fails unless it equals proofs/heald/functions.txt byte for byte, and
+#    runs its fixtures; proofs/functions.sh describes them. `bun run
+#    proofs:functions` runs the same stage alone, after a `lake build` that
+#    never cleans.
 # 8. The command check (T02a, ruling R10): Lean's own parser decides
 #    where each command of Heald.lean and Heald/*.lean begins and ends.
 #    test/support/commands.ts writes one probe per file into proofs/.tmp:
@@ -446,6 +453,8 @@ heald_stage() {
   echo "proofs: axioms report OK: one entry per theorem of ruling R2, in order, within propext, Classical.choice and Quot.sound"
 
   identity_stage || return 1
+
+  sh functions.sh --stage || { echo "proofs: FAIL: the functions stage failed on proofs/heald" >&2; return 1; }
 
   for name in $command_fixtures; do
     (cd .. && bun test/support/commands.ts --fixture "$name") >"$TMPDIR/fixture-$name.lean" ||

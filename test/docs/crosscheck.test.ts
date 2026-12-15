@@ -323,7 +323,7 @@ describe("added, hidden and reshaped Statement blocks (ruling C7)", () => {
 
   it("fails on a NUL inside block 6, which CommonMark reads as U+FFFD: content", () => {
     const failing = edited((d) => replaceOnce(d, "  | [] => true\n  | .terminal _ :: _ => false", "  | [] => tr\u0000ue\n  | .terminal _ :: _ => false"))
-    expect(failing.design.includes("�"), "the design holds no U+FFFD").toBe(false)
+    expect(failing.design.includes("\uFFFD"), "the design holds no U+FFFD").toBe(false)
     mustFail(failing, base, [content(6, startOf(6))])
   })
 

@@ -189,7 +189,20 @@ in about two corrections. The tasks run in this order:
   `mxnoau2u-28h7bp` passed with no findings, and the session closed
   finished. Landed on 2026-12-14.
 - T02c (`docs/plans/2026-12-14-t02c-digests-task.md`): the digests,
-  answering F7.
+  answering F7. Implemented on 2026-12-14, not yet reviewed or landed:
+  `proofs/functions.sh` regenerates `proofs/heald/functions.txt` on
+  every `bun run proofs`, and its fixture `go_body` shows that a change
+  confined to `shortestCycle`'s `where go` body changes
+  `shortestCycle`'s digest and no other of the 41 entries declared in
+  `Heald/Analysis.lean`, the set the fixture compares. Entries of later
+  modules are outside the copy and outside that claim (ruling C6).
+- Follow-up of T02c's ruling C1: nothing mechanical checks
+  `proofs/heald/dossier/functions-required.txt` against the design's
+  tables, so the same two names swapped in it and in a regenerated
+  `functions.txt` would pass, and review guards the list. When the
+  correspondence gate lands, the Lean column of
+  `test/correspondence/required.json` (design 11.2) must equal that
+  file, and a check of that equality retires this blind spot.
 - T02e (`docs/plans/2026-12-14-t02e-controls-task.md`): the kernel
   controls, answering F8. It reuses T02c's serialization.
 - T02f (`docs/plans/2026-12-14-t02f-digest-rejections-task.md`): the

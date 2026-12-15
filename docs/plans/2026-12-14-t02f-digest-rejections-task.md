@@ -144,6 +144,16 @@ Export a reader that is not yet exported if a test needs it, with a
 TSDoc comment. Change no reader's behavior except to add a missing
 refusal, and report each such change.
 
+Added by the coordinator when T02c landed (T02c's ruling R14): T02c
+tests strict UTF-8 decoding only on bytes in memory, because its sandbox
+could not write a binary file. So a `readFile` that bypassed
+`decodeUtf8` would pass every test. Before T02f's session the
+coordinator commits a binary fixture,
+`test/docs/fixtures/functions/invalid-utf8.json`, whose text field holds
+the byte 0xFF. A test reads it through `readFile` and expects the
+refusal that names its path. The mutant is `readFile` returning to
+`readFileSync(path, "utf8")`.
+
 ### C4. Mutants to run and report
 
 As T02c's ruling C7 says: make each mutant as an edit to the tool's own

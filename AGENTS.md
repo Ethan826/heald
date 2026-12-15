@@ -14,8 +14,10 @@ Status (2026-12-14): the owner approved the design,
 and definitions in its section 10. Tranche T02a put those statements in
 `proofs/heald`, where they build and are checked against the approval;
 T02b turned the axioms gate on there and proved the laws L7, L9 and
-L13. `src/` does not exist yet. The next work is tranche T02c
-(`docs/backlog.md`).
+L13. T02d cross-checks the Statement blocks with the CommonMark
+reference parser, and T02c added the digests of the executable
+definitions (`proofs/heald/functions.txt`). `src/` does not exist yet.
+The next work is tranche T02e, then T02f (`docs/backlog.md`).
 
 ## Principle
 
@@ -32,6 +34,7 @@ bun run setup        # dependencies, exactly as the lockfiles record them
 bun run check        # tsc, ESLint, the lint-rule, TSDoc and prose gates, the baseline check
 bun run test         # vitest: vendored-copy pins, the artwork, the layer drawing
 bun run proofs       # the Lean axioms gate on its fixtures, then on proofs/heald
+bun run proofs:functions   # the functions stage alone, after a lake build that never cleans
 bun run verify       # check, test and proofs; run before every commit
 bun run diagram      # rewrite docs/diagrams/layers.svg after editing layers.ts
 ```
