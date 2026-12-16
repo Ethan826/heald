@@ -309,9 +309,13 @@ check the direct read against it. The verdicts did not change.
 T02g (`docs/plans/2026-12-16-t02g-proofs-speed-task.md`) landed on
 2026-12-16 as `6076f12`, from session `mxq6izps-us68kr`, after four
 corrections, two of them on rounds the owner granted. `tl account`
-accepted the commit against the session's record. Still to do: compare
-GitHub's times after the landing with those before it. The whole
-workflow took 8m44s for `87fe651` and 9m46s for `ac9e715`.
+accepted the commit against the session's record.
+
+On GitHub, `bun run proofs` took 310 seconds for `7f017dd`, the push that
+landed T02g, against 387 for `87fe651`, 433 for `ac9e715` and 432 for
+`3f9a9aa`, the three runs before it. The whole workflow took 7m20s,
+against 8m44s, 9m46s and 9m35s. One run after the change is a small
+sample, since GitHub's runners differ in speed.
 
 Follow-up from T02g's gate review (`mxq9kd0n-8o2xeu`, F2, minor, recorded
 under the owner's rule on late findings): the shell drops a NUL byte in a
