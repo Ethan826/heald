@@ -9,15 +9,17 @@ statement of what to build. When this file and `vision.md` disagree
 about what is being built, `vision.md` wins. When they disagree about
 how, this file wins.
 
-Status (2026-12-14): the owner approved the design,
+Status (2026-12-15): the owner approved the design,
 `docs/plans/2026-12-13-heald-design.md`, including the Lean statements
 and definitions in its section 10. Tranche T02a put those statements in
 `proofs/heald`, where they build and are checked against the approval;
 T02b turned the axioms gate on there and proved the laws L7, L9 and
 L13. T02d cross-checks the Statement blocks with the CommonMark
 reference parser, and T02c added the digests of the executable
-definitions (`proofs/heald/functions.txt`). `src/` does not exist yet.
-The next work is tranche T02e, then T02f (`docs/backlog.md`).
+definitions (`proofs/heald/functions.txt`). T02e pinned the fourteen
+kernel controls the owner approved (`proofs/heald/controls.txt`).
+`src/` does not exist yet. The next work is tranche T02f
+(`docs/backlog.md`).
 
 ## Principle
 

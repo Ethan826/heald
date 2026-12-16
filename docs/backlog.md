@@ -10,11 +10,24 @@ grants hold here.
 
 Standing grants: without asking, `session open` once the owner approves
 a task, a waived `implement`, the check, and waived review and correct
-rounds until a review has no findings; `rounds grant 1` for minor
-findings only, at most twice per session. Ask first: any product
+rounds within the session's correction limit. Ask first: any product
 decision, `session close --finished`, each commit and push, any release
 switch, any edit to tarlatan's configuration, and any live run outside
 the loop such as a probe.
+
+Late findings (owner, 2026-12-15, replacing the earlier grant of two
+rounds for minor findings):
+
+- After the session's first gate, a review whose open findings are all
+  minor gets no further round. Overrule them with a note and record
+  them in this file or a later task. One exception: a minor finding that is
+  the third instance of one cause may get one round to fix the whole
+  class, and the grant's note says so.
+- Before the first gate, or with any major finding, a further round
+  needs the owner.
+- When a session's rulings pass about ten, or a gate's major findings
+  are new cases of the domain and not defects in the corrections, stop
+  and bring the owner a revision of the task.
 
 ## Bootstrap exceptions
 
@@ -204,8 +217,10 @@ in about two corrections. The tasks run in this order:
   `test/correspondence/required.json` (design 11.2) must equal that
   file, and a check of that equality retires this blind spot.
 - T02e (`docs/plans/2026-12-14-t02e-controls-task.md`): the kernel
-  controls. They answer F8. It reuses T02c's serialization. The work was
-  done on 2026-12-14 and is not yet reviewed or landed. The fourteen
+  controls. They answer F8. It reuses T02c's serialization. It landed on
+  2026-12-15 as `f917c84`, from session `mxo2mxi6-mly4sd`, after eleven
+  corrections. `tl account` found the session's record complete and no
+  path in the commit from outside the session. The fourteen
   controls the owner approved are in `Heald/Examples.lean`, and
   `proofs/controls.sh` pins them by name, reachability, axioms, a second
   kernel check and the digests of their statements

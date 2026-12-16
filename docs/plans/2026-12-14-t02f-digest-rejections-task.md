@@ -154,6 +154,15 @@ the byte 0xFF. A test reads it through `readFile` and expects the
 refusal that names its path. The mutant is `readFile` returning to
 `readFileSync(path, "utf8")`.
 
+Added by the coordinator when T02e landed (gate review
+`mxpc5o7f-y77i9g`, moved here by the owner): the scan for lone
+surrogates in `test/support/parse.ts` recurses, so a JSON value nested
+45,000 deep overflows the stack. The reader then throws, where it should
+refuse the file with its name and a bounded excerpt. Walk the decoded
+value iteratively. The test sends that value through both consumers,
+`compareJson` and `placementFromJson`, with a shallow value as the twin.
+The mutant is the recursive scan.
+
 ### C4. Mutants to run and report
 
 As T02c's ruling C7 says: make each mutant as an edit to the tool's own
