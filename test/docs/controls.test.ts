@@ -34,6 +34,11 @@
 //   the one before it, or when it lacks R6.
 // - The statement pin compares the parts Lean's spans cut: the header,
 //   each command whole, each theorem up to its value's `:=`.
+// - A probe's exit status, as proofs/probes.sh records it, is a decimal
+//   number or a failure: an empty or missing status is never read as 0
+//   (task T02g, ruling C1).
+// - The real probe runs the shared read of Modules.lean before the tools,
+//   and compares its read with the search once (task T02g, ruling C2).
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
 import {
@@ -41,6 +46,7 @@ import {
   diagnosticsIn,
   digestProblems,
   digitFixture,
+  exitStatusOf,
   failureProblems,
   focusedCopy,
   locatedProblems,
@@ -53,6 +59,7 @@ import {
   type Placement,
   placementFromJson,
   placementOf,
+  probeOf,
   readControls,
   repeatFixture,
   spanProblems,
@@ -107,6 +114,43 @@ describe("dossier/controls-required.txt", () => {
     expect(readControls(repeatFixture(list))).toEqual(
       Result.fail("dossier/controls-required.txt: line 2 repeats line 1: Heald.Examples.R1_duplicateRule"),
     )
+  })
+})
+
+// Task T02g, ruling C1: the stage reads each probe's status from the file
+// proofs/probes.sh writes, and passes it to --verdict as text.
+describe("a probe's exit status", () => {
+  it.each(["0", "1", "3", "134"])("reads %s as a number (twin)", (text) => {
+    expect(exitStatusOf(text)).toEqual(Result.succeed(Number(text)))
+  })
+
+  it.each(["", "none", " 0", "0\n", "-1", "1.5", "0x1"])("refuses %j, which is not a decimal number", (text) => {
+    expect(exitStatusOf(text)).toEqual(
+      Result.fail(`the exit status ${JSON.stringify(text)} is not a number; the probe did not run to its end`),
+    )
+  })
+})
+
+// Task T02g, ruling C2: the real probe puts Modules.lean before the tools
+// and runs the comparison with the search once, as an argument of runAll,
+// so that it receives the very value runAll judges (owner ruling R13).
+describe("the real controls probe", () => {
+  const probe = probeOf("real", "tmp", controlsRequiredPath)
+  const text = Result.isSuccess(probe) ? probe.success : ""
+
+  it("puts the shared read before the traversal and the five checks", () => {
+    const modules = text.indexOf("namespace HealdFunctions.Modules\n")
+    const functions = text.indexOf("namespace HealdFunctions\n")
+    const controls = text.indexOf("namespace HealdControls\n")
+    expect([modules >= 0, functions > modules, controls > functions]).toEqual([true, true, true])
+  })
+
+  // Owner ruling R13: the comparison is an argument of runAll itself, so it
+  // receives the very constants the checks judge.
+  it("compares what runAll judges with the search once, as an argument of runAll", () => {
+    expect(text.split("(checkRead := true)").length).toBe(2)
+    const calls = text.split("\n").filter((line) => line.includes("HealdControls.runAll "))
+    expect(calls.map((line) => line.trimStart().startsWith("HealdControls.runAll ") && line.endsWith(" (checkRead := true)"))).toEqual([true])
   })
 })
 

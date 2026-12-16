@@ -12,11 +12,15 @@
 #
 # The stage writes every probe into TMPDIR from the committed sources
 # (Heald/Examples.lean, Heald/Analysis.lean, proofs/tools/Commands.lean,
-# proofs/tools/Functions.lean and proofs/tools/Controls.lean, through
-# test/support/controls.ts), then
-# elaborates them all in parallel with `lake env lean` in proofs/heald,
-# waits for every one, prints every fixture's verdict, and only then
-# decides. In order:
+# proofs/tools/Modules.lean, proofs/tools/Functions.lean and
+# proofs/tools/Controls.lean, through test/support/controls.ts), after it
+# has checked the probes `controls.ts --probes` lists against its own list
+# of required probe names, required_probes (review mxq82ic9-gsmi7e F1); then
+# elaborates them all with `lake env lean` in proofs/heald through
+# proofs/probes.sh, four at a time (task T02g, ruling C1), which returns
+# once every one has ended; it reads each probe's exit status from its file
+# (a missing or non-numeric one counts as failed), prints every fixture's
+# verdict, and only then decides. In order:
 #
 # 1. controls_list_wiring: the stage given a copy of
 #    dossier/controls-required.txt with its first line repeated must fail
@@ -24,7 +28,13 @@
 #    shows the stage reads the list through T02c's shared reader.
 # 2. The real probe imports Heald and runs ruling C2's five checks on
 #    Heald.Examples; the statements' texts become $TMPDIR/controls.txt,
-#    which must equal proofs/heald/controls.txt byte for byte. changed_digit:
+#    which must equal proofs/heald/controls.txt byte for byte. The probe
+#    also compares with the search over every constant its read of
+#    Heald.Examples, from the module's own data, by module and name, and
+#    the very list checks 1 and 2 judged, by name (task T02g, ruling C2;
+#    owner ruling R13). The stage fails unless the real probe's log holds
+#    the line that comparison prints when it passes, `modules: OK:
+#    controls: ` (proofs/compared.sh, owner ruling R18). changed_digit:
 #    the same comparison, given an expected copy with one hex digit changed
 #    in R6's line, must fail naming R6; the unchanged copy passes.
 # 3. The focused fixtures: copies of Heald/Examples.lean with one edit,
@@ -93,6 +103,46 @@ parse_round() {
   fi
 }
 
+# The probes the stage must run, written here apart from `controls.ts
+# --probes` (review mxq82ic9-gsmi7e F1): the stage schedules the probes
+# `--probes` prints and judges the verdicts of those it scheduled, so a row
+# that list dropped would never be judged. The real probe; the focused
+# fixtures; those of them that keep R6's proof, on the `symm` variant; the
+# m6, m47 and m_twin copies.
+required_probes="real
+names_twin deleted renamed extra_theorem extra_tool_namespace
+reachability_twin unreached unreached_outside unreached_tool_namespace
+axioms_twin native kernel_twin kernel statements_twin vacuous weakened
+reversed projection
+symm_names_twin symm_renamed symm_extra_theorem symm_extra_tool_namespace
+symm_reachability_twin symm_unreached symm_unreached_outside
+symm_unreached_tool_namespace symm_axioms_twin symm_kernel_twin symm_kernel
+symm_statements_twin
+m_twin m6 m6_line_comment m6_block_comment m6_rfl m47"
+
+# check_probe_names <probes>: fails, before any probe is written, naming
+# each required probe <probes> does not list, each name it lists that is
+# not required, and each name it lists more than once.
+check_probe_names() {
+  listed=$(printf '%s\n' "$1" | awk 'NF { print $1 }')
+  wrong=0
+  for want in $required_probes; do
+    printf '%s\n' "$listed" | grep -qxF "$want" ||
+      { echo "proofs: FAIL: the controls probe $want is required, but controls.ts --probes does not list it" >&2; wrong=1; }
+  done
+  for got in $listed; do
+    case " $(echo $required_probes) " in
+      *" $got "*) ;;
+      *) echo "proofs: FAIL: controls.ts --probes lists $got, which is not a required controls probe" >&2; wrong=1 ;;
+    esac
+  done
+  for twice in $(printf '%s\n' "$listed" | sort | uniq -d); do
+    echo "proofs: FAIL: controls.ts --probes lists $twice more than once" >&2
+    wrong=1
+  done
+  [ $wrong = 0 ]
+}
+
 # stage <list>: the stage, with <list> as the required list of controls.
 stage() {
   list=$1
@@ -132,6 +182,7 @@ stage() {
   fi
 
   probes=$(cts --probes) || { echo "proofs: FAIL: the controls probes could not be listed" >&2; return 1; }
+  check_probe_names "$probes" || return 1
 
   # Write every probe before any starts.
   while read -r name file root; do
@@ -141,25 +192,23 @@ stage() {
 $probes
 EOF
 
-  # Elaborate them all in parallel, and wait for every one.
-  pids=""
-  while read -r name file root; do
-    if [ "$root" = "-" ]; then
-      (cd heald && lake env lean "$TMPDIR/$file") >"$TMPDIR/controls-$name.log" 2>&1 &
-    else
-      (cd heald && lake env lean "--root=$TMPDIR/$root" "$TMPDIR/$file") >"$TMPDIR/controls-$name.log" 2>&1 &
-    fi
-    pids="$pids $!"
-  done <<EOF
+  # Elaborate them all, four at a time (task T02g, ruling C1); probes.sh
+  # returns once every one has ended. It first removes every stale
+  # controls-*.status, so a probe it never ran has no status.
+  ran=0
+  sh probes.sh controls <<EOF || ran=$?
 $probes
 EOF
-  set -- $pids
+  [ "$ran" -eq 0 ] || miss "proofs/probes.sh failed (exit $ran) on the controls probes"
+  # Each probe's recorded exit status, in the list's order, or `none` when
+  # its status file is missing or holds anything but a number; `none`
+  # counts as failed.
   statuses=""
   while read -r name file root; do
-    status=0
-    wait "$1" || status=$?
+    status=$(cat "$TMPDIR/controls-$name.status" 2>/dev/null) || status=none
+    case $status in "" | *[!0-9]*) status=none ;; esac
+    [ "$status" != none ] || miss "the $name probe has no exit status; it counts as failed"
     statuses="$statuses $name=$status"
-    shift
   done <<EOF
 $probes
 EOF
@@ -196,6 +245,13 @@ EOF
   else
     cat "$TMPDIR/controls-real.log" >&2
     miss "the five checks failed on Heald.Examples, or their texts could not be rendered"
+  fi
+  # The comparison with the search ran (owner ruling R18): the real probe's
+  # log holds the line it prints when it passes. A failed real probe's log
+  # was shown above.
+  if ! sh compared.sh controls "$TMPDIR/controls-real.log"; then
+    [ $real != 0 ] || cat "$TMPDIR/controls-real.log" >&2
+    miss "real: the controls comparison with the search did not run: the real probe's log has no line 'modules: OK: controls: '"
   fi
 
   # 3 and 4: every fixture's verdict.

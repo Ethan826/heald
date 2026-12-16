@@ -8,10 +8,13 @@ nothing when elaborated alone.
 
 `test/support/functions.ts` writes the probes that use it, and
 `proofs/functions.sh` elaborates them with `lake env lean` in
-`proofs/heald`: this file after its `import Lean` line is appended to a
-file whose imports already bring in Lean (`import Heald`, a copy of a
-module under `Heald`, or `proofs/tools/FunctionsCases.lean`), and an
-`#eval` calls `inventory`, `digest` or `writeCases`.
+`proofs/heald`: `proofs/tools/Modules.lean` and this file, each after its
+`import Lean` line, are appended to a file whose imports already bring in
+Lean (`import Heald`, a copy of a module under `Heald`, or
+`proofs/tools/FunctionsCases.lean`), and an `#eval` calls `inventory`,
+`digest` or `writeCases`. The `inventory` probe calls `inventory` with
+its argument `checkRead` set, which also passes the list it judges to
+`compareRead` (task T02g, owner ruling R13).
 
 What it does:
 
@@ -53,6 +56,8 @@ What it does:
   entry's traversal. The prefix is read on the kernel name, with no
   private prefix stripped, so a tagged `private def` under an entry's
   name (kernel name `_private.<module>.0.<name>`) has no owner and fails.
+  A real run reads the `Heald` modules' constants from each module's own
+  data (`Modules.constantsOf`, task T02g).
 
 The design is ruling C3's. The nearest published format is Mathlib's
 `Mathlib/Util/Export.lean` (Apache 2.0, after Lean 3's export format),
@@ -398,20 +403,39 @@ def writeCases (env : Environment) (out : String) (cases : List (String × Case)
 
 /-! ## The inventory checks -/
 
+/-- The modules whose root is `Heald`, which a real run's inventory covers. -/
+def healdModules (env : Environment) : List Name :=
+  env.header.moduleNames.toList.filter (·.getRoot == `Heald)
+
+/-- The constants of the `Heald` modules, each with its module, read from
+each module's own data (`Modules.constantsOf`, task T02g). -/
+def healdConstants (env : Environment) : List (Name × ConstantInfo) :=
+  Modules.constantsOf env (healdModules env)
+
 /-- Every constant a run's inventory covers: the `Heald` modules' in a real
 run, and the file's own in a fixture run. -/
 def covered (s : Scope) : List Name :=
   if s.fixture then
     s.env.constants.map₂.toList.filterMap fun (n, _) => if declaredHere s.env n then some n else none
   else
-    s.env.constants.map₁.toList.filterMap fun (n, _) => if inHealdModule s.env n then some n else none
+    (healdConstants s.env).map fun (_, ci) => ci.name
+
+/-- Task T02g, ruling C2, and owner ruling R13: over every module whose
+root is `Heald`, listed here apart from `healdModules`, the search over
+every constant compared with a real run's read, `healdConstants`, by
+module and name, and with `judged`, the very list `inventory` passes to
+`inventoryProblems`, by name. -/
+def compareRead (env : Environment) (judged : List Name) : IO Unit :=
+  Modules.check "functions" env (env.header.moduleNames.toList.filter fun m => m.getRoot == `Heald)
+    ((healdConstants env).map fun (m, ci) => (m, ci.name)) (some judged)
 
 /--
 Every finding of ruling C1. `required` is the whole list of entries;
 `checked` are the entries this run vouches for (all of them in a real
-run).
+run); `coveredNames` is every constant the inventory covers, `covered s`
+as `inventory` passes it.
 -/
-def inventoryProblems (s : Scope) (attr : TagAttribute) (required checked : List Name) : List String :=
+def inventoryProblems (s : Scope) (attr : TagAttribute) (required checked coveredNames : List Name) : List String :=
   let env := s.env
   let entryProblems := checked.flatMap fun n =>
     match env.find? n with
@@ -423,7 +447,7 @@ def inventoryProblems (s : Scope) (attr : TagAttribute) (required checked : List
       (if attr.hasTag env n then [] else [s!"functions: the entry {n} has no heald_exec tag"]) ++
       ((required.filter fun m => m != n && m.isPrefixOf n).map fun m =>
         s!"functions: the entry {n} is under another entry's name: {m} is a proper prefix of it")
-  let tagged := (covered s).filter fun t => attr.hasTag env t && !required.contains t
+  let tagged := coveredNames.filter fun t => attr.hasTag env t && !required.contains t
   let auxiliaryProblems := tagged.flatMap fun t =>
     match required.filter fun m => m != t && m.isPrefixOf t with
     | [owner] =>
@@ -437,13 +461,13 @@ def inventoryProblems (s : Scope) (attr : TagAttribute) (required checked : List
   entryProblems ++ auxiliaryProblems
 
 /--
-Runs the checks of ruling C1; when they pass and `out` is given, writes
-the texts of the checked entries there. Throws on any finding.
+Runs the checks of ruling C1 on `coveredNames`; when they pass and `out`
+is given, writes the texts of the checked entries there. Throws on any
+finding.
 -/
-def inventory (env : Environment) (attr : TagAttribute) (fixture : Bool) (required checked : List String)
-    (out : Option String) : IO Unit := do
-  let s := Scope.make env fixture required
-  let problems := inventoryProblems s attr (required.map String.toName) (checked.map String.toName)
+def judgeInventory (s : Scope) (attr : TagAttribute) (required checked : List String)
+    (coveredNames : List Name) (out : Option String) : IO Unit := do
+  let problems := inventoryProblems s attr (required.map String.toName) (checked.map String.toName) coveredNames
   unless problems.isEmpty do
     for p in problems do IO.println p
     throw (IO.userError s!"functions: {problems.length} inventory problem(s)")
@@ -451,5 +475,19 @@ def inventory (env : Environment) (attr : TagAttribute) (fixture : Bool) (requir
   match out with
   | some path => writeTexts path (checked.map fun n => (n, s.textOf (.const n.toName)))
   | none => pure ()
+
+/--
+Runs the checks of ruling C1: computes the constants the inventory covers
+once, `covered s`, and judges them with `judgeInventory`. With
+`checkRead`, which only the probe `inventory` gives, it then passes that
+same list to `compareRead` (owner ruling R13), whether or not the judging
+failed; the run fails when either does.
+-/
+def inventory (env : Environment) (attr : TagAttribute) (fixture : Bool) (required checked : List String)
+    (out : Option String) (checkRead : Bool := false) : IO Unit := do
+  let s := Scope.make env fixture required
+  let coveredNames := covered s
+  try judgeInventory s attr required checked coveredNames out
+  finally if checkRead then compareRead env coveredNames
 
 end HealdFunctions

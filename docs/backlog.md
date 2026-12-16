@@ -296,6 +296,18 @@ processes between them, each stage all at once, whatever the machine's
 core count. Two candidates to try: run several fixtures in one Lean
 process, as T02f's ruling C1 does, and limit how many run at a time.
 
+T02g took the second candidate and one more change. Every probe of the
+identity, functions, controls and command stages now runs through
+`proofs/probes.sh`, at most four at a time (`xargs -P 4`), where before
+each stage started all its probes at once, up to 37. That load ran the
+owner's laptop out of memory on 2026-12-16. And the identity, functions
+and controls tools read heald's constants from each module's own data
+(`proofs/tools/Modules.lean`) instead of searching all 269,611 constants
+of the environment; three probes still run the search once each, to
+check the direct read against it. The verdicts did not change. Still to
+do: compare GitHub's time for `bun run proofs` after T02g lands with the
+580 seconds above.
+
 Two sessions cannot share the state directory's lock, and both Lean
 tasks rebuild `proofs/heald`, so the sessions run one at a time.
 

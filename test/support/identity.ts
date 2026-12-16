@@ -9,10 +9,14 @@
 // Commands:
 //
 //   --probe [<list>]   prints the real probe: `import Heald`,
-//                      `import Heald.Axioms`, the checking code, and an
-//                      `#eval` that checks the whole environment against
-//                      the generated constants in <list>, a path relative
-//                      to proofs/heald (dossier/generated.txt by default).
+//                      `import Heald.Axioms`, proofs/tools/Modules.lean and
+//                      the checking code, an `#eval` that checks the whole
+//                      environment against the generated constants in
+//                      <list>, a path relative to proofs/heald
+//                      (dossier/generated.txt by default), and, only when
+//                      no <list> is given, also compares the constants it
+//                      judges with the search over every constant (task
+//                      T02g, ruling C2, and owner ruling R13).
 //   --generated <name> prints a fixture of generated.txt: the committed
 //                      list with one defect (an entry that no longer
 //                      exists, an approved declaration under another
@@ -95,14 +99,28 @@ const accessorOverrides: Readonly<Record<string, string>> = {
     "[(`Heald.Admissible, [`productive, `sound, `reachable, `noLeftRec, `ll1]), (`Heald.NamesSound, [`names, `start, `refs, `owned])]",
 }
 
-/** The checking code after its `import Lean` line, or a failure. */
-const toolBody = (root: string): Result.Result<string, string> =>
-  Result.flatMap(readText(root, toolPath), (tool) => {
+/** The shared read of a module's constants (task T02g), which comes before the checking code. */
+const modulesPath = "proofs/tools/Modules.lean"
+
+/** A tool's code after its `import Lean` line, or a failure. */
+const bodyOf = (root: string, path: string): Result.Result<string, string> =>
+  Result.flatMap(readText(root, path), (tool) => {
     const lines = tool.split("\n")
     return lines[0] === "import Lean"
       ? Result.succeed(lines.slice(1).join("\n"))
-      : Result.fail(`${toolPath}: its first line is not \`import Lean\``)
+      : Result.fail(`${path}: its first line is not \`import Lean\``)
   })
+
+/** The shared read, then the checking code, each after its `import Lean` line, or a failure. */
+const toolBody = (root: string): Result.Result<string, string> =>
+  Result.flatMap(bodyOf(root, modulesPath), (modules) => Result.map(bodyOf(root, toolPath), (tool) => `${modules}\n${tool}`))
+
+/**
+ * The argument by which the real run also compares the constants it judges
+ * with the search (task T02g, ruling C2, and owner ruling R13): `run` reads
+ * them once and passes that one value to both.
+ */
+const checkReadArgument = " (checkRead := true)"
 
 /** The generated constants' list, relative to the repository root, and as the probe reads it from proofs/heald. */
 const generatedPath = "proofs/heald/dossier/generated.txt"
@@ -165,16 +183,34 @@ export const generatedFixtureOf = (root: string, name: string): Result.Result<st
 /**
  * The `#eval` that runs the check, in fixture mode or not, reading the
  * generated constants from `generated`, and checking the accessors of
- * `structures` (a Lean term) or, when it is absent, the real list.
+ * `structures` (a Lean term) or, when it is absent, the real list; with
+ * `checkRead`, also comparing the constants it judges with the search.
  */
-const evalLine = (fixture: boolean, generated: string, structures?: string): string =>
-  `#eval show Lean.Elab.Command.CommandElabM Unit from do HealdIdentity.run (← Lean.getEnv) ${String(fixture)} ${JSON.stringify(generated)}${structures === undefined ? "" : ` ${structures}`}\n`
+const evalLine = (fixture: boolean, generated: string, structures?: string, checkRead = false): string =>
+  `#eval show Lean.Elab.Command.CommandElabM Unit from do HealdIdentity.run (← Lean.getEnv) ${String(fixture)} ${JSON.stringify(generated)}${structures === undefined ? "" : ` ${structures}`}${checkRead ? checkReadArgument : ""}\n`
 
-/** The real probe, reading the generated constants from `generated`, a path relative to proofs/heald. */
-export const probeOf = (root: string, generated: string): Result.Result<string, string> =>
+/**
+ * The real probe, reading the generated constants from `generated`, a path
+ * relative to proofs/heald. With `checkRead`, it also compares the
+ * constants the check judges with the search (task T02g, ruling C2, and
+ * owner ruling R13); only the real probe does, never a fixture of
+ * generated.txt.
+ */
+export const probeOf = (root: string, generated: string, checkRead: boolean): Result.Result<string, string> =>
   /^[\w./-]+$/u.test(generated)
-    ? Result.map(toolBody(root), (body) => ["import Heald", "import Heald.Axioms", body, evalLine(false, generated)].join("\n"))
+    ? Result.map(toolBody(root), (body) =>
+        ["import Heald", "import Heald.Axioms", body, evalLine(false, generated, undefined, checkRead)].join("\n"),
+      )
     : Result.fail(`the path ${generated} is not a plain relative path`)
+
+/**
+ * What `--probe [<list>]` prints: with no list (`list` empty), the real
+ * probe, on dossier/generated.txt, which alone compares the constants it
+ * judges with the search (owner ruling R18); with a list, a probe of that
+ * fixture of generated.txt, which does not.
+ */
+export const commandProbe = (root: string, list: string): Result.Result<string, string> =>
+  probeOf(root, list === "" ? generatedFromProject : list, list === "")
 
 /** A fixture probe. */
 export const fixtureOf = (root: string, name: string): Result.Result<string, string> => {
@@ -191,7 +227,7 @@ if (import.meta.main) {
   const [flag, name = ""] = process.argv.slice(2)
   const written =
     flag === "--probe"
-      ? probeOf(process.cwd(), name === "" ? generatedFromProject : name)
+      ? commandProbe(process.cwd(), name)
       : flag === "--fixture"
         ? fixtureOf(process.cwd(), name)
         : flag === "--generated"

@@ -67,7 +67,8 @@
 //                               line repeated.
 //   --verdict <name> <status> <tmp> <list>
 //                               fails unless that fixture probe, which
-//                               exited with <status>, holds: a twin
+//                               exited with <status>, a decimal number
+//                               (anything else fails), holds: a twin
 //                               passes; a must-fail fixture fails with its
 //                               own exact diagnostics, no other, and no
 //                               other Lean error; a statement fixture's
@@ -94,6 +95,7 @@ export const controlsRequiredPath = "proofs/heald/dossier/controls-required.txt"
 export const controlsPath = "proofs/heald/controls.txt"
 const examplesPath = "proofs/heald/Heald/Examples.lean"
 const analysisPath = "proofs/heald/Heald/Analysis.lean"
+const modulesToolPath = "proofs/tools/Modules.lean"
 const functionsToolPath = "proofs/tools/Functions.lean"
 const controlsToolPath = "proofs/tools/Controls.lean"
 const commandsToolPath = "proofs/tools/Commands.lean"
@@ -758,9 +760,21 @@ const bodyOf = (path: string): Result.Result<string, string> =>
     return lines[0] === "import Lean" ? Result.succeed(lines.slice(1).join("\n")) : Result.fail(`${path}: its first line is not \`import Lean\``)
   })
 
-/** Both tools' code: T02c's traversal and serialization, then the five checks. */
+/** The tools' code: the shared read of a module's constants (task T02g), T02c's traversal and serialization, then the five checks. */
 const toolsBody = (): Result.Result<string, string> =>
-  Result.flatMap(bodyOf(functionsToolPath), (functions) => Result.map(bodyOf(controlsToolPath), (controls) => `${functions}\n${controls}`))
+  Result.flatMap(bodyOf(modulesToolPath), (modules) =>
+    Result.flatMap(bodyOf(functionsToolPath), (functions) =>
+      Result.map(bodyOf(controlsToolPath), (controls) => `${modules}\n${functions}\n${controls}`),
+    ),
+  )
+
+/**
+ * The argument by which the real run also compares the constants its
+ * checks judge with the search (task T02g, ruling C2, and owner ruling
+ * R13): `runAll` reads them once and passes that one value to both. Only
+ * the probe `real` gives it.
+ */
+const checkReadArgument = " (checkRead := true)"
 
 /** A Lean list of string literals; every item is a plain name or path, so JSON quoting is Lean quoting. */
 const leanStrings = (items: ReadonlyArray<string>): string => `[${items.map((item) => JSON.stringify(item)).join(", ")}]`
@@ -946,7 +960,10 @@ export const probeOf = (name: string, tmp: string, list: string): Result.Result<
     Result.flatMap(controlsAt(list), (controls) =>
       Result.flatMap(entriesOf(), (entries) => {
         if (name === "real") {
-          return withTools("import Heald\n", `HealdControls.runAll ${leanStrings(entries)} ${leanStrings(controls)} ${JSON.stringify(outPath(tmp, name))}`)
+          return withTools(
+            "import Heald\n",
+            `HealdControls.runAll ${leanStrings(entries)} ${leanStrings(controls)} ${JSON.stringify(outPath(tmp, name))}${checkReadArgument}`,
+          )
         }
         const probe = own(focusedProbes, name)
         if (probe !== undefined) {
@@ -1122,6 +1139,14 @@ const twinProblems = (tmp: string, list: string, name: string): ReadonlyArray<st
   return Result.isFailure(result) ? [result.failure] : result.success
 }
 
+/**
+ * A probe's exit status as `proofs/probes.sh` records it (task T02g, ruling
+ * C1): a decimal number, or a failure. `Number` alone would read an empty
+ * or missing status as 0, a success.
+ */
+export const exitStatusOf = (text: string): Result.Result<number, string> =>
+  /^[0-9]+$/u.test(text) ? Result.succeed(Number(text)) : Result.fail(`the exit status ${JSON.stringify(text)} is not a number; the probe did not run to its end`)
+
 /** Why a fixture probe that exited with `status` does not hold, or none. */
 export const verdictProblems = (name: string, status: number, tmp: string, list: string): ReadonlyArray<string> => {
   const problemsOf = (result: Result.Result<ReadonlyArray<string>, string>): ReadonlyArray<string> =>
@@ -1236,7 +1261,10 @@ if (import.meta.main) {
     }
   } else if (flag === "--digit-fixture") print(Result.flatMap(readFile(first), digitFixture))
   else if (flag === "--repeat-fixture") print(Result.map(readFile(first), repeatFixture))
-  else if (flag === "--verdict") report(verdictProblems(first, Number(second), third, fourth))
+  else if (flag === "--verdict") {
+    const status = exitStatusOf(second)
+    report(Result.isFailure(status) ? [`controls: ${first}: ${status.failure}`] : verdictProblems(first, status.success, third, fourth))
+  }
   else
     report([
       "controls: usage: controls.ts --sources <round> | --source <source> <tmp> | --parse-probe <round> <tmp> | --spans <tmp> | --pin <tmp> | --required <list> | --probes | --probe <name> <tmp> <list> | --render <json> <list> | --compare <expected> <actual> | --digit-fixture <file> | --repeat-fixture <list> | --verdict <name> <status> <tmp> <list>",

@@ -44,6 +44,8 @@ import { parseJson } from "./statements.ts"
 export const requiredPath = "proofs/heald/dossier/functions-required.txt"
 export const functionsPath = "proofs/heald/functions.txt"
 const toolPath = "proofs/tools/Functions.lean"
+/** The shared read of a module's constants (task T02g), which comes before the tool. */
+const modulesPath = "proofs/tools/Modules.lean"
 const casesPath = "proofs/tools/FunctionsCases.lean"
 const modulePaths = { Analysis: "proofs/heald/Heald/Analysis.lean", Grammar: "proofs/heald/Heald/Grammar.lean" } as const
 type Module = keyof typeof modulePaths
@@ -517,7 +519,16 @@ const implementedBy = `Heald.Cases.refusedImplemented has the attribute implemen
  * rows call `refusal` directly, since `constantFields` gives an axiom and an
  * opaque constant the same message; `reached` and `reached_entry` reach an
  * attributed definition from a safe one, the second with it as an entry;
- * `fuel` calls `Scope.walk` with no fuel and one pending name.
+ * `fuel` calls `Scope.walk` with no fuel and one pending name. The `read_`
+ * rows (task T02g, ruling C2) call `Modules.readProblems` on two lists of
+ * module and name pairs, the search's and a direct read's: a pair only the
+ * search holds, a pair only the read holds, the same name in another
+ * module (both directions, so a comparison by name alone fails it), a pair
+ * the read holds twice, and their twin, the same pairs in another order.
+ * The `names_` rows (owner ruling R13) call `Modules.nameProblems` on the
+ * search's names and a judged list: a name only the search finds, a name
+ * only the judged list holds, a name the judged list holds twice, and
+ * their twin, the same names in another order.
  */
 export const refusedRows: ReadonlyArray<readonly [string, string]> = [
   ["axiom", `Heald.Cases.refusedAxiom is an axiom${unhandled}`],
@@ -541,6 +552,18 @@ export const refusedRows: ReadonlyArray<readonly [string, string]> = [
   ["partial_plain", "accepted"],
   ["identity", "accepted"],
   ["refusal_safe", "accepted"],
+  ["read_missing", "modules: ModA ModA.y is found by the search but not by the direct read"],
+  ["read_extra", "modules: ModA ModA.y is found by the direct read but not by the search"],
+  [
+    "read_wrong_module",
+    "modules: ModA ModA.x is found by the search but not by the direct read; modules: ModB ModA.x is found by the direct read but not by the search",
+  ],
+  ["read_repeated", "modules: ModA ModA.x occurs 2 times in the direct read"],
+  ["read_equal", "accepted"],
+  ["names_missing", "modules: ModA.y is found by the search but not by the judged list"],
+  ["names_extra", "modules: ModA.y is found by the judged list but not by the search"],
+  ["names_repeated", "modules: ModA.x occurs 2 times in the judged list"],
+  ["names_equal", "accepted"],
 ]
 
 /**
@@ -607,6 +630,18 @@ def synthetic : ConstantVal := { name := \`Heald.Cases.synthetic, levelParams :=
 def syntheticDefn (safety : DefinitionSafety) : ConstantInfo :=
   .defnInfo { toConstantVal := synthetic, value := .sort .zero, hints := .opaque, safety := safety, all := [\`Heald.Cases.synthetic] }
 
+/-- \`Modules.readProblems\` on two lists of module and name pairs, as a row's text: its problems joined by \`; \`, or \`accepted\` when there are none (task T02g, ruling C2). -/
+def readRow (search read : List (Name × Name)) : String :=
+  match Modules.readProblems search read with
+  | [] => "accepted"
+  | problems => "; ".intercalate problems
+
+/-- \`Modules.nameProblems\` on two lists of names, as a row's text: its problems joined by \`; \`, or \`accepted\` when there are none (owner ruling R13). -/
+def namesRow (search judged : List Name) : String :=
+  match Modules.nameProblems search judged with
+  | [] => "accepted"
+  | problems => "; ".intercalate problems
+
 /-- Every row, in order: its name and its text. -/
 def rows (env : Environment) : List (String × String) :=
   let s := Scope.make env true []
@@ -633,7 +668,16 @@ def rows (env : Environment) : List (String × String) :=
     ("reaches_entry", verdict (plainEntry.caseText (.const "Heald.Cases.acceptedReaching"))),
     ("partial_plain", verdict (s.caseText (.const "Heald.Cases.acceptedPartial"))),
     ("identity", verdict (s.caseText (.expr (.lam \`x nat (.bvar 0) .default)))),
-    ("refusal_safe", (refusal env (syntheticDefn .safe)).getD "accepted") ]
+    ("refusal_safe", (refusal env (syntheticDefn .safe)).getD "accepted"),
+    ("read_missing", readRow [(\`ModA, \`ModA.x), (\`ModA, \`ModA.y)] [(\`ModA, \`ModA.x)]),
+    ("read_extra", readRow [(\`ModA, \`ModA.x)] [(\`ModA, \`ModA.x), (\`ModA, \`ModA.y)]),
+    ("read_wrong_module", readRow [(\`ModA, \`ModA.x)] [(\`ModB, \`ModA.x)]),
+    ("read_repeated", readRow [(\`ModA, \`ModA.x)] [(\`ModA, \`ModA.x), (\`ModA, \`ModA.x)]),
+    ("read_equal", readRow [(\`ModA, \`ModA.x), (\`ModB, \`ModB.y)] [(\`ModB, \`ModB.y), (\`ModA, \`ModA.x)]),
+    ("names_missing", namesRow [\`ModA.x, \`ModA.y] [\`ModA.x]),
+    ("names_extra", namesRow [\`ModA.x] [\`ModA.x, \`ModA.y]),
+    ("names_repeated", namesRow [\`ModA.x] [\`ModA.x, \`ModA.x]),
+    ("names_equal", namesRow [\`ModA.x, \`ModB.y] [\`ModB.y, \`ModA.x]) ]
 
 end HealdFunctions.Refused
 `
@@ -711,12 +755,24 @@ const cases: Readonly<Record<string, PairCase | RootCase>> = {
 /** A Lean list of string literals; every item is a plain name or path, so JSON quoting is Lean quoting. */
 const leanStrings = (items: ReadonlyArray<string>): string => `[${items.map((item) => JSON.stringify(item)).join(", ")}]`
 
-/** The checking code after its `import Lean` line, or a failure. */
-const toolBody = (): Result.Result<string, string> =>
-  Result.flatMap(readFile(toolPath), (tool) => {
+/** A tool's code after its `import Lean` line, or a failure. */
+const bodyOf = (path: string): Result.Result<string, string> =>
+  Result.flatMap(readFile(path), (tool) => {
     const lines = tool.split("\n")
-    return lines[0] === "import Lean" ? Result.succeed(lines.slice(1).join("\n")) : Result.fail(`${toolPath}: its first line is not \`import Lean\``)
+    return lines[0] === "import Lean" ? Result.succeed(lines.slice(1).join("\n")) : Result.fail(`${path}: its first line is not \`import Lean\``)
   })
+
+/** The shared read, then the checking code, each after its `import Lean` line, or a failure. */
+const toolBody = (): Result.Result<string, string> =>
+  Result.flatMap(bodyOf(modulesPath), (modules) => Result.map(bodyOf(toolPath), (tool) => `${modules}\n${tool}`))
+
+/**
+ * The argument by which the inventory also compares the list it judges with
+ * the search (task T02g, ruling C2, and owner ruling R13): `inventory`
+ * computes that list once and passes it to both. Only the probe
+ * `inventory` gives it.
+ */
+const checkReadArgument = " (checkRead := true)"
 
 /** The `#eval` line that runs `call`. */
 const evalLine = (call: string): string => `#eval show Lean.Elab.Command.CommandElabM Unit from do\n  ${call}\n`
@@ -825,7 +881,9 @@ export const probeList = (): ReadonlyArray<readonly [string, string, string]> =>
 export const probeOf = (name: string, tmp: string): Result.Result<string, string> => {
   if (!/^[\w./-]+$/u.test(tmp)) return Result.fail(`the directory ${tmp} is not a plain path`)
   return Result.flatMap(requiredNames(), (required) => {
-    if (name === "inventory") return withTool("import Heald\n", inventoryCall(required, outPath(tmp, name)))
+    if (name === "inventory") {
+      return withTool("import Heald\n", `${inventoryCall(required, outPath(tmp, name))}${checkReadArgument}`)
+    }
     if (name === "cases_refused") return refusedSource(tmp)
     if (["cases_base", "cases_edited", "cases_quot", "root_unknown", "expr_unknown", "expr_proj_unknown"].includes(name)) return casesSource(name, name === "cases_edited", tmp)
     const list = own(listFixtures, name)

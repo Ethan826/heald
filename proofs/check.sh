@@ -83,7 +83,12 @@
 #    entry with no approved prefix and no owner, an owner the entry is not linked to (three cases), an
 #    owner linked only through a constant under another declaration's
 #    name (ruling R6), a second row for a constant, and two lines out of
-#    order each fail too.
+#    order each fail too. The real probe also compares the check's read of
+#    the modules, from each module's own data, with the search over every
+#    constant, by module and name (task T02g, ruling C2), and the stage
+#    fails unless its log holds the line that comparison prints when it
+#    passes, `modules: OK: identity: ` (proofs/compared.sh, owner ruling
+#    R18).
 # 7a. The functions stage (T02c): proofs/functions.sh --stage, on the
 #    gate's build and in this script's TMPDIR. It regenerates the
 #    inventory of executable definitions with digests into proofs/.tmp,
@@ -106,15 +111,16 @@
 #    the parsing code of proofs/tools/Commands.lean under the imports C2
 #    gives that file, and an `#eval` that parses the file, without
 #    elaborating it, in the probe's environment. Every probe is written
-#    before any starts (ruling R12); then the probes elaborate in parallel
-#    with `lake env lean`, and all are waited for before any failure is
-#    reported. A fixture, run before the build, makes a stand-in for bun
-#    fail to write the last probe: the stage must fail naming that probe,
-#    with no run started and no background job left. A second fixture
+#    before any starts (ruling R12); then the probes elaborate with `lake
+#    env lean` through proofs/probes.sh, four at a time, and all have ended
+#    before any failure is reported. A fixture, run before the build, makes
+#    a stand-in for bun fail to write the last probe: the stage must fail
+#    naming that probe, with no run started (no status file and no probe
+#    log) and no background job left. A second fixture
 #    (ruling R14) makes a stand-in for lake fail the first probe at once
 #    and finish the last one slowly: no failure log may be printed before
-#    the slow probe ends, since the wait loop only records failed names and
-#    the logs follow once every probe is waited for. Each probe also
+#    the slow probe ends, since only failed names are recorded and the logs
+#    follow once every probe has ended. Each probe also
 #    parses its own file alone, and the Examples probe each small source
 #    under test/docs/fixtures/boundary alone (T02e, coordinator ruling
 #    R29): each of those single-file parses must equal, byte for byte, its
@@ -153,6 +159,22 @@
 #    error. The file lives in proofs/.tmp, which this script deletes on
 #    exit, and nothing imports it.
 #
+# 10. Probes at most four at a time (task T02g, ruling C1): every probe of
+#    the identity, functions, controls and command stages runs through
+#    proofs/probes.sh, which runs `lake env lean` four at a time with
+#    `xargs -P 4` and records each probe's log and exit status in files. A
+#    probe whose status file is missing or holds anything but a number has
+#    failed. Before any real probe, the probes fixture runs twelve probes
+#    on a stand-in for lake that records a fault unless four run at once
+#    and never more, two of them failing: each keeps its status.
+# 11. The comparison ran (owner ruling R18): the identity, functions and
+#    controls stages each require, in their real probe's log, the line
+#    their tool's comparison with the search prints when it passes,
+#    `modules: OK: <tool>: `, through proofs/compared.sh. Before any real
+#    probe, the compared fixture runs that script on three logs written
+#    here, for each tool: one without the line and one with only another
+#    tool's line must fail, and one with the tool's own line must pass.
+#
 # The bootstrap exception of T02a has ended (T02b): the axioms gate runs
 # on proofs/heald on every run, and this script prints no SKIP.
 set -u
@@ -170,6 +192,17 @@ log="$TMPDIR/gate.log"
 trap 'rm -rf "$TMPDIR"' EXIT
 
 fail() { echo "proofs: FAIL: $*" >&2; exit 1; }
+
+# probe_status <prefix> <name>: the exit status proofs/probes.sh recorded
+# for that probe (task T02g, ruling C1), or `none` when its status file is
+# missing or holds anything but a number; `none` counts as failed.
+probe_status() {
+  recorded=$(cat "$TMPDIR/$1-$2.status" 2>/dev/null) || { echo none; return 0; }
+  case $recorded in
+    "" | *[!0-9]*) echo none ;;
+    *) echo "$recorded" ;;
+  esac
+}
 
 # run <project> <library>: runs the gate on one library, output to $log.
 run() {
@@ -259,8 +292,13 @@ identity_message() {
 generated_fixtures="gone approved_nested unprefixed unlinked unlinked_shape unrelated_helper other_prefix duplicate unsorted"
 
 # identity_stage: the identity check's fixtures, then the check itself, on
-# the gate's build. Every probe is written before any starts; they run in
-# parallel and all are waited for before any verdict.
+# the gate's build. Every probe is written before any starts; then
+# proofs/probes.sh runs them, four at a time, and returns once all have
+# ended, before any verdict (task T02g, ruling C1). The real probe also
+# compares the check's read of the modules with the search (ruling C2);
+# its log is identity-real.log, which must hold the line that comparison
+# prints when it passes, `modules: OK: identity: ` (proofs/compared.sh,
+# owner ruling R18).
 identity_stage() {
   (cd .. && bun test/support/identity.ts --probe) >"$TMPDIR/Identity.lean" ||
     { echo "proofs: FAIL: the identity probe was not written" >&2; return 1; }
@@ -273,44 +311,38 @@ identity_stage() {
       (cd .. && bun test/support/identity.ts --probe "../.tmp/generated-$name.txt") >"$TMPDIR/Identity_$name.lean"; } ||
       { echo "proofs: FAIL: the $name generated.txt fixture was not written" >&2; return 1; }
   done
-  pids=""
+  { for name in $identity_fixtures $generated_fixtures; do echo "$name Identity_$name.lean -"; done
+    echo "real Identity.lean -"; } >"$TMPDIR/identity-probes.txt" ||
+    { echo "proofs: FAIL: the identity probes could not be listed" >&2; return 1; }
+  # probes.sh first removes every stale identity-*.status, so a probe it
+  # never ran has no status.
+  ran=0
+  sh probes.sh identity <"$TMPDIR/identity-probes.txt" || ran=$?
+  [ "$ran" -eq 0 ] || echo "proofs: FAIL: proofs/probes.sh failed (exit $ran) on the identity probes" >&2
   for name in $identity_fixtures $generated_fixtures; do
-    (cd heald && lake env lean "../.tmp/Identity_$name.lean") >"$TMPDIR/identity-$name.log" 2>&1 &
-    pids="$pids $!"
-  done
-  (cd heald && lake env lean ../.tmp/Identity.lean) >"$TMPDIR/identity.log" 2>&1 &
-  pids="$pids $!"
-  set -- $pids
-  statuses=""
-  for name in $identity_fixtures $generated_fixtures real; do
-    status=0
-    wait "$1" || status=$?
-    statuses="$statuses $name=$status"
-    shift
-  done
-  for entry in $statuses; do
-    name=${entry%%=*}
-    status=${entry#*=}
+    status=$(probe_status identity "$name")
     case $name in
-      real) ;;
       twin)
-        [ "$status" -eq 0 ] ||
+        [ "$status" = 0 ] ||
           { cat "$TMPDIR/identity-twin.log" >&2; echo "proofs: FAIL: the twin identity fixture failed" >&2; return 1; } ;;
       *)
-        if [ "$status" -eq 0 ]; then
+        if [ "$status" = 0 ]; then
           cat "$TMPDIR/identity-$name.log" >&2
           echo "proofs: FAIL: the $name identity fixture passed; the identity check no longer bites" >&2
           return 1
         fi
-        grep -qF "$(identity_message "$name")" "$TMPDIR/identity-$name.log" ||
+        # A probe with no recorded status never ran to its end, so its log
+        # cannot show it failed for its own reason.
+        [ "$status" != none ] && grep -qF "$(identity_message "$name")" "$TMPDIR/identity-$name.log" ||
           { cat "$TMPDIR/identity-$name.log" >&2; echo "proofs: FAIL: the $name identity fixture failed for another reason" >&2; return 1; } ;;
     esac
   done
-  case $statuses in
-    *" real=0") ;;
-    *) cat "$TMPDIR/identity.log" >&2; echo "proofs: FAIL: the identity check failed on proofs/heald" >&2; return 1 ;;
-  esac
-  grep '^identity: OK' "$TMPDIR/identity.log"
+  [ "$(probe_status identity real)" = 0 ] ||
+    { cat "$TMPDIR/identity-real.log" >&2; echo "proofs: FAIL: the identity check failed on proofs/heald" >&2; return 1; }
+  sh compared.sh identity "$TMPDIR/identity-real.log" ||
+    { cat "$TMPDIR/identity-real.log" >&2; echo "proofs: FAIL: the identity comparison with the search did not run: the real probe's log has no line 'modules: OK: identity: '" >&2; return 1; }
+  [ "$ran" -eq 0 ] || return 1
+  grep '^identity: OK' "$TMPDIR/identity-real.log"
   echo "proofs: identity fixtures OK (L7 as True or unfolded, a generated-looking private theorem, a proof-valued def, a fourth theorem, a missing L9, a hand-written theorem claimed as an accessor and swapped accessor fields each fail; the copy unchanged passes; a generated.txt entry that is gone, an approved declaration (Shape.rules), unprefixed without an owner, or with an owner it neither refers to nor is referred to by (Item, Shape, seval), or linked only through a constant under another declaration's name (eval), a second row for a constant, and an unsorted list, each fail)"
 }
 
@@ -370,38 +402,36 @@ plain_fixture() {
     { cat "$TMPDIR/$1.err" >&2; echo "proofs: FAIL: the $1 literal twin failed; a plain literal after an identifier ending in ! is refused" >&2; return 1; }
 }
 
-# probe_stage: writes every probe, then elaborates them in parallel (ruling
-# R12). The loop that writes starts nothing, so a probe that fails to be
-# written returns with no job running; once all are written, every run is
-# waited for before any failure is reported. probe_pids lists the runs
-# started, for the probe-writing fixture to check.
-probe_pids=""
+# probe_stage: writes every probe, then elaborates them (ruling R12), four
+# at a time through proofs/probes.sh (task T02g, ruling C1). The loop that
+# writes starts nothing, so a probe that fails to be written returns with no
+# run started: no status file and no probe log exists. Once all are
+# written, probes.sh returns only after every run has ended, before any
+# failure is reported.
 probe_stage() {
-  probe_pids=""
   probes=$(cd .. && bun test/support/commands.ts --probes) ||
     { echo "proofs: FAIL: the command comparator could not list its probes" >&2; return 1; }
   for probe in $probes; do
     (cd .. && bun test/support/commands.ts --probe "$probe") >"$TMPDIR/Probe$probe.lean" ||
       { echo "proofs: FAIL: the $probe probe was not written" >&2; return 1; }
   done
-  for probe in $probes; do
-    (cd heald && lake env lean "../.tmp/Probe$probe.lean") >"$TMPDIR/probe-$probe.log" 2>&1 &
-    probe_pids="$probe_pids $!"
-  done
-  # Each probe elaborates on its own. The wait loop only records the names
-  # of failed probes (ruling R14); their logs are printed once every probe
-  # has been waited for.
+  # probes.sh first removes every stale probe-*.status, so a probe it never
+  # ran has no status.
+  ran=0
+  for probe in $probes; do echo "$probe Probe$probe.lean -"; done | sh probes.sh probe || ran=$?
+  # Each probe elaborates on its own. Only the names of failed probes are
+  # recorded (ruling R14), a probe with no recorded status among them; their
+  # logs are printed once every probe has ended.
   parse_failed=""
-  set -- $probe_pids
   for probe in $probes; do
-    wait "$1" || parse_failed="$parse_failed $probe"
-    shift
+    [ "$(probe_status probe "$probe")" = 0 ] || parse_failed="$parse_failed $probe"
   done
-  [ -z "$parse_failed" ] && return 0
+  [ "$ran" -eq 0 ] || echo "proofs: FAIL: proofs/probes.sh failed (exit $ran) on the command probes" >&2
+  [ -z "$parse_failed" ] && [ "$ran" -eq 0 ] && return 0
   for probe in $parse_failed; do
     cat "$TMPDIR/probe-$probe.log" >&2
   done
-  echo "proofs: FAIL: Lean could not parse with the probes:$parse_failed" >&2
+  [ -z "$parse_failed" ] || echo "proofs: FAIL: Lean could not parse with the probes:$parse_failed" >&2
   return 1
 }
 
@@ -704,10 +734,117 @@ fi
 grep -q "inventory: L7_alt_comm: " "$TMPDIR/omit.err" || { cat "$TMPDIR/omit.err" >&2; fail "the closure inventory fixture failed for another reason"; }
 echo "proofs: closure inventory fixture OK (a missing pair fails, naming its theorem)"
 
+# The probes fixture (task T02g, ruling C1), before any real probe runs: a
+# stand-in for lake, first on PATH, records each run's arguments, start and
+# end. Each run waits until four runs are going at once, for at most five
+# seconds, then a moment longer, and records a fault if it never saw four,
+# or if it saw more than four. Twelve probes run, two of them failing with
+# statuses 3 and 1, two of them with a root. proofs/probes.sh must exit 0
+# with no fault, twelve status files holding the expected numbers, twelve
+# logs, and the roots passed as `--root`. A limit of three fails as never
+# four at once; a limit of five as more than four. A status planted before
+# the run for p13, which the list does not name, must be gone after it
+# (review mxq8zn56-a1te68 F1).
+probes_fixture() {
+  dir="$TMPDIR/probes-fixture"
+  rm -rf "$dir" && mkdir -p "$dir/bin" "$dir/runs" ||
+    { echo "proofs: FAIL: the probes fixture was not made" >&2; return 1; }
+  cat >"$dir/bin/lake" <<EOF || { echo "proofs: FAIL: the probes fixture's stand-in was not written" >&2; return 1; }
+#!/bin/sh
+runs="$dir/runs"
+for file do :; done
+name=\$(basename "\$file" .lean)
+printf '%s\n' "\$*" >"\$runs/\$name.args"
+: >"\$runs/\$name.start"
+running() {
+  n=0
+  for started in "\$runs"/*.start; do
+    [ -e "\$started" ] && [ ! -e "\${started%.start}.end" ] && n=\$((n + 1))
+  done
+  echo "\$n"
+}
+seen=0
+tries=0
+while [ "\$tries" -lt 50 ]; do
+  now=\$(running)
+  [ "\$now" -le 4 ] || echo "\$name: \$now runs at once" >>"$dir/faults"
+  if [ "\$now" -ge 4 ]; then seen=1; break; fi
+  sleep 0.1
+  tries=\$((tries + 1))
+done
+[ "\$seen" = 1 ] || echo "\$name: never saw four runs at once" >>"$dir/faults"
+sleep 0.5
+now=\$(running)
+[ "\$now" -le 4 ] || echo "\$name: \$now runs at once" >>"$dir/faults"
+: >"\$runs/\$name.end"
+echo "stand-in lake: \$name ran"
+case \$name in
+  Probe04) exit 3 ;;
+  Probe09) exit 1 ;;
+esac
+exit 0
+EOF
+  chmod +x "$dir/bin/lake" || { echo "proofs: FAIL: the probes fixture's stand-in was not written" >&2; return 1; }
+  fixture_names="p01 p02 p03 p04 p05 p06 p07 p08 p09 p10 p11 p12"
+  for name in $fixture_names; do
+    case $name in
+      p02 | p07) echo "$name Probe${name#p}.lean root-$name" ;;
+      *) echo "$name Probe${name#p}.lean -" ;;
+    esac
+  done >"$dir/list.txt" || { echo "proofs: FAIL: the probes fixture's list was not written" >&2; return 1; }
+  echo 0 >"$dir/fixture-p13.status" || { echo "proofs: FAIL: the probes fixture's stale status was not planted" >&2; return 1; }
+  ran=0
+  PATH="$dir/bin:$PATH" TMPDIR="$dir" sh probes.sh fixture <"$dir/list.txt" >"$dir/probes.log" 2>&1 || ran=$?
+  bad=""
+  [ "$ran" -eq 0 ] || { cat "$dir/probes.log" >&2; bad="$bad; proofs/probes.sh exited $ran"; }
+  [ ! -e "$dir/fixture-p13.status" ] || bad="$bad; the stale status of p13, a probe not listed, survived"
+  [ ! -s "$dir/faults" ] || { cat "$dir/faults" >&2; bad="$bad; the stand-in recorded a fault"; }
+  for name in $fixture_names; do
+    case $name in p04) expected=3 ;; p09) expected=1 ;; *) expected=0 ;; esac
+    [ "$(TMPDIR="$dir" probe_status fixture "$name")" = "$expected" ] || bad="$bad; $name has status $(TMPDIR="$dir" probe_status fixture "$name"), expected $expected"
+    [ -f "$dir/fixture-$name.log" ] || bad="$bad; $name has no log"
+  done
+  [ "$(cat "$dir/runs/Probe02.args" 2>/dev/null)" = "env lean --root=$dir/root-p02 $dir/Probe02.lean" ] || bad="$bad; p02 was not run with its root"
+  [ "$(cat "$dir/runs/Probe01.args" 2>/dev/null)" = "env lean $dir/Probe01.lean" ] || bad="$bad; p01 was not run as lake env lean <file>"
+  [ -z "$bad" ] || { echo "proofs: FAIL: the probes fixture:${bad#;}" >&2; return 1; }
+}
+probes_fixture || fail "the probes fixture"
+echo "proofs: probes fixture OK (twelve probes run four at a time and never more; two failing probes keep their statuses, 3 and 1, and stop no other)"
+
+# The compared fixture (owner ruling R18), before any real probe runs and
+# with no Lean process: for each tool, proofs/compared.sh must fail on a log
+# without the line `modules: OK: <tool>: ` and on a log holding only the
+# other two tools' lines, and must pass on a log holding its own line after
+# other lines. It prints nothing when it passes, so a passing run prints no
+# new line.
+compared_fixture() {
+  dir="$TMPDIR/compared-fixture"
+  rm -rf "$dir" && mkdir -p "$dir" || { echo "proofs: FAIL: the compared fixture was not made" >&2; return 1; }
+  bad=""
+  for tool in identity functions controls; do
+    { echo "$tool: OK"; echo "modules: $tool: 1 problem(s)"; } >"$dir/$tool-none.log" &&
+      for other in identity functions controls; do
+        [ "$other" = "$tool" ] || echo "modules: OK: $other: the direct read of 1 module(s) equals the search, 1 constants"
+      done >"$dir/$tool-other.log" &&
+      { echo "$tool: OK"; echo "modules: OK: $tool: the direct read of 1 module(s) equals the search, 1 constants"; } >"$dir/$tool-own.log" ||
+      { echo "proofs: FAIL: the compared fixture's logs for $tool were not written" >&2; return 1; }
+    for kind in none other; do
+      verdict=0
+      sh compared.sh "$tool" "$dir/$tool-$kind.log" || verdict=$?
+      [ "$verdict" = 1 ] || bad="$bad; $tool on the $kind log exited $verdict, expected 1"
+    done
+    verdict=0
+    sh compared.sh "$tool" "$dir/$tool-own.log" || verdict=$?
+    [ "$verdict" = 0 ] || bad="$bad; $tool on its own line exited $verdict, expected 0"
+  done
+  [ -z "$bad" ] || { echo "proofs: FAIL: the compared fixture:${bad#;}" >&2; return 1; }
+}
+compared_fixture || fail "the compared fixture"
+
 # The probe-writing fixture (ruling R12): a stand-in for bun, first on PATH,
 # fails to write the last probe and passes every other call to the real bun.
-# The probe stage must fail naming that probe, with no run started and no
-# background job left.
+# The probe stage must fail naming that probe, with no run started: no status
+# file and no probe log exists (task T02g), and no background job is left.
 real_bun=$(command -v bun) || fail "bun is not on PATH"
 probes=$(cd .. && bun test/support/commands.ts --probes) || fail "the command comparator could not list its probes"
 last_probe=$(printf '%s\n' $probes | tail -n 1)
@@ -718,7 +855,15 @@ chmod +x "$TMPDIR/bun-probe/bun"
 if (
   PATH="$TMPDIR/bun-probe:$PATH"
   if probe_stage; then echo "proofs: FAIL: the probe-writing fixture passed" >&2; exit 1; fi
-  left="$probe_pids$(jobs -p)"
+  started=""
+  for entry in "$TMPDIR"/*.status; do
+    [ -e "$entry" ] && started="$started $entry"
+  done
+  for probe in $probes; do
+    [ -e "$TMPDIR/probe-$probe.log" ] && started="$started $TMPDIR/probe-$probe.log"
+  done
+  [ -z "$started" ] || { echo "proofs: FAIL: the probe-writing fixture started a run:$started" >&2; exit 1; }
+  left=$(jobs -p)
   case $left in
     *[0-9]*) echo "proofs: FAIL: the probe-writing fixture left background jobs: $left" >&2; exit 1 ;;
   esac

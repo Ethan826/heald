@@ -20,6 +20,13 @@
 // - A probe, digest fixture or case named by a property every object
 //   inherits is refused as unknown, naming it.
 //
+// - Every probe puts the shared read of Modules.lean before the tool, and
+//   only `inventory` compares its read with the search (task T02g, ruling
+//   C2).
+// - No line of the proofs scripts starts a background job: each `&` is
+//   part of `&&` or of a redirection such as `2>&1` (task T02g, ruling C1;
+//   probes run only through proofs/probes.sh).
+//
 // Each must-fail fixture asserts its own message beside a passing twin.
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
@@ -31,6 +38,7 @@ import {
   digestOf,
   functionsPath,
   orderProblems,
+  probeList,
   probeOf,
   readFile,
   readFunctions,
@@ -335,8 +343,90 @@ describe("refusedProblems", () => {
     ])
   })
 
-  it("lists the 21 rows of ruling C2", () => {
-    expect(refusedRows.length).toBe(21)
+  it("lists the 21 rows of ruling C2, the five of T02g's ruling C2 and the four of owner ruling R13", () => {
+    expect(refusedRows.length).toBe(30)
+    expect(refusedRows.slice(21).map(([name]) => name)).toEqual([
+      "read_missing",
+      "read_extra",
+      "read_wrong_module",
+      "read_repeated",
+      "read_equal",
+      "names_missing",
+      "names_extra",
+      "names_repeated",
+      "names_equal",
+    ])
+  })
+})
+
+describe("the functions probes (task T02g, ruling C2)", () => {
+  const checkRead = "(checkRead := true)"
+  const texts = probeList().map(([name]): readonly [string, string] => {
+    const probe = probeOf(name, "tmp")
+    return [name, Result.isSuccess(probe) ? probe.success : `not written: ${failureOf(probe)}`]
+  })
+
+  it.each(texts)("%s puts the shared read before the tool", (_name, text) => {
+    const modules = text.indexOf("namespace HealdFunctions.Modules\n")
+    expect([modules >= 0, text.indexOf("namespace HealdFunctions\n") > modules]).toEqual([true, true])
+  })
+
+  it("only inventory compares its read with the search, once", () => {
+    expect(texts.map(([name, text]) => [name, text.split(checkRead).length - 1])).toEqual(
+      texts.map(([name]) => [name, name === "inventory" ? 1 : 0]),
+    )
+  })
+
+  // Owner ruling R13: the comparison is an argument of the inventory call
+  // itself, so it receives the very list the inventory judges.
+  it("gives the comparison to the inventory call itself", () => {
+    const inventory = texts.find(([name]) => name === "inventory")?.[1] ?? ""
+    const call = inventory.split("\n").filter((line) => line.includes("HealdFunctions.inventory (← Lean.getEnv)"))
+    expect(call.map((line) => line.trimStart().startsWith("HealdFunctions.inventory") && line.endsWith(checkRead))).toEqual([true])
+  })
+})
+
+// Task T02g, ruling C1: every probe runs through proofs/probes.sh, which
+// sets the limit with xargs, so no line of the scripts starts a job with a
+// single `&`, at its end or anywhere else. The test does not parse the
+// shell (review mxq82ic9-gsmi7e F3): it takes out an exact list of forms,
+// `&&` where white space comes before it and white space or the line's end
+// after it (review mxq8zn56-a1te68 F2: in `echo \&&` the first `&` is
+// escaped and the second starts a job), and `2>&1` and `>&2` where white
+// space or the line's start comes before them; any `&` left in the line
+// fails, whatever escapes it.
+describe("the proofs scripts", () => {
+  const scripts = ["proofs/check.sh", "proofs/functions.sh", "proofs/controls.sh", "proofs/probes.sh", "proofs/compared.sh"]
+  const background = (line: string): boolean =>
+    line
+      .replace(/(?<=\s)&&(?=\s|$)/gu, "")
+      .replace(/(^|\s)(?:2>&1|>&2)/gu, "$1")
+      .includes("&")
+
+  it.each(scripts)("%s starts no background job", (path) => {
+    const text = readText(process.cwd(), path)
+    const lines = Result.isSuccess(text) ? text.success.split("\n") : [`unread: ${failureOf(text)} &`]
+    expect(lines.filter(background)).toEqual([])
+  })
+
+  it.each([
+    "cmd &",
+    "(cd heald && lake env lean x) >log 2>&1 &",
+    "a & b",
+    "a &>log",
+    "a & # comment",
+    ": \\>&",
+    "a <&3",
+    "a 1>&2",
+    "a>&2",
+    "a &&& b",
+    "echo \\&&",
+  ])("finds the job started by %j, or an `&` outside the list (must-fail)", (line) => {
+    expect(background(line)).toBe(true)
+  })
+
+  it.each(["a && b", "echo x >&2", ">&2 echo x", "a >log 2>&1", "a 2>&1; b >&2", "a || b"])("finds no job in %j (twin)", (line) => {
+    expect(background(line)).toBe(false)
   })
 })
 

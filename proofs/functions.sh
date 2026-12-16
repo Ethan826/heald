@@ -20,12 +20,20 @@
 # Lean tool proofs/tools/Functions.lean, the cases file
 # proofs/tools/FunctionsCases.lean, copies of Heald/Analysis.lean and
 # Heald/Grammar.lean with the edits of test/support/functions.ts), then
-# elaborates them all in parallel with `lake env lean` in proofs/heald,
-# waits for every one, prints every fixture's verdict, and only then
-# decides. In order:
+# elaborates them all with `lake env lean` in proofs/heald through
+# proofs/probes.sh, four at a time (task T02g, ruling C1), which returns
+# once every one has ended; it reads each probe's exit status from its file
+# (a missing or non-numeric one counts as failed), prints every fixture's
+# verdict, and only then decides. In order:
 #
 # 1. Inventory: a probe that imports Heald runs ruling C1's checks against
-#    dossier/functions-required.txt, then writes the 65 entries' texts.
+#    dossier/functions-required.txt, then writes the 65 entries' texts, and
+#    compares with the search over every constant its read of the Heald
+#    modules, from each module's own data, by module and name, and the very
+#    list its checks judged, by name (task T02g, ruling C2; owner ruling
+#    R13). The stage fails unless the inventory's log holds the line that
+#    comparison prints when it passes, `modules: OK: functions: `
+#    (proofs/compared.sh, owner ruling R18).
 # 2. Regeneration and comparison: test/support/functions.ts hashes the
 #    texts into $TMPDIR/functions.txt, never the committed path. The stage
 #    fails unless it equals proofs/heald/functions.txt byte for byte
@@ -64,7 +72,11 @@
 #    refusal the serialization can reach, and its twins, each row caught so
 #    that none stops the others; test/support/functions.ts compares each
 #    row with its expected text, kept apart from the probe, and names every
-#    row that differs.
+#    row that differs. Its rows include those of Modules.readProblems (task
+#    T02g): a missing pair, an extra pair, a name in the wrong module, a
+#    repeated pair, and their twin; and those of Modules.nameProblems (owner
+#    ruling R13): a missing name, an extra name, a repeated name, and their
+#    twin.
 set -u
 cd "$(dirname "$0")"
 started=$(date +%s)
@@ -112,34 +124,28 @@ stage() {
 $probes
 EOF
 
-  # Elaborate them all in parallel, and wait for every one.
-  pids=""
-  while read -r name file root; do
-    if [ "$root" = "-" ]; then
-      (cd heald && lake env lean "$TMPDIR/$file") >"$TMPDIR/functions-$name.log" 2>&1 &
-    else
-      (cd heald && lake env lean "--root=$TMPDIR/$root" "$TMPDIR/$file") >"$TMPDIR/functions-$name.log" 2>&1 &
-    fi
-    pids="$pids $!"
-  done <<EOF
+  # Elaborate them all, four at a time (task T02g, ruling C1); probes.sh
+  # returns once every one has ended. It first removes every stale
+  # functions-*.status, so a probe it never ran has no status.
+  ran=0
+  sh probes.sh functions <<EOF || ran=$?
 $probes
 EOF
-  set -- $pids
-  statuses=""
-  while read -r name file root; do
-    status=0
-    wait "$1" || status=$?
-    statuses="$statuses $name=$status"
-    shift
-  done <<EOF
-$probes
-EOF
+  [ "$ran" -eq 0 ] || miss "proofs/probes.sh failed (exit $ran) on the functions probes"
+  # A probe's recorded exit status, or `none` when its status file is
+  # missing or holds anything but a number; `none` counts as failed.
   status_of() {
-    for entry in $statuses; do
-      case $entry in "$1="*) echo "${entry#*=}"; return 0 ;; esac
-    done
-    echo none
+    recorded=$(cat "$TMPDIR/functions-$1.status" 2>/dev/null) || { echo none; return 0; }
+    case $recorded in
+      "" | *[!0-9]*) echo none ;;
+      *) echo "$recorded" ;;
+    esac
   }
+  while read -r name file root; do
+    [ "$(status_of "$name")" != none ] || miss "the $name probe has no exit status; it counts as failed"
+  done <<EOF
+$probes
+EOF
   log() { cat "$TMPDIR/functions-$1.log" >&2; }
 
   # 1 and 2: the inventory, regenerated and compared.
@@ -150,6 +156,13 @@ EOF
   else
     log inventory
     miss "inventory: ruling C1's checks or the texts of the entries failed on proofs/heald"
+  fi
+  # The comparison with the search ran (owner ruling R18): the inventory's
+  # log holds the line it prints when it passes. A failed inventory's log
+  # was shown above.
+  if ! sh compared.sh functions "$TMPDIR/functions-inventory.log"; then
+    [ "$(status_of inventory)" != 0 ] || log inventory
+    miss "inventory: the functions comparison with the search did not run: the inventory probe's log has no line 'modules: OK: functions: '"
   fi
   if fts --order proofs/heald/functions.txt; then pass "order of proofs/heald/functions.txt"; else miss "proofs/heald/functions.txt is not in the order of the required list"; fi
   if [ $regenerated = 1 ]; then
@@ -205,7 +218,7 @@ EOF
     if [ "$(status_of "$name")" = 0 ]; then
       log "$name"
       miss "$name passed; its check no longer bites"
-    elif grep -qF "$(functions_message "$name")" "$TMPDIR/functions-$name.log"; then
+    elif [ "$(status_of "$name")" != none ] && grep -qF "$(functions_message "$name")" "$TMPDIR/functions-$name.log"; then
       pass "$name (fails with its own message)"
     else
       log "$name"

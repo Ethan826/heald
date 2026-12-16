@@ -11,9 +11,9 @@ when elaborated alone.
 `proofs/heald`. A probe is a file whose imports bring in Lean (`import
 Heald`, a copy of `Heald/Examples.lean`), then the snapshot command that
 records what that part declared (`snapshotName`), then
-`proofs/tools/Functions.lean` and this file, each after its `import Lean`
-line, then one `#eval`. The real
-probe imports `Heald` and calls `runAll`; each focused fixture is a copy of
+`proofs/tools/Modules.lean`, `proofs/tools/Functions.lean` and this file,
+each after its `import Lean` line, then one `#eval`. The real
+probe imports `Heald` and calls `runAll` with its argument `checkRead` set (task T02g, owner ruling R13); each focused fixture is a copy of
 `Heald/Examples.lean`, elaborated under `--root` so that Lean names it
 `Heald.Examples`, whose `#eval` runs exactly one of the five checks, the
 same function `runAll` calls (ruling C5).
@@ -50,8 +50,8 @@ name):
    closure across T02c's boundary. The proof stays out. `HealdFunctions.writeTexts`
    writes the JSON, which `test/support/controls.ts` hashes and compares.
 
-In a real run the module is `Heald.Examples`, read from the environment's
-module table. In a fixture run it is the part of the file before the
+In a real run the module is `Heald.Examples`, its constants read from the
+module's own data (task T02g). In a fixture run it is the part of the file before the
 tools: the constants that no imported module declares and that the
 snapshot, taken before any tool code, records. So the tools' own constants
 are told apart by origin, never by namespace (review mxot9xw4-h1dmmw F2,
@@ -91,7 +91,7 @@ def snapshotTexts (env : Environment) : Except String (List String) :=
 
 /-- Every constant the module declares, by its module of origin (review
 mxot9xw4-h1dmmw F2, coordinator ruling R23). In a real run, those of
-`Heald.Examples`. In a fixture run, those the elaborated file declared
+`Heald.Examples`, read from the module's own data (task T02g). In a fixture run, those the elaborated file declared
 before the tools were appended: the constants no imported module
 declares whose names `snapshotName` records. A tool's own constant is
 left out because it did not exist when the snapshot was taken, whatever
@@ -103,18 +103,33 @@ def declared (env : Environment) (fixture : Bool) : Except String (List Name) :=
     pure <| sorted <| env.constants.map₂.toList.filterMap fun (n, _) =>
       if (env.getModuleIdxFor? n).isNone && texts.contains n.toString then some n else none
   else
-    pure <| sorted <| env.constants.map₁.toList.filterMap fun (n, _) =>
-      match env.getModuleIdxFor? n with
-      | some idx => if env.header.moduleNames[idx.toNat]? == some examplesModule then some n else none
-      | none => none
+    pure <| sorted <| (realRead env).map (·.2)
+where
+  /-- A real run's read: the constants of `Heald.Examples`, each with its
+  module, from the module's own data (task T02g). -/
+  realRead (env : Environment) : List (Name × Name) :=
+    (HealdFunctions.Modules.constantsOf env [examplesModule]).map fun (m, ci) => (m, ci.name)
+
+/-- Task T02g, ruling C2, review mxq82ic9-gsmi7e F2 and owner ruling R13:
+the search over every constant compared with a real run's read,
+`declared.realRead`, by module and name, and with `own`, the very list
+`runAll` passes to checks 1 and 2, by name. The search's module is
+written here as a literal, apart from `examplesModule`, so a change to the
+tool's selector is one the search does not share. -/
+def compareRead (env : Environment) (own : Except String (List Name)) : IO Unit :=
+  match own with
+  | .ok names =>
+    HealdFunctions.Modules.check "controls" env [`Heald.Examples] (declared.realRead env) (some names)
+  | .error e => throw <| IO.userError e
 
 /-! ## 1. Names -/
 
-/-- Check 1: the public theorems with declaration ranges that the module
-declares are exactly `required`. -/
-def namesProblems (fixture : Bool) (required : List Name) : CoreM (List String) := do
+/-- Check 1: the public theorems with declaration ranges among `own`, the
+constants the module declares (`declared`, as the caller passes it), are
+exactly `required`. -/
+def namesProblems (own : Except String (List Name)) (required : List Name) : CoreM (List String) := do
   let env ← getEnv
-  let own ← match declared env fixture with
+  let own ← match own with
     | .ok own => pure own
     | .error e => return [e]
   let found ← own.filterM fun n => do
@@ -146,11 +161,12 @@ def walk (env : Environment) (own : NameSet) : Nat → List Name → NameSet →
         (rest, seen)
       walk env own k pending seen'
 
-/-- Check 2: every constant the module declares is a control or is reached
-from a control's type or value through constants the module declares. -/
-def reachProblems (fixture : Bool) (required : List Name) : CoreM (List String) := do
+/-- Check 2: every constant of `own`, the constants the module declares
+(`declared`, as the caller passes it), is a control or is reached from a
+control's type or value through constants of `own`. -/
+def reachProblems (own : Except String (List Name)) (required : List Name) : CoreM (List String) := do
   let env ← getEnv
-  let own ← match declared env fixture with
+  let own ← match own with
     | .ok own => pure own
     | .error e => return [e]
   let ownSet : NameSet := own.foldl (fun s n => s.insert n) {}
@@ -242,11 +258,11 @@ def names (items : List String) : List Name := items.map String.toName
 
 /-- Check 1 alone, for a focused fixture. -/
 def runNames (fixture : Bool) (required : List String) : CoreM Unit := do
-  report "names" (← namesProblems fixture (names required))
+  report "names" (← namesProblems (declared (← getEnv) fixture) (names required))
 
 /-- Check 2 alone, for a focused fixture. -/
 def runReach (fixture : Bool) (required : List String) : CoreM Unit := do
-  report "reachability" (← reachProblems fixture (names required))
+  report "reachability" (← reachProblems (declared (← getEnv) fixture) (names required))
 
 /-- Check 3 alone, for a focused fixture. -/
 def runAxioms (required : List String) : CoreM Unit := do
@@ -265,19 +281,25 @@ def runStatements (fixture : Bool) (entries required : List String) (out : Strin
   writeStatements fixture entries (names required) out
   report "statements written" []
 
-/-- The real run: all five checks on `Heald.Examples`. The texts of check 5
-are written to `out` whatever the other checks find, and every problem of
-checks 1 to 4 is printed before the run fails. -/
-def runAll (entries required : List String) (out : String) : CoreM Unit := do
+/-- The real run: all five checks on `Heald.Examples`. The constants the
+module declares are read once, `declared`, and that one value goes to
+checks 1 and 2. The texts of check 5 are written to `out` whatever the
+other checks find, and every problem of checks 1 to 4 is printed before
+the run fails. With `checkRead`, which only the `real` probe gives, the
+same value then goes to `compareRead` (owner ruling R13), whether or not
+the checks failed; the run fails when either does. -/
+def runAll (entries required : List String) (out : String) (checkRead : Bool := false) : CoreM Unit := do
   let env ← getEnv
+  let own := declared env false
   let controls := names required
   let kernel ← match triplesOf env controls [] with
     | .error e => pure [e]
     | .ok triples => kernelProblems triples
   let problems :=
-    (← namesProblems false controls) ++ (← reachProblems false controls) ++
+    (← namesProblems own controls) ++ (← reachProblems own controls) ++
       (← axiomsProblems controls) ++ kernel
   writeStatements false entries controls out
-  report s!"{controls.length} controls, by name, reachability, axioms and kernel; statement texts written" problems
+  try report s!"{controls.length} controls, by name, reachability, axioms and kernel; statement texts written" problems
+  finally if checkRead then compareRead env own
 
 end HealdControls
