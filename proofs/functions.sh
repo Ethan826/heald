@@ -60,6 +60,11 @@
 #    helper public (private_auxiliary and public_auxiliary); two swapped lines fail the order check, naming both entries;
 #    one changed hex digit fails the comparison, naming the entry, and the
 #    unchanged copy passes.
+# 4. Refusals (task T02f, ruling C1): the one probe cases_refused runs every
+#    refusal the serialization can reach, and its twins, each row caught so
+#    that none stops the others; test/support/functions.ts compares each
+#    row with its expected text, kept apart from the probe, and names every
+#    row that differs.
 set -u
 cd "$(dirname "$0")"
 started=$(date +%s)
@@ -221,6 +226,16 @@ EOF
   for name in $cases; do
     if fts --case "$name" "$TMPDIR"; then pass "$name"; else miss "$name"; fi
   done
+  # The refusals (task T02f, ruling C1): one probe, every row compared with
+  # its expected text, every wrong row named.
+  if [ "$(status_of cases_refused)" != 0 ]; then
+    log cases_refused
+    miss "cases_refused did not elaborate"
+  elif fts --refused "$TMPDIR"; then
+    pass "cases_refused (each of its rows gives its expected refusal or acceptance)"
+  else
+    miss "cases_refused: a row does not give its expected text"
+  fi
 
   after=$(fts --sha256 proofs/heald/functions.txt) || { echo "proofs: FAIL: cannot read proofs/heald/functions.txt after the stage" >&2; return 1; }
   if [ "$before" != "$after" ]; then miss "proofs/heald/functions.txt changed during the stage"; fi

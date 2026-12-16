@@ -30,6 +30,9 @@
 //   --twin <tmp>             fails unless the unchanged Analysis.lean
 //                            copy's digests equal the committed lines.
 //   --case <name> <tmp>      fails unless that controlled case holds.
+//   --refused <tmp>          fails unless every row of the probe
+//                            cases_refused gives its expected text
+//                            (task T02f), naming each row that does not.
 //   --sha256 <path>          prints the SHA-256 of a file's bytes.
 import { Predicate, Result } from "effect"
 import { createHash } from "node:crypto"
@@ -499,6 +502,163 @@ const rootsOf = (probe: string): ReadonlyArray<readonly [string, string]> =>
           ? exprProjUnknownRoots
           : caseRoots
 
+/** The end of every message by which the serialization refuses something (T02c, ruling C4). */
+const unhandled = ", which the serialization does not handle (ruling C4)"
+
+/** The message by which the serialization refuses `Heald.Cases.refusedImplemented`. */
+const implementedBy = `Heald.Cases.refusedImplemented has the attribute implemented_by${unhandled}`
+
+/**
+ * What each row of the probe cases_refused must give (task T02f, rulings C1
+ * and C2), in the probe's order: the exact message, or `accepted`. The list
+ * is kept apart from the probe's source (`refusedDeclarations` and
+ * `refusedRowsLean`), so a row the probe drops fails as a wrong count.
+ * Through `Scope.caseText` unless the name says otherwise: the `refusal_`
+ * rows call `refusal` directly, since `constantFields` gives an axiom and an
+ * opaque constant the same message; `reached` and `reached_entry` reach an
+ * attributed definition from a safe one, the second with it as an entry;
+ * `fuel` calls `Scope.walk` with no fuel and one pending name.
+ */
+export const refusedRows: ReadonlyArray<readonly [string, string]> = [
+  ["axiom", `Heald.Cases.refusedAxiom is an axiom${unhandled}`],
+  ["opaque", `Heald.Cases.refusedOpaque is an opaque constant${unhandled}`],
+  ["partial_recursive", `Heald.Cases.refusedLoop is an opaque constant${unhandled}`],
+  ["unsafe", `Heald.Cases.refusedUnsafe is unsafe (a definition)${unhandled}`],
+  ["implemented_by", implementedBy],
+  ["extern", `Heald.Cases.refusedExtern has the attribute extern${unhandled}`],
+  ["refusal_axiom", "Heald.Cases.refusedAxiom is an axiom"],
+  ["refusal_opaque", "Heald.Cases.refusedOpaque is an opaque constant"],
+  ["reached", implementedBy],
+  ["reached_entry", implementedBy],
+  ["refusal_quot", "Heald.Cases.synthetic is a quotient"],
+  ["refusal_partial", "Heald.Cases.synthetic is a partial definition"],
+  ["free_variable", `an expression holds a free variable (y)${unhandled}`],
+  ["metavariable", `an expression holds a metavariable (m)${unhandled}`],
+  ["level_metavariable", `an expression holds a level metavariable (u)${unhandled}`],
+  ["fuel", "the traversal ran out of fuel (ruling C2)"],
+  ["plain", "accepted"],
+  ["reaches_entry", "accepted"],
+  ["partial_plain", "accepted"],
+  ["identity", "accepted"],
+  ["refusal_safe", "accepted"],
+]
+
+/**
+ * The probe cases_refused's own declarations, under `Heald.Cases`, which
+ * count as heald constants in fixture mode. They live here rather than in
+ * FunctionsCases.lean, whose other probes must stay free of an `axiom`.
+ */
+const refusedDeclarations = `import Lean
+
+namespace Heald.Cases
+
+axiom refusedAxiom : Nat
+
+opaque refusedOpaque : Nat
+
+partial def refusedLoop : Nat → Nat
+  | 0 => 0
+  | n + 1 => refusedLoop n
+
+unsafe def refusedUnsafe : Nat := 0
+
+def refusedImplementation : Nat := 1
+
+@[implemented_by refusedImplementation] def refusedImplemented : Nat := 0
+
+@[extern "heald_refused_extern"] def refusedExtern (n : Nat) : Nat := n
+
+def refusedReached : Nat := refusedImplemented
+
+def acceptedPlain : Nat := 0
+
+def acceptedReaching : Nat := acceptedPlain
+
+partial def acceptedPartial (n : Nat) : Nat := n
+
+end Heald.Cases
+`
+
+/**
+ * The rows of the probe cases_refused, after the tool: each row's result
+ * caught as text, its message or `accepted`, so that no row stops the
+ * others. The order is `refusedRows`'.
+ */
+const refusedRowsLean = `
+namespace HealdFunctions.Refused
+
+open Lean HealdFunctions
+
+/-- A result as a row's text: its message, or \`accepted\`. -/
+def verdict {α : Type} : Except String α → String
+  | .ok _ => "accepted"
+  | .error e => e
+
+/-- \`refusal\` on the named constant as a row's text: its reason, or \`accepted\`. -/
+def refusalOf (env : Environment) (n : Name) : String :=
+  match env.find? n with
+  | some ci => (refusal env ci).getD "accepted"
+  | none => s!"{n} is not in the environment"
+
+/-- The header of a constant built here, in no environment. -/
+def synthetic : ConstantVal := { name := \`Heald.Cases.synthetic, levelParams := [], type := .sort .zero }
+
+/-- A definition built here, with the given safety. -/
+def syntheticDefn (safety : DefinitionSafety) : ConstantInfo :=
+  .defnInfo { toConstantVal := synthetic, value := .sort .zero, hints := .opaque, safety := safety, all := [\`Heald.Cases.synthetic] }
+
+/-- Every row, in order: its name and its text. -/
+def rows (env : Environment) : List (String × String) :=
+  let s := Scope.make env true []
+  let implementedEntry := Scope.make env true ["Heald.Cases.refusedImplemented"]
+  let plainEntry := Scope.make env true ["Heald.Cases.acceptedPlain"]
+  let nat : Expr := .const \`\`Nat []
+  [ ("axiom", verdict (s.caseText (.const "Heald.Cases.refusedAxiom"))),
+    ("opaque", verdict (s.caseText (.const "Heald.Cases.refusedOpaque"))),
+    ("partial_recursive", verdict (s.caseText (.const "Heald.Cases.refusedLoop"))),
+    ("unsafe", verdict (s.caseText (.const "Heald.Cases.refusedUnsafe"))),
+    ("implemented_by", verdict (s.caseText (.const "Heald.Cases.refusedImplemented"))),
+    ("extern", verdict (s.caseText (.const "Heald.Cases.refusedExtern"))),
+    ("refusal_axiom", refusalOf env \`Heald.Cases.refusedAxiom),
+    ("refusal_opaque", refusalOf env \`Heald.Cases.refusedOpaque),
+    ("reached", verdict (s.caseText (.const "Heald.Cases.refusedReached"))),
+    ("reached_entry", verdict (implementedEntry.caseText (.const "Heald.Cases.refusedReached"))),
+    ("refusal_quot", (refusal env (.quotInfo { toConstantVal := synthetic, kind := .type })).getD "accepted"),
+    ("refusal_partial", (refusal env (syntheticDefn .partial)).getD "accepted"),
+    ("free_variable", verdict (s.caseText (.expr (.lam \`x nat (.fvar ⟨\`y⟩) .default)))),
+    ("metavariable", verdict (s.caseText (.expr (.mvar ⟨\`m⟩)))),
+    ("level_metavariable", verdict (s.caseText (.expr (.const \`\`List [.max .zero (.mvar ⟨\`u⟩)])))),
+    ("fuel", verdict (s.walk none 0 { Walk.empty with pending := [\`Heald.Cases.acceptedPlain] })),
+    ("plain", verdict (s.caseText (.const "Heald.Cases.acceptedPlain"))),
+    ("reaches_entry", verdict (plainEntry.caseText (.const "Heald.Cases.acceptedReaching"))),
+    ("partial_plain", verdict (s.caseText (.const "Heald.Cases.acceptedPartial"))),
+    ("identity", verdict (s.caseText (.expr (.lam \`x nat (.bvar 0) .default)))),
+    ("refusal_safe", (refusal env (syntheticDefn .safe)).getD "accepted") ]
+
+end HealdFunctions.Refused
+`
+
+/**
+ * The problems of the probe cases_refused's JSON (task T02f, ruling C1),
+ * or none: `readTexts`' refusal when its rows are not `refusedRows`' names
+ * in order, so a dropped row fails as a wrong count; otherwise one problem
+ * for every row whose text is not its expected text, each named.
+ */
+export const refusedProblems = (json: string, path: string): ReadonlyArray<string> => {
+  const texts = readTexts(
+    json,
+    path,
+    refusedRows.map(([name]) => name),
+  )
+  if (Result.isFailure(texts)) return [`functions: ${texts.failure}`]
+  return texts.success.flatMap((row, index) => {
+    const expected = refusedRows[index]?.[1] ?? ""
+    return row.text === expected
+      ? []
+      : [`functions: cases_refused: the row ${row.name} gives ${JSON.stringify(row.text)}; expected ${JSON.stringify(expected)}`]
+  })
+}
+
 /** The edits of the edited cases copy: `CaseT`'s constructors swapped, and `CaseF`'s field types swapped. */
 const caseEdits: ReadonlyArray<Edit> = [
   { anchor: "  | a\n  | b\n", replacement: "  | b\n  | a\n" },
@@ -600,6 +760,19 @@ const casesSource = (name: string, edited: boolean, tmp: string): Result.Result<
     ),
   )
 
+/** The probe cases_refused's source: its declarations, the tool, its rows, and an `#eval` that writes every row's text. */
+const refusedSource = (tmp: string): Result.Result<string, string> =>
+  Result.map(toolBody(), (body) =>
+    [
+      refusedDeclarations,
+      body,
+      refusedRowsLean,
+      evalLine(
+        `HealdFunctions.writeTexts ${JSON.stringify(outPath(tmp, "cases_refused"))} ((HealdFunctions.Refused.rows (← Lean.getEnv)).map fun (n, t) => (n, Except.ok t))`,
+      ),
+    ].join("\n"),
+  )
+
 /**
  * The cases-file probes that run ruling C1's inventory in fixture mode,
  * with `Heald.Cases.caseOwner` the one entry. Each appends a tagged
@@ -645,6 +818,7 @@ export const probeList = (): ReadonlyArray<readonly [string, string, string]> =>
   ["expr_unknown", "FunctionsCases_expr_unknown.lean", "-"],
   ["expr_proj_unknown", "FunctionsCases_expr_proj_unknown.lean", "-"],
   ...Object.keys(auxiliaryProbes).map((name) => [name, `FunctionsCases_${name}.lean`, "-"] as const),
+  ["cases_refused", "FunctionsRefused.lean", "-"],
 ]
 
 /** A probe's source; `tmp` is where its JSON goes. */
@@ -652,6 +826,7 @@ export const probeOf = (name: string, tmp: string): Result.Result<string, string
   if (!/^[\w./-]+$/u.test(tmp)) return Result.fail(`the directory ${tmp} is not a plain path`)
   return Result.flatMap(requiredNames(), (required) => {
     if (name === "inventory") return withTool("import Heald\n", inventoryCall(required, outPath(tmp, name)))
+    if (name === "cases_refused") return refusedSource(tmp)
     if (["cases_base", "cases_edited", "cases_quot", "root_unknown", "expr_unknown", "expr_proj_unknown"].includes(name)) return casesSource(name, name === "cases_edited", tmp)
     const list = own(listFixtures, name)
     if (list !== undefined) return withTool("import Heald\n", inventoryCall(list(required), undefined))
@@ -795,6 +970,11 @@ if (import.meta.main) {
   else if (flag === "--diff") report(diffProblems(first, second))
   else if (flag === "--twin") report(twinProblems(first))
   else if (flag === "--case") report(caseProblems(first, second))
+  else if (flag === "--refused") {
+    const path = outPath(first, "cases_refused")
+    const json = readFile(path)
+    report(Result.isFailure(json) ? [`functions: ${json.failure}`] : refusedProblems(json.success, path))
+  }
   else if (flag === "--sha256") print(Result.map(fileDigest(first), (digest) => `${digest}\n`))
-  else report(["functions: usage: functions.ts --probes | --probe <name> <tmp> | --render <json> | --compare <expected> <actual> | --order <file> | --order-fixture <file> | --digit-fixture <file> | --diff <fixture> <tmp> | --twin <tmp> | --case <name> <tmp> | --sha256 <path>"])
+  else report(["functions: usage: functions.ts --probes | --probe <name> <tmp> | --render <json> | --compare <expected> <actual> | --order <file> | --order-fixture <file> | --digit-fixture <file> | --diff <fixture> <tmp> | --twin <tmp> | --case <name> <tmp> | --refused <tmp> | --sha256 <path>"])
 }

@@ -268,9 +268,20 @@ in about two corrections. The tasks run in this order:
   control for A4, which is itself an unproved proposition and comes with
   the tranche that proves it.
 - T02f (`docs/plans/2026-12-14-t02f-digest-rejections-task.md`): the
-  rejection fixtures for the digest tools, answering finding F8 of
+  rejection fixtures for the digest tools, which answer finding F8 of
   T02c's task review `mxnjsv5j-d6dssk`. The owner moved them out of
-  T02c on 2026-12-14 so that T02c converges in about two corrections.
+  T02c on 2026-12-14 so that T02c converges in about two corrections,
+  and on 2026-12-15 moved T02e's last finding here (`mxpc5o7f-y77i9g`,
+  F1: a parse output nested 45,000 deep crashed `readParses`). Done on
+  2026-12-15, not yet reviewed or landed. The one probe `cases_refused`
+  runs every refusal of the serialization that can be reached, with its
+  twins. The stage fails on every row whose text differs from the
+  expected list in `test/support/functions.ts`, and prints each such row.
+  Unit tests in `test/docs/functions.test.ts` cover each rule of the
+  readers, and every one of them asserts the whole message. `readParses`
+  refuses nesting deeper than the five levels Lean writes, before any
+  other scan, by one pass with no recursion. The coordinator runs the task's mutants in an isolated
+  copy.
 
 Follow-up: the time `bun run proofs` takes. On GitHub the run for
 `545ec65` took 580 seconds, against 216 for the run before it. That

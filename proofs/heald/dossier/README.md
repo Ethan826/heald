@@ -127,7 +127,10 @@ lands; its Lean column must then equal this list.
 `bun run proofs` regenerates the file from the clean build and fails on
 any byte that differs from the committed one. `proofs/functions.sh`
 describes the stage and its fixtures, and
-`proofs/tools/Functions.lean` the traversal and the serialization.
+`proofs/tools/Functions.lean` the traversal and the serialization. Each
+refusal that the serialization can reach has a negative case, and all of
+them run in one probe, `cases_refused` (task T02f); the inventory checks
+keep their own fixtures.
 
 ### Controls
 

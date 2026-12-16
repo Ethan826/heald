@@ -14,6 +14,9 @@
 // before `readParses` sees the text. In order, `readParses` refuses:
 //
 // - text that is not JSON;
+// - nesting deeper than the five levels Lean's output has (task T02f,
+//   ruling C4), checked by one pass with no recursion before any other
+//   scan, since the lone-surrogate scan recurses;
 // - a key repeated in the raw JSON, which `JSON.parse` would silently drop
 //   (T02c's `duplicateKey`);
 // - a number written in any form but a plain non-negative integer within
@@ -283,6 +286,41 @@ const numberProblem = (json: string, file: string): string | undefined => {
   return bad === undefined
     ? undefined
     : `${file}: Lean's parse writes the number ${bad}; every number in it must be a plain non-negative integer of at most ${String(Number.MAX_SAFE_INTEGER)}`
+}
+
+/**
+ * How deep Lean's parse output nests at most (task T02f, ruling C4): the
+ * array of entries, an entry, its command array, a command, a range.
+ */
+export const maxParseDepth = 5
+
+/**
+ * Whether a JSON text that `JSON.parse` has accepted nests arrays and
+ * objects deeper than `limit` (task T02f, ruling C4). One pass over its
+ * code points, with no recursion, so any depth is safe: outside a string,
+ * `[` and `{` go one level down and `]` and `}` one up; a `"` opens a
+ * string, and inside it a backslash escapes the next code point and an
+ * unescaped `"` closes it, so a bracket inside a string is not counted.
+ */
+const nestsDeeper = (json: string, limit: number): boolean => {
+  let depth = 0
+  let inString = false
+  let escaped = false
+  for (const unit of json) {
+    if (inString) {
+      if (escaped) escaped = false
+      else if (unit === "\\") escaped = true
+      else if (unit === '"') inString = false
+    } else if (unit === '"') {
+      inString = true
+    } else if (unit === "[" || unit === "{") {
+      depth += 1
+      if (depth > limit) return true
+    } else if (unit === "]" || unit === "}") {
+      depth -= 1
+    }
+  }
+  return false
 }
 
 /** A lone surrogate: with the `u` flag, a surrogate pair is one code point and does not match. */
@@ -572,6 +610,7 @@ const entryProblem = (parses: ReadonlyArray<Parsed>, sources: ReadonlyArray<Sour
 /** The decoded value as `Parsed` entries, after the raw checks, or the first reason to refuse it, without the raw excerpt. */
 const decoded = (json: string, file: string, sources: ReadonlyArray<Source>): Result.Result<ReadonlyArray<Parsed>, string> =>
   Result.flatMap(parseJson(json, file), (value) => {
+    if (nestsDeeper(json, maxParseDepth)) return Result.fail(`${file}: Lean's parse nests deeper than ${String(maxParseDepth)} levels`)
     const problem = duplicateKey(json, file) ?? numberProblem(json, file) ?? surrogateIn(value, `${file}: the value at $`)
     if (problem !== undefined) return Result.fail(problem)
     return Result.flatMap(
@@ -593,7 +632,8 @@ const decoded = (json: string, file: string, sources: ReadonlyArray<Source>): Re
  * `json` is the raw text at `file`; `sources` lists, in order, exactly the
  * files the output must have entries for, each with its source text. It
  * fails closed, naming `file` and ending with the raw text by `rawExcerpt`,
- * when the text is not JSON; when an object repeats a key (T02c's
+ * when the text is not JSON; when it nests deeper than `maxParseDepth`
+ * (checked before any other scan); when an object repeats a key (T02c's
  * `duplicateKey`); when a number is not a plain non-negative safe integer;
  * when a key or string holds a lone surrogate; when the value does not
  * decode by `ParseOutput`; when the entries are not exactly `sources`, in

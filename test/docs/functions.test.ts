@@ -1,7 +1,12 @@
 // The readers of the digest stage (task T02c, correction 1), run directly
-// on fixture texts. T02f adds the rest of the malformed-input cases here.
+// on fixture texts, with the rest of the malformed-input cases of task
+// T02f's ruling C3 and the comparison of its probe cases_refused (C1).
 //
 // Facts:
+// - Each rule of readTexts, readRequired, readFunctions and applyEdits
+//   refuses its input with its own message, asserted whole.
+// - The comparison of cases_refused names every wrong row, and fails a
+//   dropped row as a wrong count.
 // - The tool's JSON is refused, naming the item, when an object repeats a
 //   key (JSON.parse would keep only the last) or a field holds a lone
 //   surrogate (UTF-8 conversion would turn it into U+FFFD).
@@ -24,11 +29,15 @@ import {
   decodeUtf8,
   diffProblems,
   digestOf,
+  functionsPath,
   orderProblems,
   probeOf,
   readFile,
+  readFunctions,
   readRequired,
   readTexts,
+  refusedProblems,
+  refusedRows,
   requiredPath,
 } from "../support/functions.ts"
 import { readText } from "../support/statements.ts"
@@ -101,6 +110,104 @@ describe("readTexts", () => {
     const read = readTexts(json, "x.json", ["A"])
     expect(Result.isSuccess(read) ? read.success.map((text) => text.text) : []).toEqual(["x\u{1F600}"])
   })
+
+  // Task T02f, ruling C3: each rule's own message, asserted whole, since some
+  // rows share a guard and a later rule may refuse the same input otherwise.
+  const ok = '{"name":"A","text":"t"}'
+  it.each([
+    { label: "text that is not JSON", json: "[", names: [], message: "x.json is not valid JSON" },
+    { label: "a value that is not an array", json: "{}", names: [], message: "x.json: it is not a JSON array" },
+    { label: "an item that is null", json: "[null]", names: ["A"], message: "x.json: item 1 is not an object" },
+    { label: "an item that is []", json: "[[]]", names: ["A"], message: "x.json: item 1 is not an object" },
+    {
+      label: "an extra field",
+      json: '[{"name":"A","text":"t","x":1}]',
+      names: ["A"],
+      message: "x.json: item 1 has the fields [name, text, x]; expected exactly name and text",
+    },
+    { label: "a missing field", json: '[{"name":"A"}]', names: ["A"], message: "x.json: item 1 has the fields [name]; expected exactly name and text" },
+    { label: "a name that is not a string", json: '[{"name":1,"text":"t"}]', names: ["A"], message: "x.json: item 1: its field name is not a string" },
+    { label: "a text that is not a string", json: '[{"name":"A","text":1}]', names: ["A"], message: "x.json: item 1: its field text is not a string" },
+    // ruling C4: readTexts has no nesting limit, since it never recurses into
+    // an item's fields. Ten levels only: the repeated-key scan's cost grows
+    // with the square of the depth.
+    {
+      label: "a text ten levels deep",
+      json: `[{"name":"A","text":${"[".repeat(10)}${"]".repeat(10)}}]`,
+      names: ["A"],
+      message: "x.json: item 1: its field text is not a string",
+    },
+    { label: "too few texts", json: `[${ok}]`, names: ["A", "B"], message: "x.json: it has 1 texts; expected 2" },
+    { label: "too many texts", json: `[${ok},{"name":"B","text":"t"}]`, names: ["A"], message: "x.json: it has 2 texts; expected 1" },
+    {
+      label: "two names swapped",
+      json: '[{"name":"B","text":"t"},{"name":"A","text":"t"}]',
+      names: ["A", "B"],
+      message: "x.json: item 1 is B; expected A",
+    },
+  ])("refuses $label with its own message", ({ json, names, message }) => {
+    expect(readTexts(json, "x.json", names)).toEqual(Result.fail(message))
+  })
+
+  it("reads a well-formed array whole (twin)", () => {
+    expect(readTexts('[{"name":"A","text":"t"},{"name":"B","text":"u"}]', "x.json", ["A", "B"])).toEqual(
+      Result.succeed([
+        { name: "A", text: "t" },
+        { name: "B", text: "u" },
+      ]),
+    )
+  })
+})
+
+// Task T02f, ruling C3: the required list's rules, each with its own message.
+describe("readRequired", () => {
+  it.each([
+    { label: "an empty file", text: "", message: "x.txt is empty" },
+    { label: "no final newline", text: "Heald.a", message: "x.txt: it does not end with a newline" },
+    { label: "a blank line", text: "Heald.a\n\nHeald.b\n", message: "x.txt: line 2 is blank" },
+    { label: "a -- comment", text: "Heald.a\n-- note\n", message: "x.txt: line 2 is a comment: -- note" },
+    { label: "a # comment", text: "Heald.a\n# note\n", message: "x.txt: line 2 is a comment: # note" },
+    { label: "a // comment", text: "Heald.a\n// note\n", message: "x.txt: line 2 is a comment: // note" },
+    { label: "a name with a space", text: "Heald.a b\n", message: 'x.txt: line 1 is not one plain Lean name: "Heald.a b"' },
+    { label: "a name with an empty component", text: "Heald..a\n", message: 'x.txt: line 1 is not one plain Lean name: "Heald..a"' },
+    { label: "a name with a non-ASCII letter", text: "Heald.é\n", message: 'x.txt: line 1 is not one plain Lean name: "Heald.é"' },
+  ])("refuses $label with its own message", ({ text, message }) => {
+    expect(readRequired(text, "x.txt")).toEqual(Result.fail(message))
+  })
+
+  it.each([
+    { path: requiredPath, count: 65 },
+    { path: "proofs/heald/dossier/controls-required.txt", count: 14 },
+  ])("reads the committed $path (twin)", ({ path, count }) => {
+    const names = Result.flatMap(readFile(path), (text) => readRequired(text, path))
+    expect(Result.isSuccess(names) ? names.success.length : names.failure).toBe(count)
+  })
+})
+
+// Task T02f, ruling C3: the lines of a functions.txt, each with its own message.
+describe("readFunctions", () => {
+  const digits = (count: number): string => "0123456789abcdef".repeat(5).slice(0, count)
+  const badLine = (line: string): string => `x.txt: line 1 is not \`<name> <64 lowercase hex digits>\`: ${line}`
+
+  it.each([
+    { label: "no final newline", text: `Heald.a ${digits(64)}`, message: "x.txt: it does not end with a newline" },
+    { label: "an empty file", text: "", message: "x.txt: it does not end with a newline" },
+    { label: "a line with no digest", text: "Heald.a\n", message: badLine("Heald.a") },
+    { label: "63 digits", text: `Heald.a ${digits(63)}\n`, message: badLine(`Heald.a ${digits(63)}`) },
+    { label: "65 digits", text: `Heald.a ${digits(65)}\n`, message: badLine(`Heald.a ${digits(65)}`) },
+    { label: "an uppercase digit", text: `Heald.a A${digits(63)}\n`, message: badLine(`Heald.a A${digits(63)}`) },
+  ])("refuses $label with its own message", ({ text, message }) => {
+    expect(readFunctions(text, "x.txt")).toEqual(Result.fail(message))
+  })
+
+  it("reads a line of 64 lowercase hex digits (twin)", () => {
+    expect(readFunctions(`Heald.a ${digits(64)}\n`, "x.txt")).toEqual(Result.succeed([{ name: "Heald.a", digest: digits(64) }]))
+  })
+
+  it("reads the committed functions.txt (twin)", () => {
+    const lines = Result.flatMap(readFile(functionsPath), (text) => readFunctions(text, functionsPath))
+    expect(Result.isSuccess(lines) ? lines.success.length : lines.failure).toBe(65)
+  })
 })
 
 describe("decodeUtf8", () => {
@@ -140,12 +247,26 @@ describe("readFile", () => {
   it("refuses a file it cannot read, naming the path", () => {
     expect(failureOf(readFile("proofs/heald/dossier/no-such-file.txt"))).toBe("cannot read proofs/heald/dossier/no-such-file.txt")
   })
+
+  // Task T02f, ruling C3: the committed fixture is a well-formed text array
+  // except for one 0xFF byte in its text field, so a replacing decoder would
+  // read it as valid JSON.
+  it("refuses the committed file with a 0xFF byte, naming the path", () => {
+    const path = "test/docs/fixtures/functions/invalid-utf8.json"
+    expect(readFile(path)).toEqual(Result.fail(`${path} is not well-formed UTF-8`))
+  })
 })
 
 describe("applyEdits", () => {
   it("refuses an anchor that starts at two overlapping offsets", () => {
     expect(failureOf(applyEdits("aaa", "f.lean", [{ anchor: "aa", replacement: "b" }]))).toBe(
       'f.lean: the fixture anchor "aa" occurs 2 times; expected once',
+    )
+  })
+
+  it("refuses an anchor that is absent", () => {
+    expect(applyEdits("ab", "f.lean", [{ anchor: "zz", replacement: "b" }])).toEqual(
+      Result.fail('f.lean: the fixture anchor "zz" occurs 0 times; expected once'),
     )
   })
 
@@ -186,6 +307,36 @@ describe("the fixture registries", () => {
   it("looks a registered digest fixture and case up, and reads their missing texts (twin)", () => {
     expect(diffProblems("go_body", "no-such-tmp")).toEqual(["cannot read no-such-tmp/functions-analysis_base.json"])
     expect(caseProblems("roots", "no-such-tmp")).toEqual(["cannot read no-such-tmp/functions-cases_base.json"])
+  })
+})
+
+// Task T02f, ruling C1: the comparison the stage makes on the probe
+// cases_refused's JSON.
+describe("refusedProblems", () => {
+  const arrayOf = (rows: ReadonlyArray<readonly [string, string]>): string => JSON.stringify(rows.map(([name, text]) => ({ name, text })))
+
+  it("finds nothing when every row gives its expected text (twin)", () => {
+    expect(refusedProblems(arrayOf(refusedRows), "r.json")).toEqual([])
+  })
+
+  it("names both of two wrong rows in one array", () => {
+    const rows = refusedRows.map(([name, text]): readonly [string, string] =>
+      name === "axiom" ? [name, "accepted"] : name === "fuel" ? [name, "something else"] : [name, text],
+    )
+    expect(refusedProblems(arrayOf(rows), "r.json")).toEqual([
+      'functions: cases_refused: the row axiom gives "accepted"; expected "Heald.Cases.refusedAxiom is an axiom, which the serialization does not handle (ruling C4)"',
+      'functions: cases_refused: the row fuel gives "something else"; expected "the traversal ran out of fuel (ruling C2)"',
+    ])
+  })
+
+  it("fails a dropped row as a wrong count", () => {
+    expect(refusedProblems(arrayOf(refusedRows.slice(1)), "r.json")).toEqual([
+      `functions: r.json: it has ${String(refusedRows.length - 1)} texts; expected ${String(refusedRows.length)}`,
+    ])
+  })
+
+  it("lists the 21 rows of ruling C2", () => {
+    expect(refusedRows.length).toBe(21)
   })
 })
 

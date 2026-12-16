@@ -28,7 +28,7 @@ import { boundaryNames, boundaryParsedDir, compareJson } from "../support/comman
 import { placementFromJson } from "../support/controls.ts"
 import { readFile } from "../support/functions.ts"
 import { contextOf, examplesModule, expectedFiles, placedOf, placementPath, plansOf, type Plan, readInputs, rootModule, sources } from "../support/modules.ts"
-import { onlySource, rawExcerpt, readParseBytes, readParses, type Source } from "../support/parse.ts"
+import { malformedParse, onlySource, rawExcerpt, readParseBytes, readParses, refusal, type Source } from "../support/parse.ts"
 import { parseJson } from "../support/statements.ts"
 
 declare const process: { cwd: () => string }
@@ -531,6 +531,94 @@ describe("M: meaning against the source", () => {
     expect(readParses(raw, J, onlySource(EX, text))).toEqual(
       Result.fail(`${J}: Lean's parse of ${EX} places code in no command, between command 1 and command 2: "th"; ${rawExcerpt(raw)}`),
     )
+  })
+})
+
+// Task T02f, ruling C4: Lean's parse nests five levels at most (the array
+// of entries, an entry, its command array, a command, a range), so the
+// boundary refuses deeper nesting right after `parseJson` accepts the text
+// and before any other scan, which recursed and crashed at 45,000 levels.
+// Each refusal is asserted whole, from `readParses` and from both
+// consumers. The genuine entry sits at depth 2, so an extra field on it
+// holding k nested arrays brings the depth to 2 + k.
+describe("C4: nesting deeper than Lean's parse", () => {
+  const anchor = '"path":"Heald/Examples.lean"'
+  /** The genuine Examples parse with `fields` added to its entry, after its path. */
+  const withFields = (fields: string): string => rawEdit(anchor, `${anchor},${fields}`)
+  /** `depth` nested arrays, empty at the bottom. */
+  const arrays = (depth: number): string => `${"[".repeat(depth)}${"]".repeat(depth)}`
+  const nests = `${J}: Lean's parse nests deeper than 5 levels`
+  /** `readParses` and both consumers refuse `raw` with exactly `reason`, followed by the raw excerpt. */
+  const refusedWith = (raw: string, reason: string): void => {
+    const c: Case = { id: "C4", label: "", raw }
+    const message = refusal(reason, raw)
+    expect(boundaryOf(c)).toEqual(Result.fail(message))
+    expect(comparatorOf(c)).toEqual([message])
+    expect(stageOf(c)).toEqual(Result.fail(message))
+  }
+
+  it.each([
+    { label: "45,000 nested arrays", value: arrays(45_000) },
+    { label: "45,000 nested objects", value: `${'{"a":'.repeat(45_000)}0${"}".repeat(45_000)}` },
+  ])("refuses $label in an extra field by the nesting limit", ({ value }) => {
+    refusedWith(withFields(`"extra":${value}`), nests)
+  })
+
+  it("refuses an extra field that brings the depth to exactly six by the nesting limit", () => {
+    refusedWith(withFields(`"extra":${arrays(4)}`), nests)
+  })
+
+  // Each raw text below has a second defect that another scan refuses on
+  // its own; the nesting message shows that the limit runs before it.
+  it.each([
+    { label: "a repeated key", fields: `"extra":${arrays(4)},${anchor}`, alone: `${anchor},${anchor}` },
+    { label: "a number written 1.0", fields: `"extra":${arrays(4)},"n":1.0`, alone: `${anchor},"n":1.0` },
+    { label: "a lone surrogate", fields: `"extra":${arrays(4)},"s":"\\ud800"`, alone: `${anchor},"s":"\\ud800"` },
+  ])("refuses depth six together with $label by the nesting limit, which runs first", ({ fields, alone }) => {
+    refusedWith(withFields(fields), nests)
+    const out = readParses(rawEdit(anchor, alone), J, onlySource(EX, exText))
+    expect(Result.isFailure(out) ? out.failure : "ACCEPTED").not.toContain("nests deeper")
+    expect(Result.isFailure(out) ? "refused" : "ACCEPTED").toBe("refused")
+  })
+
+  it("refuses an extra field that brings the depth to exactly five by the decode, not the limit", () => {
+    refusedWith(withFields(`"extra":${arrays(3)}`), `${malformedParse(J)}: Expected no excess property\n  at [0]["extra"]`)
+  })
+
+  // Brackets inside a string are not nesting. The boundary accepts a parse
+  // with a message, and both consumers refuse it by that message (S7), so
+  // each case asserts the message's diagnostic. In the last case the first
+  // message ends in an escaped backslash: a scanner that took its closing
+  // quote for an escaped one would read the second message's brackets as
+  // nesting.
+  it.each([
+    { label: "a message of six brackets", messages: ["[[[[[["] },
+    { label: "a message with an escaped quote before the brackets", messages: ['a"[[[[[['] },
+    { label: "a message that ends in an escaped backslash, then one of brackets", messages: ["[[[[[[\\", "[[[[[["] },
+  ])("does not count the brackets in $label", ({ messages }) => {
+    const c: Case = { id: "C4", label: "", raw: withEntry((e) => (e.messages = messages)) }
+    const out = boundaryOf(c)
+    expect(Result.isSuccess(out) ? "accepted" : out.failure).toBe("accepted")
+    expect(comparatorOf(c)).toEqual(messages.map((message) => `${EX}: Lean's parser: ${message}`))
+    expect(stageOf(c)).toEqual(Result.fail(`${EX}: Lean's parser: ${messages[0] ?? ""}`))
+  })
+
+  it("refuses text that is not JSON and nests deeper than five as not JSON", () => {
+    refusedWith(`${arrays(8)}]`, `${J} is not valid JSON`)
+  })
+
+  // Each committed parse is read as committed, for the path its own entry
+  // names: a real file under proofs/heald, or a boundary source.
+  it("accepts all 16 committed genuine parses", () => {
+    const verdicts = boundaryNames().map((name) => {
+      const raw = parsedRaw(name)
+      const path = String(objOf(arrOf(valueOf(raw))[0]).path)
+      const text = name.startsWith("synthetic-") ? must(`test/docs/fixtures/boundary/${name.replace(/^synthetic-/u, "")}.lean`) : must(`proofs/heald/${path}`)
+      const out = readParses(raw, J, onlySource(path, text))
+      return [name, Result.isSuccess(out) ? "accepted" : out.failure] as const
+    })
+    expect(verdicts.length).toBe(16)
+    expect(verdicts.filter(([, verdict]) => verdict !== "accepted")).toEqual([])
   })
 })
 
