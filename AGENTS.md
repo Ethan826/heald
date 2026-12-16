@@ -17,9 +17,10 @@ T02b turned the axioms gate on there and proved the laws L7, L9 and
 L13. T02d cross-checks the Statement blocks with the CommonMark
 reference parser, and T02c added the digests of the executable
 definitions (`proofs/heald/functions.txt`). T02e pinned the fourteen
-kernel controls the owner approved (`proofs/heald/controls.txt`).
-`src/` does not exist yet. The next work is tranche T02f
-(`docs/backlog.md`).
+kernel controls the owner approved (`proofs/heald/controls.txt`), and
+T02f tested every refusal of the digest tool and its readers. `src/` does
+not exist yet. The next work is tranche T03, the Domain layer (section 17
+of the design).
 
 ## Principle
 

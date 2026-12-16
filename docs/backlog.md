@@ -267,21 +267,23 @@ in about two corrections. The tasks run in this order:
   arrive with their `Admissible` controls; and A3n as the negative
   control for A4, which is itself an unproved proposition and comes with
   the tranche that proves it.
-- T02f (`docs/plans/2026-12-14-t02f-digest-rejections-task.md`): the
-  rejection fixtures for the digest tools, which answer finding F8 of
-  T02c's task review `mxnjsv5j-d6dssk`. The owner moved them out of
-  T02c on 2026-12-14 so that T02c converges in about two corrections,
-  and on 2026-12-15 moved T02e's last finding here (`mxpc5o7f-y77i9g`,
-  F1: a parse output nested 45,000 deep crashed `readParses`). Done on
-  2026-12-15, not yet reviewed or landed. The one probe `cases_refused`
-  runs every refusal of the serialization that can be reached, with its
-  twins. The stage fails on every row whose text differs from the
-  expected list in `test/support/functions.ts`, and prints each such row.
-  Unit tests in `test/docs/functions.test.ts` cover each rule of the
-  readers, and every one of them asserts the whole message. `readParses`
-  refuses nesting deeper than the five levels Lean writes, before any
-  other scan, by one pass with no recursion. The coordinator runs the task's mutants in an isolated
-  copy.
+- T02f (`docs/plans/2026-12-14-t02f-digest-rejections-task.md`): a test
+  for every refusal of the digest tool and its readers. With T02c it
+  answers finding F8 of T02c's task review `mxnjsv5j-d6dssk`. It also
+  fixes T02e's last finding (`mxpc5o7f-y77i9g`, F1): a parse output
+  nested 45,000 deep crashed `readParses`, which now refuses nesting
+  deeper than the five levels Lean writes before any other scan. It
+  landed on 2026-12-15 as `e04f5a4`, from session `mxpfk3fb-kju77f`,
+  after one correction. The coordinator's 57 mutants were all caught.
+  `tl account` found the session's record complete and no path in the
+  commit from outside the session.
+
+Follow-up from T02f's gate review (`mxpic8ya-142vof`, minor, recorded
+under the owner's rule on late findings): three tests in
+`test/docs/boundary-review.test.ts` pair depth six with a second defect
+and then show that the defect alone is refused. That second check accepts
+any refusal. Build the deep and the shallow input from one shared defect,
+and assert the shallow input's whole message.
 
 Follow-up: the time `bun run proofs` takes. On GitHub the run for
 `545ec65` took 580 seconds, against 216 for the run before it. That
