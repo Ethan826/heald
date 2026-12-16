@@ -1,210 +1,159 @@
-# T02f: the rejection fixtures of the digest tool
+# T02f: what the digest tool and its readers refuse
 
 ## Task
 
-This task runs after T02e lands. The tranches run in this order: T02d,
-the CommonMark cross-check
-(`docs/plans/2026-12-14-t02d-commonmark-task.md`); T02c, the digests of
-the executable definitions (`docs/plans/2026-12-14-t02c-digests-task.md`);
-T02e, the kernel controls (`docs/plans/2026-12-14-t02e-controls-task.md`);
-then T02f, this task.
+The digest tool and its readers refuse many kinds of malformed input.
+Most of those refusals have no test, so one could be deleted and every
+check would stay green. Add a test for each, in the two tables below, and
+fix the one refusal that is wrong: a deeply nested parse output crashes
+the reader.
 
-Codex's task review of T02c (`mxnjsv5j-d6dssk`) raised this finding.
-Verbatim, without its source links:
+Nothing else is in scope. The coordinator listed every refusal from the
+code at `545ec65` before writing this task, and ran the Lean ones. They
+all work already. T02c's task review (`mxnjsv5j-d6dssk`, finding F8)
+asked for these tests, and the owner moved them here on 2026-12-14. The
+crash is T02e's last finding (`mxpc5o7f-y77i9g`, F1), moved here by the
+owner on 2026-12-15.
 
-```text
-F8. Add the missing rejection fixtures. Both helper negatives exercise `opaqueInfo`. They cannot distinguish the remaining unsupported declarations, attributes, or malformed expression cases. The plan also lacks named negatives for malformed required-list input, malformed JSON, and missing or repeated edit anchors. Add checker-level fixtures and passing twins for these branches. For recursive `partial def`, expect the opaque diagnostic. A nonrecursive `partial def` that Lean lowers to an ordinary definition belongs to the existing source check, since the kernel representation does not preserve that spelling.
-```
-
-The owner's ruling of 2026-12-14 split the answer to that finding. T02c
-writes every refusal as behavior and tests the opaque refusal with two
-helpers, `opaque_helper` and `partial_helper`. T02f adds the negative
-fixtures, each with a passing twin, for every other refusal branch:
-the other refused kinds and attributes, the refused expressions, and the
-malformed inputs and edit anchors. A refusal that already works stays
-as it is. If a fixture shows a refusal missing or wrong, this task fixes
-it.
-
-Read AGENTS.md; the T02c task, rulings C3 (the serialization), C4 (what
-it refuses), C5 (where the checks run), C6 (its fixtures) and C7 (its
-mutants); the T02e task's "Input domain" section, which reuses T02c's
-list reader for `controls-required.txt`; `proofs/functions.sh`;
-`proofs/tools/Functions.lean` and `FunctionsCases.lean`;
-`test/support/functions.ts`; `test/support/lean.ts:302`; and the skill
-`gate-integrity`.
-
-### The coordinator's probes (2026-12-14)
-
-Each probe was a scratch file outside the repository, elaborated with
-`lake env lean` in the built `proofs/heald`.
-
-1. In a file importing `Heald.Attr`, under `namespace Heald`, Lean
-   reports: `caseAx` (an `axiom`) as an axiom; `caseOpaque` (an
-   `opaque`) as opaque; `caseUnsafe` (an `unsafe def`) as a definition
-   with safety unsafe; `caseImpl`, a definition with
-   `@[implemented_by caseImplTarget]`, with `implemented_by (some
-   Heald.caseImplTarget)`; `caseExtern`, a definition with
-   `@[extern "heald_case"]`, with `extern true`; and `casePartial`, a
-   recursive `partial def`, as opaque, with neither the partial flag
-   nor `implemented_by`.
-2. A non-recursive `partial def ph (n : Nat) : Nat := n` becomes an
-   ordinary safe definition. The kernel keeps nothing of the spelling.
-3. Values built directly: a `ConstantInfo.quotInfo` and a
-   `ConstantInfo.defnInfo` with safety `partial` construct, and they
-   classify as a quotient and a partial definition (`isPartial` true). A
-   safe `defnInfo` classifies as a definition.
-4. The probe encoder rendered a free variable as `!FVAR` and a level
-   metavariable inside a sort as `T(!MVAR)`. Those were the probe's
-   placeholders; T02c's tool refuses them instead.
+Read AGENTS.md; `proofs/tools/Functions.lean` (`refusal`, `encodeExpr`,
+`encodeLevel`, `Scope.caseText`, `Scope.walk`, `writeTexts`);
+`proofs/tools/FunctionsCases.lean`; `proofs/functions.sh`;
+`test/support/functions.ts`; `decoded` and `readParses` in
+`test/support/parse.ts`; `test/docs/functions.test.ts`;
+`test/docs/boundary-review.test.ts`; and the skills `gate-integrity` and
+`test-first`.
 
 ## Input domain
 
-- The tree as T02c and T02e leave it, to the extent their tasks fix it:
-  `proofs/functions.sh`, which `proofs/check.sh` calls and
-  `bun run proofs:functions` runs alone; `proofs/tools/Functions.lean`,
-  whose traversal and serialization take a constant or an expression as
-  root and refuse what T02c's ruling C4 lists;
-  `proofs/tools/FunctionsCases.lean` with T02c's controlled cases;
-  `test/support/functions.ts` with the required-list reader, the JSON
-  reader, the hash reader and the fixture generator with its anchors;
-  `functions.txt`, `functions-required.txt`, `controls.txt` and
-  `controls-required.txt` committed, the last read by the same list
-  reader. Check the T02c and T02e handoffs for the names they report. If
-  these files do not offer what this paragraph says, stop and say so in
-  a blocked handoff.
-- Mathlib and its dependencies are staged in
-  `proofs/heald/.lake/packages` (7.2 GB, ignored by git). The sandbox has
-  no network: never run `lake update`, `lake exe cache get` or anything
-  else that fetches, and never delete anything under
-  `proofs/heald/.lake/packages`. The gate removes and rebuilds
-  `proofs/heald/.lake/build`, as its witness requires; remove that
-  directory no other way.
-- Lean 4.35.0 and the pinned Mathlib. No other dependency.
+- The tree at this task's commit. `proofs/functions.sh` runs the Lean
+  probes; `bun run test` runs the readers' unit tests.
+- `test/docs/fixtures/functions/invalid-utf8.json` is committed already.
+  It is a well-formed text array except for one byte, 0xFF, inside the
+  text field. Do not edit it: the sandbox cannot write such a file.
+- The sandbox runs only the three check commands, and has no network.
+- `proofs/heald/.lake/packages` is never touched.
 
-Outside the domain: a refusal that cannot be shown without changing an
-approved definition, `functions.txt` or `controls.txt`. Make no such
-change; end with a blocked handoff naming it.
+Out of scope, settled by the owner on 2026-12-15:
+- the boundary trusts the pinned Lean's own description of a file, so a
+  well-formed description that disagrees with Lean's syntax tree is not
+  a case;
+- a fixture or check that fails closed on a contrived source is not a
+  defect.
 
-## Rulings (coordinator, 2026-12-14; all settled)
+## Rulings (coordinator, 2026-12-15; all settled)
 
-### C1. The refused kinds and attributes
+### C1. One Lean run for all the Lean refusals
 
-The cases file gains one negative per refused kind or attribute, under
-`Heald.Cases`, each serialized as a constant root. Each fails closed,
-and its message names the constant and the kind or attribute:
-- an `axiom`;
-- an `opaque`;
-- a recursive `partial def`, which must give the opaque message (probe
-  1);
-- an `unsafe def`;
-- a safe definition with `implemented_by`;
-- a safe definition with `extern`;
-- a quotient and a definition whose safety is `partial`, built as
-  `ConstantInfo` values (probe 3), since no declaration in a heald
-  module produces them, and passed to the same kind check the traversal
-  uses.
+Each Lean start costs time, and the functions stage already makes 22. Add
+exactly one probe, `cases_refused`. It holds every row of the Lean table,
+catches each result, and writes one JSON array in `writeTexts`' shape: the
+row's name, and either `accepted` or the exact message. A row that is
+accepted must not stop the others. `functions.ts` reads the array with
+`readTexts` and compares each row with its expected text. A failure
+lists every row that differs. `proofs/functions.sh` prints one line for the probe.
 
-The twin is a safe definition with neither attribute, which passes. One
-more case shows that refusal applies to reached constants as well as
-roots: a safe definition that mentions the `axiom` fails, and the message
-gives the axiom.
+The declarations go in that probe's own source. `FunctionsCases.lean`
+gets none of them, since its other probes must stay free of an `axiom`.
 
-The non-recursive `partial def` is not a kernel case (probe 2). Its
-guard is the existing source check, which rejects the token `partial` in
-every Lean file under `proofs/heald` (`test/support/lean.ts:302`). Add a
-unit test that `forbiddenIn` reports `partial` in a non-recursive
-`partial def`, and add the case to the cases file as one the serializer
-accepts, with a comment that says why.
+### C2. The Lean table
 
-### C2. The refused expressions
+The coordinator ran every row in one scratch file on 2026-12-15, with
+these results. `[C4]` stands for `, which the serialization does not
+handle (ruling C4)`. The names are under `Heald.Cases`.
 
-The cases file gains expression roots, built as `Expr` values: a free
-variable, a metavariable, and a sort over a level metavariable. Each
-fails closed, naming what it found. The twin is a closed expression, such
-as `fun x : Nat => x`, which passes.
+| Row | Expected |
+| --- | --- |
+| an `axiom` | `Heald.Cases.refusedAxiom is an axiom[C4]` |
+| an `opaque` | `Heald.Cases.refusedOpaque is an opaque constant[C4]` |
+| a recursive `partial def` | `Heald.Cases.refusedLoop is an opaque constant[C4]` |
+| an `unsafe def` | `Heald.Cases.refusedUnsafe is unsafe (a definition)[C4]` |
+| a definition with `implemented_by` | `Heald.Cases.refusedImplemented has the attribute implemented_by[C4]` |
+| a definition with `extern` | `Heald.Cases.refusedExtern has the attribute extern[C4]` |
+| a safe definition whose value is the axiom | `Heald.Cases.refusedAxiom is an axiom[C4]` |
+| `refusal` on a `quotInfo` value | `Heald.Cases.synthetic is a quotient` |
+| `refusal` on a `defnInfo` value with safety `partial` | `Heald.Cases.synthetic is a partial definition` |
+| a free variable under a lambda | `an expression holds a free variable (y)[C4]` |
+| a metavariable | `an expression holds a metavariable (m)[C4]` |
+| a level metavariable inside a `max`, in a constant's levels | `an expression holds a level metavariable (u)[C4]` |
+| `Scope.walk` with no fuel and one pending name | `the traversal ran out of fuel (ruling C2)` |
+| a plain definition | accepted |
+| a non-recursive `partial def` | accepted: Lean keeps nothing of the spelling, and `forbiddenIn` refuses the token in `proofs/heald` (tested at `test/docs/statements.test.ts:810`) |
+| `fun x : Nat => x` | accepted |
+| `refusal` on the same `defnInfo` value with safety `safe` | accepted |
 
-### C3. Malformed inputs and anchors
+Two refusals in `Functions.lean` cannot be reached, because an earlier
+check always refuses first: `constantFields`' last case (`refusal` runs
+before it) and the visit of a name absent from the environment (`push`
+checks existence). Leave both as they are and add no row.
 
-Unit tests in `test/docs/functions.test.ts` (vitest, `bun run test`)
-call the readers of `test/support/functions.ts`. Each negative asserts
-its own message, which names the item:
-- the required-list reader, on a blank line, a comment line, a repeated
-  line, a line that is not a plain Lean name, a missing final newline,
-  and an empty file. The twins are the committed `functions-required.txt`
-  and `controls-required.txt`;
-- the JSON reader, on text that is not JSON, a value that is not an
-  array, an object with an extra field, one missing a field, a field
-  that is not a string, and names out of the required order. The twin is
-  a well-formed array for the committed list;
-- the fixture generator, on an anchor that does not occur and one that
-  occurs twice. The twin is each anchor of T02c's fixtures applied to its
-  committed source.
+### C3. The readers' table
 
-Export a reader that is not yet exported if a test needs it, with a
-TSDoc comment. Change no reader's behavior except to add a missing
-refusal, and report each such change.
+Unit tests, each asserting the whole message. Those marked "tested" exist
+and stay unchanged.
 
-Added by the coordinator when T02c landed (T02c's ruling R14): T02c
-tests strict UTF-8 decoding only on bytes in memory, because its sandbox
-could not write a binary file. So a `readFile` that bypassed
-`decodeUtf8` would pass every test. Before T02f's session the
-coordinator commits a binary fixture,
-`test/docs/fixtures/functions/invalid-utf8.json`, whose text field holds
-the byte 0xFF. A test reads it through `readFile` and expects the
-refusal that names its path. The mutant is `readFile` returning to
-`readFileSync(path, "utf8")`.
+| Layer | `readFile` and `readTexts` | `readRequired` | `readFunctions` | `applyEdits` |
+| --- | --- | --- | --- | --- |
+| Bytes | `invalid-utf8.json` through `readFile`, with the path in the message; in-memory bytes (tested) | the same reader | the same reader | none |
+| Raw text | not JSON; a repeated key (tested); nesting (C4) | empty file; no final newline | no final newline; empty file | empty anchor (tested) |
+| Shape | not an array; an item that is `null`; an item that is `[]`; an extra field; a missing field; `name` not a string; `text` not a string; a lone surrogate (tested) | a blank line; a `--` comment; a `#` comment; a `//` comment; a name with a space; a name with an empty component; a name with a non-ASCII letter | a line with no digest; 63 digits; an uppercase digit | none |
+| Meaning | too few texts; too many; two names swapped | a repeated line | order (tested, `orderProblems`) | an anchor that is absent; one that starts twice (tested) |
 
-Added by the coordinator when T02e landed (gate review
-`mxpc5o7f-y77i9g`, moved here by the owner): the scan for lone
-surrogates in `test/support/parse.ts` recurses, so a JSON value nested
-45,000 deep overflows the stack. The reader then throws, where it should
-refuse the file with its name and a bounded excerpt. Walk the decoded
-value iteratively. The test sends that value through both consumers,
-`compareJson` and `placementFromJson`, with a shallow value as the twin.
-The mutant is the recursive scan.
+Twins: both committed required lists through `readRequired`, the
+committed `functions.txt` through `readFunctions`, a well-formed array
+through `readTexts`, and an anchor that occurs once.
 
-### C4. Mutants to run and report
+Change no reader's behavior or message. If a row shows a reader
+accepting what the table refuses, stop and report it in a blocked
+handoff.
 
-As T02c's ruling C7 says: make each mutant as an edit to the tool's own
-files in the worktree, never as a file in `proofs/.tmp`; run
-`bun run proofs:functions` for the Lean cases and `bun run test` for the
-unit tests; restore the file and confirm `git diff` shows nothing for
-it. A mutant counts as caught only when its own fixture fails by its own
-assertion. At least:
-- each refused kind and attribute accepted in turn: its case in ruling
-  C1;
-- refusal checked at the root only: the reached-axiom case;
-- each refused expression accepted in turn: its case in ruling C2;
-- each reader rule removed in turn: its unit test;
-- the anchor count check removed: both anchor tests.
+### C4. The nesting limit
 
-### C5. Records
+`readParses` crashes with a `RangeError` on a parse output holding a value
+nested 45,000 deep, because its scan for lone surrogates recurses. At
+400,000 levels the repeated-key scan took over a minute before the
+coordinator stopped it.
 
-- `proofs/heald/dossier/README.md`: one sentence that the digest tool's
-  refusals each have a negative fixture.
-- `docs/backlog.md`, under "T02b and T02c": review `mxnjsv5j-d6dssk`'s
-  F8 answered by T02c and T02f together, with both tasks' paths.
+Lean's output nests exactly five levels at most: an array of entries, an
+entry, its command array, a command, a range. So `decoded` refuses deeper
+nesting before any other scan of the text. A single pass over the JSON's
+strings and brackets counts the depth, which needs no recursion and
+handles a bracket inside a string. The message is `<file>: Lean's parse
+nests deeper than 5 levels`, and the usual excerpt follows it. Leave the
+surrogate scan and the repeated-key scan as they are: at five levels
+neither has the problem.
 
-### C6. The Lean toolchain in the sandbox
+The coordinator tried this in a scratch copy: 45,000 levels took 8 ms and
+3,000,000 took 800 ms, through both consumers.
 
-As in T02b (its C8): the implementer's sandbox sees elan's toolchain.
-The coordinator runs `bun run proofs` outside the sandbox after each
-step and records the result as a ruling.
+Tests, through both `compareJson` and `placementFromJson`:
+- refused: 45,000 nested arrays in an extra field; the same with
+  objects; and one value of depth six in an extra field, where the
+  message must be the nesting one;
+- still refused for its own reason: an extra field holding a value that
+  brings the depth to exactly five;
+- accepted: every committed genuine parse; and a string that holds six
+  opening brackets, which must not be refused for nesting.
+
+`readTexts` gets no limit: it does not recurse into an item's fields.
+One test shows that a text array holding a 45,000-deep value is refused
+for its shape and does not throw.
 
 ## Tests
 
-Run every counterexample and report its result.
+Run each mutant as an edit to the tool's own file, through `bun run
+proofs` for the Lean rows and `bun run test` for the rest. Undo it and
+report which test caught it. Group Lean mutants that affect different
+rows in one run.
 
 | Fact | Counterexample that must not pass |
 | --- | --- |
-| Each refused kind and attribute fails closed, naming it. | Each of the eight accepted in turn. |
-| A recursive `partial def` gives the opaque message. | A message for another kind, or acceptance. |
-| Refusal applies to every reached constant. | A check at the root only (a safe definition over an axiom passes). |
-| A non-recursive `partial def` is caught by the source check. | `forbiddenIn` without `partial` in its token list. |
-| Each refused expression fails closed, naming it. | A free variable, metavariable or level metavariable accepted. |
-| The required-list reader refuses each malformed list and accepts both committed lists. | Each rule of the reader removed in turn. |
-| The JSON reader refuses each malformed shape and accepts a well-formed array. | Each rule of the reader removed in turn. |
-| The fixture generator refuses an anchor that is absent or repeated. | The anchor count check removed. |
+| Each refused kind and attribute is refused by name. | Each branch of `refusal` removed in turn. |
+| Refusal applies to reached constants. | The check made at the root alone. |
+| Each refused expression is refused by name. | Each of the three encoder refusals replaced with a placeholder text. |
+| The probe reports every row. | One row dropped from the probe's list. |
+| `readFile` decodes the file strictly. | `readFile` back to `readFileSync(path, "utf8")`. |
+| Each reader rule refuses. | Each rule of C3's table that has a new test, removed in turn. |
+| Deep nesting is refused before any other scan. | The limit removed; the limit placed after the surrogate scan; the limit counting brackets inside strings. |
 
 ## Task review
 
@@ -212,31 +161,24 @@ Not yet reviewed.
 
 ## Rules
 
-- Never edit the design, `vision.md`, AGENTS.md, this task or any other
-  task, `docs/dependency-intake.md`, `docs/coordinator-checkpoint.md`,
-  the vendored files under `.claude/skills/` and `tools/`, anything
-  under `proofs/heald` (no Lean file there changes), `functions.txt`,
-  `functions-required.txt`, `controls.txt` or `controls-required.txt`.
-  The sandbox denies AGENTS.md; anything it needs goes in the handoff for
-  the coordinator.
-- Files that change: `proofs/tools/FunctionsCases.lean`,
-  `proofs/functions.sh` (the new cases in its fixture list),
-  `test/docs/functions.test.ts` (new), and `proofs/tools/Functions.lean`
-  and `test/support/functions.ts` only as ruling C3 allows. Every
-  existing stage, fixture and test of T02c and T02e still passes or
-  fails as before.
-- No lint-disable comments, type-checker suppressions, casts or
-  non-null assertions to silence the compiler, skipped or focused tests,
-  new allowlist entries, or loosened tests. No new declaration in
-  `test/support/node.d.ts`. If a rule blocks you, stop; report the line
-  and the rule.
-- Prose you write passes `bun run prose` with no blocking finding.
+- Never edit the design, `vision.md`, AGENTS.md, any task, the vendored
+  files under `.claude/skills/` and `tools/`, anything under
+  `proofs/heald` except `dossier/README.md`, or the committed fixture.
+- Files that change: `proofs/functions.sh`, `test/support/functions.ts`
+  (the one probe and its comparison), `test/support/parse.ts` (C4),
+  `proofs/tools/Functions.lean` only if the probe needs a helper there,
+  `test/docs/functions.test.ts`, `test/docs/boundary-review.test.ts`, and
+  the records below. Every existing fixture and test keeps its verdict.
+- No lint-disable comments, type-checker suppressions, casts, non-null
+  assertions, skipped or focused tests, allowlist entries or loosened
+  tests. If a rule blocks you, report the line and the rule, and stop.
 
 ## Done when
 
 - `bun run check`, `bun run test` and `bun run proofs`, exactly as
-  written, pass, and the stage prints a passing result for every new
-  case and twin.
-- The records of ruling C5 are updated.
-- The handoff lists each mutant run with what it showed; any refusal
-  added or fixed; anything for AGENTS.md; and any file to delete.
+  written, pass.
+- `proofs/heald/dossier/README.md` says in one sentence that each refusal
+  of the digest tool has a negative case. `docs/backlog.md` records T02f
+  as done and not yet landed.
+- The handoff lists each mutant with the test that caught it, the time
+  `bun run proofs` took, and anything for AGENTS.md.

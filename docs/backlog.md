@@ -272,6 +272,17 @@ in about two corrections. The tasks run in this order:
   T02c's task review `mxnjsv5j-d6dssk`. The owner moved them out of
   T02c on 2026-12-14 so that T02c converges in about two corrections.
 
+Follow-up: the time `bun run proofs` takes. On GitHub the run for
+`545ec65` took 580 seconds, against 216 for the run before it. That
+runner was also slower on the stages T02e left unchanged: the gate's
+build took 54 seconds against 34, and the functions stage 83 against 45.
+The rest is T02e's controls stage (156 seconds) and its boundary stage
+(19). The identity stage, unchanged by T02e, was the longest at 224
+seconds. The identity, functions and controls stages start about 80 Lean
+processes between them, each stage all at once, whatever the machine's
+core count. Two candidates to try: run several fixtures in one Lean
+process, as T02f's ruling C1 does, and limit how many run at a time.
+
 Two sessions cannot share the state directory's lock, and both Lean
 tasks rebuild `proofs/heald`, so the sessions run one at a time.
 
