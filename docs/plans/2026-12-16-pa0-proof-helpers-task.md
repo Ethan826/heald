@@ -50,6 +50,9 @@ In a copy of the tree, on a full build:
 - A module that uses `lowerExpr` gets public constants such as
   `Heald.lowerExpr.eq_1`. They are under an approved name, so
   `generated.txt` lists them as it does now. This task adds none.
+- A fact about `lowerExpr` and `lowerAlts` together was proved with no
+  `mutual` group, through the induction principle Lean makes for the two,
+  `lowerExpr.mutual_induct`. So helpers need no `mutual`.
 
 ## Input domain
 
@@ -58,18 +61,23 @@ In a copy of the tree, on a full build:
   that the table names. A file there that the table does not name fails,
   as now. Files elsewhere under `Heald` keep today's rules unchanged.
 - A helper is a declaration in a proof module whose head is `private
-  theorem`, `private def` or `private inductive`, or a `mutual` group of
-  `private theorem`s. Anything else is refused: `private abbrev`,
-  `private instance`, `private noncomputable def`, `open`, `variable`,
-  `section`, `attribute`, `set_option` and the rest. A later proof that
-  needs one stops and asks.
-- The sandbox runs only the three check commands, and has no network.
-  Never touch `proofs/heald/.lake/packages`.
+  theorem`, `private def` or `private inductive`. Anything else is
+  refused: `mutual`, `private abbrev`, `private instance`, `private
+  noncomputable def`, `open`, `variable`, `section`, `attribute`,
+  `set_option` and the rest. A later proof that needs one stops and asks.
+- The worktree has the Lean toolchain, Bun, `node_modules` and Mathlib's
+  compiled files, with every dependency already built. The sandbox runs
+  only the three check commands, and has no network. `bun run proofs`
+  writes `proofs/.tmp` and rebuilds the `.lake/build` of `proofs/heald`
+  and of the gate's fixture projects. Those writes are expected. Never
+  touch `proofs/heald/.lake/packages`.
 
 ## Rulings
 
-All are the coordinator's, under the plan the owner approved on
-2026-12-16, and are settled.
+All are the coordinator's and are settled. On 2026-12-16 the owner
+approved the six-session plan that this task opens, and then this task
+with its first helper, `mem_alt`. `mem_alt` states nothing new: it is the
+`have key` that L7 and L9 each prove today, word for word.
 
 ### C1. One table of proof modules on each side
 
@@ -84,6 +92,13 @@ imports, the allowed files, the commands plan, `theoremNames` in
 `axioms.ts`, the probes of the commands stage, and the identity check.
 Each theorem must be in the module its entry names.
 
+The TypeScript table goes in a new file, `test/support/proofs.ts`, which
+imports nothing. `modules.ts` already imports `axioms.ts`, so a table in
+`modules.ts` would make a cycle.
+
+`HealdIdentity.run` takes the table as an argument whose default is the
+real one, as it takes `accessors` now, so a fixture can pass another.
+
 ### C2. The identity check accepts a helper by what Lean built
 
 A constant passes as a helper when all of these hold:
@@ -94,17 +109,23 @@ A constant passes as a helper when all of these hold:
   approved declaration, a listed theorem or the attribute.
 
 Every other rule of the identity check stays. A private constant under an
-approved name must still be in `generated.txt`, so a helper cannot pass
-for a generated lemma.
+approved name must still be in `generated.txt`. That alone would let in a
+hand-written one that someone also adds to `generated.txt`; C3 closes
+that.
 
 ### C3. The commands check lists each helper
 
-Each entry of the table in `modules.ts` lists its file's declarations in
+Each entry of the table in `proofs.ts` lists its file's declarations in
 order: a listed theorem with its proposition, or a helper by its head,
-such as `private theorem mem_alt`. A `mutual` group is listed as its
-members' heads. Lean's parse of the file must give the namespace, exactly
-these declarations in this order, and the end, as `examplesDeclarations`
-already does for the controls.
+such as `private theorem mem_alt`. Lean's parse of the file must give the
+namespace, exactly these declarations in this order, and the end, as
+`examplesDeclarations` already does for the controls.
+
+The table itself is checked: a helper's name must not be equal to or
+under an approved declaration, a listed theorem or the attribute, name
+part by name part. Everything written by hand in a proof module is in the
+table, so a hand-written `seval.extra_eq_1` fails even with a matching
+row in `generated.txt`.
 
 A doc comment may come before a head. Nothing else may, so an attribute
 such as `@[simp]` or `@[csimp]` on a helper or a listed theorem fails.
@@ -135,36 +156,70 @@ Two existing tests change, because they pin the rule this task replaces:
   which C2 now accepts as a helper. It becomes `private theorem
   seval.extra_eq_1`, and must still fail. Its purpose, a hand-written
   lemma that looks generated, is unchanged;
-- the two boundary-review tests read the rewritten parse.
+- the two boundary-review tests read the rewritten parse;
+- in `statements.test.ts`, `lawsCommands` leaves out a `private theorem`,
+  and the `open` test pins the old command number. Both take account of
+  the helper and keep what they assert;
+- `identity.test.ts` pins nine source fixtures. It pins the new list.
 
 The tests that name the single laws module read the table instead, and
-keep their assertions. No other test loosens.
+keep their assertions. The written-out list of 26 names in
+`axioms.test.ts` stays as it is. No other test loosens.
 
-The coordinator runs these in an isolated copy after the handoff. The
-implementer adds a fixture or a unit test for each row and names it in
-the handoff. Each new identity fixture is one more Lean probe, so use a
-unit test where the row does not need Lean.
+Each counterexample must fail at the check its row names, with that
+check's own message. An earlier failure, such as a forbidden word, a
+missing import or a stale parse, does not count. So:
 
-| Fact | Counterexample that must not pass |
-| --- | --- |
-| A helper cannot pass for a generated lemma. | `private theorem seval.extra_eq_1`; one named under a listed theorem. |
-| A helper is a kernel-checked declaration. | A private axiom; a private `partial def`. |
-| Helpers live only in proof modules. | The same helper in `Heald/Spec.lean`. |
-| Nothing public is added. | `theorem extra_law`; a private inductive with `deriving DecidableEq`. |
-| Each theorem proves its own proposition in its own module. | L7 stated as `True`; a theorem listed under another proof module. |
-| The helper list is exact. | A helper not listed; a listed helper removed; two in another order. |
-| No attribute acts from a proof module. | `@[simp]` on a helper; `@[csimp]` on a helper; `attribute [simp] mem_alt`. |
-| A second proof module works, and is needed when listed. | A table of two modules passes on a matching copy; it fails with the second file missing, and with a third file present. |
-| A `mutual` group is read member by member. | A group with one member that is not `private`. |
+- C2's rule is a function of one constant and the table. One new Lean
+  probe, `helper_rows`, calls it on constants written out as data, one
+  row each, and fails on every row whose answer is wrong, as
+  `cases_refused` does. This reaches the kinds and modules that a source
+  file cannot.
+- The rows on source text are unit tests on synthetic parses, with no
+  Lean.
 
-The passing twin of the first six rows is the real `Laws.lean` with
-`mem_alt`.
+The implementer adds these and names each in the handoff. The coordinator
+then breaks each rule in an isolated copy and records the results. A
+missing mutant run is not a finding against the implementer.
+
+| Fact | Checked by | Must fail | Must pass |
+| --- | --- | --- | --- |
+| A helper is an ordinary kernel-checked constant. | `helper_rows` | an axiom, an opaque constant, a quotient, an unsafe definition | a theorem, a definition, an inductive with its constructor and recursor |
+| A helper is private to its own proof module. | `helper_rows` | the same constant in `Heald.Spec`; a public name; a private prefix that names another module | the same constant in a proof module |
+| A helper cannot have a protected name. | `helper_rows`; the table's check | the name of an approved declaration, of a listed theorem or of the attribute; a name under each | `sevalExtra`, which only shares letters with `seval` |
+| A hand-written lemma cannot pass as generated. | the table's check | `private theorem seval.extra_eq_1` in the table, with a row in `generated.txt` | |
+| No unlisted public constant is added. | identity fixtures | `theorem extra_law`; a private inductive with `deriving DecidableEq` | one fixture with a private definition, a private inductive and an unused helper |
+| Each theorem proves its own proposition in its own module. | identity fixtures | L7 as `True`; L7 unfolded; a table that places L7 in another module | the twin |
+| The helper list is exact. | unit test | one more helper; one fewer; two exchanged | the committed file |
+| Nothing but a doc comment comes before a head. | unit test | `@[simp]` and `@[csimp]` on a helper and on a listed theorem; the command `attribute [simp] mem_alt`; a `mutual` group | a helper with a doc comment |
+| A second proof module works, and is needed when listed. | unit test, with a two-module table and matching sources | the second file missing; a third file; its import missing from `Heald.lean`; the two imports exchanged | the matching sources |
+
+Each real module is checked end to end when it lands. For this task that
+is `Laws.lean` with `mem_alt`, on the full `bun run proofs`.
+
+## Task review
+
+Codex reviewed the first version at `695be45` (`mxqlnawl-xxvnff`) and
+asked for changes:
+- F1: helpers may not use `mutual`, so `Commands.lean` and its reader do
+  not change. The coordinator proved a joint fact without one.
+- F2: C3 checks the table's names, so a matching row in `generated.txt`
+  no longer lets a hand-written lemma in. The row on public constants now
+  says "unlisted".
+- F3, F4: each row names the check it must reach, and has passing cases.
+- F5: the table has its own file, which imports nothing.
+- F6: "Tests" lists both other tests that change.
+- F7: the second module is a unit test here, and the 26 stays. The
+  handoff says what the next task changes to add a real one.
+- F8: "Rulings" cites the approval, and the Input domain says what is
+  built and writable.
 
 ## Rules
 
 - Files that change: `proofs/tools/Identity.lean`, `proofs/check.sh`,
-  `proofs/heald/Heald/Theorems/Laws.lean`, the five support files named
-  in "Task", their tests, and the one committed parse. Never edit another
+  `proofs/heald/Heald/Theorems/Laws.lean`, `test/support/proofs.ts`
+  (new), the five support files named in "Task", their tests, and the one
+  committed parse. Never edit another
   file under `proofs/heald`, or a vendored file.
 - Remove no probe, fixture or check.
 - No suppressions, casts, skipped tests or allowlist entries. If a rule
@@ -178,4 +233,6 @@ The passing twin of the first six rows is the real `Laws.lean` with
   rules.
 - The handoff names what catches each row of the table, and the steps
   that add a proof module with one theorem and one helper, as the next
-  session will follow them.
+  session will follow them: both tables, the import, the theorem and
+  axioms files, the report, the new parse, and every count that pins 26
+  theorems or 16 parses.
