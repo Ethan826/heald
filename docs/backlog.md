@@ -304,9 +304,19 @@ owner's laptop out of memory on 2026-12-16. And the identity, functions
 and controls tools read heald's constants from each module's own data
 (`proofs/tools/Modules.lean`) instead of searching all 269,611 constants
 of the environment; three probes still run the search once each, to
-check the direct read against it. The verdicts did not change. Still to
-do: compare GitHub's time for `bun run proofs` after T02g lands with the
-580 seconds above.
+check the direct read against it. The verdicts did not change.
+
+T02g (`docs/plans/2026-12-16-t02g-proofs-speed-task.md`) landed on
+2026-12-16 as `6076f12`, from session `mxq6izps-us68kr`, after four
+corrections, two of them on rounds the owner granted. `tl account`
+accepted the commit against the session's record. Still to do: compare
+GitHub's times after the landing with those before it. The whole
+workflow took 8m44s for `87fe651` and 9m46s for `ac9e715`.
+
+Follow-up from T02g's gate review (`mxq9kd0n-8o2xeu`, F2, minor, recorded
+under the owner's rule on late findings): the shell drops a NUL byte in a
+`.status` file before the digit check sees it. Only `proofs/probes.sh`
+writes those files, from an exit status, so no run can produce one.
 
 Two sessions cannot share the state directory's lock, and both Lean
 tasks rebuild `proofs/heald`, so the sessions run one at a time.

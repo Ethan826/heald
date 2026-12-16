@@ -18,9 +18,9 @@ L13. T02d cross-checks the Statement blocks with the CommonMark
 reference parser, and T02c added the digests of the executable
 definitions (`proofs/heald/functions.txt`). T02e pinned the fourteen
 kernel controls the owner approved (`proofs/heald/controls.txt`), and
-T02f tested every refusal of the digest tool and its readers. `src/` does
-not exist yet. The next work is tranche T03, the Domain layer (section 17
-of the design).
+T02f tested every refusal of the digest tool and its readers. T02g limits
+how many Lean probes run at once. `src/` does not exist yet. The next
+work is tranche T03, the Domain layer (section 17 of the design).
 
 ## Principle
 
@@ -41,6 +41,9 @@ bun run proofs:functions   # the functions stage alone, after a lake build that 
 bun run verify       # check, test and proofs; run before every commit
 bun run diagram      # rewrite docs/diagrams/layers.svg after editing layers.ts
 ```
+
+`bun run proofs` runs its Lean probes four at a time
+(`proofs/probes.sh`). Never start two runs of it at once.
 
 Before any commit, `bun run verify` must pass. CI
 (`.github/workflows/ci.yml`) runs `bun run verify` in full, the Lean
