@@ -8,9 +8,7 @@
 # pass with an exact count and the dirty and unparseable ones to fail, so a
 # broken gate cannot pass (skill gate-integrity). Then it scans src/.
 #
-# Bootstrap exception, to be removed by the first tranche that adds
-# src/: while src/ does not exist, the scan is skipped and says so. Once
-# src/ exists the scan fails unless it finds at least one export.
+# The source directory must exist and the scan must find an export.
 set -eu
 cd "$(dirname "$0")"
 [ -d node_modules/typescript ] || {
@@ -26,8 +24,8 @@ pinned=$(python3 -c "import json; print(json.load(open(\"package.json\"))[\"devD
 summary=$(bun cases.ts "$PWD/tsdoc-gate.ts" "$PWD/fixtures")
 echo "tsdoc: gate cases OK ($summary)"
 cd ../..
-if [ -d src ]; then
-  bun tools/tsdoc/tsdoc-gate.ts --min 1 src
-else
-  echo "tsdoc: SKIP src/: it does not exist yet (bootstrap exception)"
-fi
+[ -d src ] || {
+  echo "tsdoc: FAIL: src/ does not exist" >&2
+  exit 1
+}
+bun tools/tsdoc/tsdoc-gate.ts --min 1 src

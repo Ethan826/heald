@@ -13,7 +13,7 @@ import {
 /** heald's layers from the center outward, with what each may import. */
 export const spec: OnionSpec = {
   rings: [
-    [{ dir: "domain", name: "Domain", note: "grammars", planned: true, imports: [] }],
+    [{ dir: "domain", name: "Domain", note: "grammars", planned: false, imports: [] }],
     [
       { dir: "format", name: "Format", note: "text", planned: true, imports: ["Domain", "Features"] },
       { dir: "features", name: "Features", note: "decisions", planned: true, imports: ["Domain"] },

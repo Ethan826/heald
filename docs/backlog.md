@@ -38,14 +38,8 @@ owner each time.
 
 ## Bootstrap exceptions
 
-Each prints SKIP when it applies. The tranche that creates the directory
-removes the exception in the same commit.
-
-- `tools/tsdoc/check.sh` skips the scan of `src/` while `src/` does not
-  exist.
-
-T02b ended the exception of `proofs/check.sh`: the axioms gate runs on
-`proofs/heald` on every run, with no SKIP.
+None remain. The axioms gate checks `proofs/heald` on every run, and the
+TSDoc gate requires `src/` and at least one documented export.
 
 ## Decided (owner, 2026-12-13)
 
@@ -76,7 +70,11 @@ T02b ended the exception of `proofs/check.sh`: the axioms gate runs on
 
 ## For the owner
 
-Nothing open.
+- T03a uses a weaker typing option in the test reader
+  (`test/support/source.ts`). Lookup by name loses the rule's result type
+  and keeps the reader independent of `resolve`. The reader invokes
+  stored actions with values the compiler has not checked against their
+  parameters. This choice is confined to the test file.
 
 ## Waiting on the skills repository
 
