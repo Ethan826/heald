@@ -29,6 +29,13 @@ rounds for minor findings):
   are new cases of the domain and not defects in the corrections, stop
   and bring the owner a revision of the task.
 
+Random roles (owner, 2026-12-16): for each new code or proof task, a draw
+of tarlatan's measurement study picks which client implements, and the
+other runs every review. The owner approved the pushes that each drawn
+session's draw, outcome and deviations make to the `measurement-anchors`
+branch of tarlatan's repository. Pushes of heald's commits still need the
+owner each time.
+
 ## Bootstrap exceptions
 
 Each prints SKIP when it applies. The tranche that creates the directory
@@ -321,6 +328,32 @@ Follow-up from T02g's gate review (`mxq9kd0n-8o2xeu`, F2, minor, recorded
 under the owner's rule on late findings): the shell drops a NUL byte in a
 `.status` file before the digit check sees it. Only `proofs/probes.sh`
 writes those files, from an exit status, so no run can produce one.
+
+P-a0 (`docs/plans/2026-12-16-pa0-proof-helpers-task.md`) landed on
+2026-12-16 as `48aee99`, from session `mxqm3bmf-m94e96`, after three
+corrections, the third on a round the owner granted. `tl account`
+accepted the commit against the session's record. A rehearsal that added
+L8 in a second proof module found defects that the reviews, the tests and
+the mutants had missed. The next proof tasks need these four points:
+
+- Must be fixed before any new proof module lands (gate review
+  `mxqwb2vw-bwtoim`, F1, major, set aside by the owner on 2026-12-16): a
+  declaration written by hand under a listed theorem, such as `where aux
+  : Nat := 0`, passes if someone also adds a row for it to
+  `generated.txt`. Without the row it is refused. It cannot make a false
+  theorem pass. The lead: `declRangeExt` holds a range for a declaration
+  written by hand, and for none of the rows in the proof modules, so a row
+  under a listed theorem must have no range.
+- Each new proof module imports the one before it. Two that both import
+  only `Heald.Spec` can each get the same generated lemmas, and the
+  comparison with the search then fails with their names.
+- A new proof module also changes the committed parses `Root.json` and
+  `Axioms.json`. Delete the two and run `bun run proofs`, which writes
+  them and fails once, so that they can be reviewed.
+- Minor (review `mxqw9glr-1tiqfe`, P1): a message in
+  `proofs/tools/Identity.lean`, for a row of `generated.txt` that has a
+  proper prefix and also an owner, lacks a space after a comma, and no
+  fixture prints it.
 
 Two sessions cannot share the state directory's lock, and both Lean
 tasks rebuild `proofs/heald`, so the sessions run one at a time.
