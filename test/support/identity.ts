@@ -63,7 +63,7 @@
 //
 // The fixtures `twin`, `helpers` (a private definition, a private
 // inductive relation and a helper no theorem uses, task P-a0) and
-// `second_module` must pass.
+// `second_module` and `l8_generated` must pass.
 // Each other fixture must fail with the message proofs/check.sh expects of
 // it: among them `private_eq_1`, a hand-written private theorem named
 // `seval.extra_eq_1`, under the approved `seval`; `private_deriving`, a
@@ -109,6 +109,17 @@ const l9 = "theorem L9_alt_unit_holds : L9_alt_unit :="
 const l13 = "theorem L13_label_holds : L13_label :="
 const end = "end Heald\n"
 
+const l8Name = "Heald.L8_alt_assoc_holds"
+const l8Module = "Heald.Theorems.Laws"
+const l8Statement = "theorem L8_alt_assoc_holds : L8_alt_assoc := by"
+const l8Intro = "  intro T K V _ G kind a b c"
+const l8Body = ["  ext ⟨w, v⟩", "  simp [mem_alt, or_assoc]"]
+const l8Aux = "aux : Nat := 0"
+
+/** Appends the fixture's L8 proof, optionally with a nested declaration. */
+const withL8 = (laws: string, proof: ReadonlyArray<string>): Result.Result<string, string> =>
+  replaceOnce(laws, end, [l8Statement, ...proof, "", end].join("\n"))
+
 /** The fixture `second_module`'s added proof module and its one theorem, names no real module or theorem has. */
 export const secondModule = "Heald.Theorems.FixtureSecond"
 export const secondTheorem = "Heald.fixture_second_holds"
@@ -146,6 +157,9 @@ export const fixtures: Readonly<Record<string, (laws: string) => Result.Result<s
   misplaced: (laws) => Result.succeed(laws),
   second_module: (laws) => Result.succeed(laws),
   under_theorem: (laws) => replaceOnce(laws, end, `private theorem L7_alt_comm_holds.aux : True := trivial\n\n${end}`),
+  l8_generated: (laws) => withL8(laws, [l8Intro, ...l8Body]),
+  l8_where: (laws) => withL8(laws, ["  intro G kind a b c", ...l8Body, "where", `  ${l8Aux}`]),
+  l8_let_rec: (laws) => withL8(laws, [l8Intro, `  let rec ${l8Aux}`, ...l8Body]),
 }
 
 /**
@@ -164,6 +178,9 @@ export const realFixtures: Readonly<Record<string, string>> = {
     "(HealdIdentity.proofModules.map (fun m => if m.module == `Heald.Theorems.Laws then { m with imports := m.imports.map (fun i => if i == `Heald.Spec then `Heald.Grammar else i) } else m))",
 }
 
+/** The real table with L8 appended to the module its fixtures copy. */
+const l8Table = `(HealdIdentity.proofModules.map (fun m => if m.module == \`${l8Module} then { m with theorems := m.theorems ++ [(\`${l8Name}, \`Heald.L8_alt_assoc)] } else m))`
+
 /**
  * The table a fixture checks in place of the real one, as a Lean term
  * (task P-a0, ruling C1): an expression over `HealdIdentity.proofModules`
@@ -173,14 +190,20 @@ export const realFixtures: Readonly<Record<string, string>> = {
  * the others, `Heald.Theorems.Other`, while the copy declares it in the
  * first. `second_module` appends a proof module, `secondModule`, after
  * the others, importing the last, with one theorem of its own, which the
- * copy does not declare (owner ruling R18(1)). Every other fixture checks
- * the real table.
+ * copy does not declare (owner ruling R18(1)). The L8 fixtures add L8 to
+ * its own module. Every other fixture checks the real table.
  */
 export const tableOverrides: Readonly<Record<string, string>> = {
   misplaced:
     "(HealdIdentity.proofModules.map (fun m => { m with theorems := m.theorems.filter (fun t => t.1 != `Heald.L7_alt_comm_holds) }) ++ [({ module := `Heald.Theorems.Other, imports := [`Heald.Spec], theorems := (HealdIdentity.proofModules.flatMap (fun m => m.theorems)).filter (fun t => t.1 == `Heald.L7_alt_comm_holds) } : HealdIdentity.ProofModule)])",
   second_module: `(HealdIdentity.proofModules ++ [({ module := \`${secondModule}, imports := (HealdIdentity.proofModules.getLast?.map (·.module)).toList, theorems := [(\`${secondTheorem}, \`Heald.L8_alt_assoc)] } : HealdIdentity.ProofModule)])`,
+  l8_generated: l8Table,
+  l8_where: l8Table,
+  l8_let_rec: l8Table,
 }
+
+const l8Generated = [`${l8Module} ${l8Name}._simp_1_1`, `${l8Module} ${l8Name}._simp_1_2`]
+const l8WithAux = [...l8Generated, `${l8Module} ${l8Name}.aux`]
 
 /**
  * The fixtures that read their own copy of generated.txt in place of the
@@ -189,11 +212,16 @@ export const tableOverrides: Readonly<Record<string, string>> = {
  * module, under that module's theorem, as Lean would generate for a
  * `simp` in its proof: a fixture's copy stands for the first proof module
  * alone, so the row is left out, and the twin of the first module still
- * passes. proofs/check.sh writes each to proofs/.tmp/generated-<name>.txt
+ * passes. The L8 copies list the lemmas Lean generates for `simp` and,
+ * when present, their hand-written `aux`.
+ * proofs/check.sh writes each to proofs/.tmp/generated-<name>.txt
  * with `--fixture-generated <name>`.
  */
 export const fixtureGenerated: Readonly<Record<string, ReadonlyArray<string>>> = {
   second_module: [`${secondModule} ${secondTheorem}._simp_1_1`],
+  l8_generated: l8Generated,
+  l8_where: l8WithAux,
+  l8_let_rec: l8WithAux,
 }
 
 /** A fixture's own copy of generated.txt, built from the committed list. */
@@ -254,6 +282,8 @@ const ownedEntry = "Heald.Lowered Heald.instDecidableEqNodeId Heald.NodeId\n"
  */
 const helperEntry = "Heald.Lowered _private.Heald.Lowered.0.PSigma.casesOn._arg_pusher Heald.eval\n"
 const grammarHelperEntry = "Heald.Grammar _private.Heald.Grammar.0.PSigma.casesOn._arg_pusher Heald.seval\n"
+const prefixedEntry = "Heald.Grammar Heald.seval.eq_def"
+const builtL7Entry = "Heald.Theorems.Laws Heald.L7_alt_comm_holds"
 
 /** Sorts lines by code point, as the check's own order requires. */
 const byCodePoint = (a: string, b: string): number => {
@@ -290,6 +320,11 @@ export const generatedFixtures: Readonly<Record<string, (generated: string) => R
     const [first = "", second = ""] = lines
     return Result.succeed([second, first, ...lines.slice(2)].join("\n"))
   },
+  built_l7: (generated) =>
+    Result.succeed(
+      `${[...generated.split("\n").slice(0, -1), builtL7Entry].sort(byCodePoint).join("\n")}\n`,
+    ),
+  prefixed_owner: (generated) => replaceOnce(generated, `${prefixedEntry}\n`, `${prefixedEntry} Heald.seval\n`),
 }
 
 /** A fixture of generated.txt, built from the committed list. */

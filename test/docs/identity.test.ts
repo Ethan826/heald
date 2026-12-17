@@ -79,7 +79,12 @@ describe("the identity probes (owner ruling R18)", () => {
   })
 
   it("covers every fixture", () => {
-    expect([lawFixtures.length, listFixtures.length, tableFixtures.length]).toEqual([14, 9, 1])
+    expect([lawFixtures.length, listFixtures.length, tableFixtures.length, Object.keys(fixtureGenerated).length]).toEqual([17, 11, 1, 4])
+  })
+
+  it("keeps the constructor with a declaration range in the real generated list", () => {
+    const generated = textOf(readText(process.cwd(), "proofs/heald/dossier/generated.txt"))
+    expect(generated.split("\n")).toContain("Heald.Grammar Heald.Expr.term")
   })
 
   // Owner ruling R18(1): second_module checks the twin of the first proof

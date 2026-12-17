@@ -45,11 +45,11 @@ after the axioms gate, on the gate's build. The check fails unless:
   part by name part, an approved declaration, a listed theorem or the
   attribute. So a private constant under an approved name, such as the
   private `Heald.seval.match_1.eq_1` that the laws' `simp [seval]` makes, is no
-  helper and must be in `generated.txt`. A hand-written lemma that someone
-  names `seval.extra_eq_1` and also lists there would pass this check; the
-  command check refuses it, since every declaration written in a proof
-  module is in the table of `test/support/proofs.ts`, which refuses a
-  protected name (ruling C3). A helper is seen twice: by its source there,
+  helper and must be in `generated.txt`. A hand-written lemma named
+  `seval.extra_eq_1` in a proof module fails here even with a row, since
+  Lean records a declaration range for it. The command check also
+  refuses that protected name for a top-level helper (ruling C3).
+  A helper is seen twice: by its source there,
   and by its constants here. Neither a helper nor anything else in a proof
   module may carry an attribute (ruling R12); the source checks refuse the
   characters `@[` anywhere in its raw text, comments and literals
@@ -72,10 +72,13 @@ after the axioms gate, on the gate's build. The check fails unless:
   (`ownerlessPrefix?`, owner ruling R18(2)). So
   `Heald.L8_alt_assoc_holds._simp_1_1`, which Lean makes for a `simp`
   inside that theorem, may be listed in the theorem's module, and nowhere
-  else. No hand-written declaration can take such a name: the table of
-  `test/support/proofs.ts` refuses a helper under a listed theorem, and
-  the command check refuses any other declaration at the top level of a
-  proof module. The file is one `<module> <name>` line
+  else. For a row in a proof module, `declRangeExt.find?` checks the exact
+  constant's name before the other row checks. A range marks it as
+  hand-written, including a nested `where` or `let rec` declaration.
+  The command check covers only the top level of a proof module.
+  Rows for other modules keep their existing rules because Lean records
+  ranges for some constants it generates there. The file is one
+  `<module> <name>` line
   per entry, sorted, with no other line, and at most one row for any
   module and constant, whatever the rest of the row (ruling R6, which
   keeps R5's one row).
@@ -118,10 +121,11 @@ passes the real table with a second module appended, and reads a copy of
 `generated.txt` with a row in that module, so the twin must still pass
 when a second module is listed. Two fixtures pass `run` a changed list of accessors in place of
 `accessors`: one claims a hand-written theorem as a field, one swaps two
-fields; one passes a changed table that places L7 in another module; the
-real probe and every other fixture check `accessors` and `proofModules`
-themselves. The fixture `under_theorem` adds a private theorem
-`L7_alt_comm_holds.aux`, under a listed theorem, so that the protected
+fields. One passes a changed table that places L7 in another module.
+The L8 fixtures add L8 to the real table and list both lemmas Lean
+generates for its proof. The plain proof passes, and copies that also
+declare and list a nested `aux` fail. The fixture `under_theorem` adds a
+private theorem `L7_alt_comm_holds.aux`, under a listed theorem, so that the protected
 names `problems` builds must hold the listed theorems (review
 mxqngnxn-l8y1ks F5).
 
@@ -466,7 +470,11 @@ def problems (env : Environment) (fixture : Bool) (approved : List Name)
       let prefixed := owningPrefix.isSome
       let written := approved.contains f.name || approved.contains user || isLaw f.name || isLaw user ||
         f.name == attributeName || some f.name == initFn
-      if written then
+      -- Imported ranges are in the server data. A fixture can relocate a
+      -- private row name, so query the name Lean gave the constant.
+      if table.any (·.module == m) && (declRangeExt.find? (level := .server) env f.info.name).isSome then
+        [s!"identity: generated.txt: {m} {n} is written by hand"]
+      else if written then
         [s!"identity: generated.txt: {m} {n} is an approved declaration, a listed theorem or the attribute; generated.txt lists only constants Lean generated"]
       else
       match e.owner with
@@ -474,7 +482,7 @@ def problems (env : Environment) (fixture : Bool) (approved : List Name)
         if prefixed then []
         else [s!"identity: generated.txt: {m} {n} has no approved declaration as a proper prefix, nor a theorem listed in {m}"]
       | some o =>
-        if prefixed then [s!"identity: generated.txt: {m} {n} has the proper prefix {owningPrefix.getD .anonymous},an approved declaration or a theorem listed in {m}; list it without an owner"]
+        if prefixed then [s!"identity: generated.txt: {m} {n} has the proper prefix {owningPrefix.getD .anonymous}, an approved declaration or a theorem listed in {m}; list it without an owner"]
         else if !approved.contains o then [s!"identity: generated.txt: {m} {n} names {o}, which is not approved"]
         else if linked found generated f o then []
         else

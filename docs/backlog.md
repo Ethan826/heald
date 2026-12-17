@@ -334,26 +334,25 @@ P-a0 (`docs/plans/2026-12-16-pa0-proof-helpers-task.md`) landed on
 corrections, the third on a round the owner granted. `tl account`
 accepted the commit against the session's record. A rehearsal that added
 L8 in a second proof module found defects that the reviews, the tests and
-the mutants had missed. The next proof tasks need these four points:
+the mutants had missed. P-a0b fixed two of the four points below. Two
+remain open.
 
-- Must be fixed before any new proof module lands (gate review
-  `mxqwb2vw-bwtoim`, F1, major, set aside by the owner on 2026-12-16): a
-  declaration written by hand under a listed theorem, such as `where aux
-  : Nat := 0`, passes if someone also adds a row for it to
-  `generated.txt`. Without the row it is refused. It cannot make a false
-  theorem pass. The lead: `declRangeExt` holds a range for a declaration
-  written by hand, and for none of the rows in the proof modules, so a row
-  under a listed theorem must have no range.
+- Fixed in P-a0b (gate review `mxqwb2vw-bwtoim`, F1). The identity check
+  refuses a row for a proof module when Lean records a declaration range
+  for that constant. The L8 fixtures cover `where` and `let rec`, and
+  the built L7 fixture checks that the new message takes precedence.
+  Before the fix, `bun run proofs` failed because the `l8_where`
+  fixture passed. The `l8_let_rec` probe also accepted its row, and
+  the built L7 probe printed the older message about listed theorems.
 - Each new proof module imports the one before it. Two that both import
   only `Heald.Spec` can each get the same generated lemmas, and the
   comparison with the search then fails with their names.
 - A new proof module also changes the committed parses `Root.json` and
   `Axioms.json`. Delete the two and run `bun run proofs`, which writes
   them and fails once, so that they can be reviewed.
-- Minor (review `mxqw9glr-1tiqfe`, P1): a message in
-  `proofs/tools/Identity.lean`, for a row of `generated.txt` that has a
-  proper prefix and also an owner, lacks a space after a comma, and no
-  fixture prints it.
+- Fixed in P-a0b (review `mxqw9glr-1tiqfe`, P1). The
+  `prefixed_owner` fixture checks the full message for a row with a
+  proper prefix and an owner, including the space after the comma.
 
 Two sessions cannot share the state directory's lock, and both Lean
 tasks rebuild `proofs/heald`, so the sessions run one at a time.
