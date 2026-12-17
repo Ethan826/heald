@@ -2,14 +2,30 @@ import {
   Array as Arr, Equivalence, HashMap, Option, Predicate, Result,
 } from "effect"
 
-/** The total operations the core needs from an alphabet (design 5.3). */
+/**
+ * The total operations the core needs from an alphabet (design 5.3).
+ * Every instance keeps these laws, which K3 tests:
+ * - a token is in `union(a, b)` exactly when it is in `a` or in `b`, and
+ *   in `intersection(a, b)` exactly when it is in both;
+ * - `only(u)` holds exactly the tokens equal to `u`, and no class holds one
+ *   of two equal tokens without the other;
+ * - `witness(c)` is none exactly when no token is in `c`, and otherwise the
+ *   first member of `c` in the instance's witness order.
+ */
 export interface TerminalAlgebra<T, C> {
+  /** Whether the class holds the token. */
   readonly member: (terminals: C, token: T) => boolean
+  /** The class of exactly the tokens equal to this one. */
   readonly only: (token: T) => C
+  /** The tokens in either class. */
   readonly union: (left: C, right: C) => C
+  /** The tokens in both classes. */
   readonly intersection: (left: C, right: C) => C
+  /** The class's first member in witness order, or none when it is empty. */
   readonly witness: (terminals: C) => Option.Option<T>
+  /** The class with no token. */
   readonly empty: C
+  /** Whether two classes hold the same tokens. */
   readonly equivalence: Equivalence.Equivalence<C>
 }
 
@@ -34,15 +50,26 @@ class KindClass<K> {
 /** A class constructed by a kind algebra (design 5.3). */
 export type { KindClass }
 
-/** A class algebra with exact predicates over its finite kinds (design 5.3). */
+/**
+ * The algebra of tokens equal when their kinds are (design 5.3). Its
+ * witness order is the order of the list given to `kinds`, and a class's
+ * witness is the sample of its first kind in that order.
+ */
 export interface KindAlgebra<T, K> extends TerminalAlgebra<T, KindClass<K>> {
+  /**
+   * The listed kinds the predicate accepts, in list order. The predicate
+   * is asked once of each listed kind, with the kind alone.
+   */
   readonly satisfyKind: (predicate: (kind: K) => boolean) => KindClass<K>
 }
 
 /** Alphabet order, classification, and one sample per kind (design 5.3). */
 export interface KindsOptions<T, K extends string> {
+  /** Every kind once, in display order, which is also the witness order. */
   readonly kinds: ReadonlyArray<K>
+  /** The kind of a token; two tokens are equal when their kinds are. */
   readonly kindOf: (token: T) => K
+  /** A token of each kind; `kindOf(samples[k])` must be `k` (owner, 12-17). */
   readonly samples: Readonly<Record<K, T>>
 }
 

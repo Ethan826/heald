@@ -386,6 +386,22 @@ wrote the proofs before the task. The gate found two stale lines in
 `test/docs/statements.test.ts`
 (`mxryzdaq-skjhgp`, F1), which the commit after `93ad0c2` corrects.
 
+T03b (`docs/plans/2026-12-17-t03b-terminals-task.md`) landed on 2026-12-17
+as `0ebbbbc`, from session `mxs3anza-q734ij`, after one correction. Codex
+implemented and Claude reviewed, by the owner's choice. T04 and T09 take
+these departures from design 5.3 with them:
+
+- `kinds` takes a record `samples` with a token for each kind, in place of
+  the function `sample`, and returns a `Result` that lists every fault in
+  its parts (the owner, 2026-12-17).
+- Class values are built only by the module: both class types have a
+  private field and are exported as types only.
+- Equivalent classes of representatives may differ in witness, since they
+  may list their tokens in other orders.
+
+The gate asked for the laws in the TSDoc (`mxs4eb0f-mwte0x`, F1), which
+the commit after `0ebbbbc` adds.
+
 Two sessions cannot share the state directory's lock, and both Lean
 tasks rebuild `proofs/heald`, so the sessions run one at a time.
 

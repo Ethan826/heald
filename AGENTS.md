@@ -23,9 +23,9 @@ how many Lean probes run at once. P-a0 lets the check accept new proof
 modules and private helpers, and P-a0b refuses a hand-written declaration
 listed as generated. T03a wrote the first code in `src/`:
 grammars, rule sets and the derived combinators. P-a1 proved the first
-theorems about the lowering, G2, G3 and G3c. Next are T03b for the
-terminal algebras, P-a2 for G1 and G4, and T03c for the other Domain
-types (section 17 of the design).
+theorems about the lowering, G2, G3 and G3c, and T03b added the terminal
+algebras, `kinds` and `representatives`. Next are P-a2 for G1 and G4, and
+T03c for the other Domain types (section 17 of the design).
 
 ## Principle
 
