@@ -68,24 +68,35 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
 import { closureFile, closureInputs, closureLine, generate, inventoryOf, laterVariablesOf } from "../support/closure.ts"
-import { forbiddenIn, normalize } from "../support/lean.ts"
+import { attributesIn, forbiddenIn, guillemetsIn, normalize } from "../support/lean.ts"
 import { compareParse } from "../support/commands.ts"
-import { theoremNames } from "../support/axioms.ts"
+import { axiomsFileErrors, axiomsFileText, axiomsFileTextOf, reportErrors, theoremNames, theoremNamesOf, theoremsErrors, theoremsText, theoremsTextOf } from "../support/axioms.ts"
 import {
   approvedOf,
+  attributeErrors,
   axiomsModule,
   checkProject,
   contextOf,
+  expectedFilesOf,
+  guillemetErrors,
   type Inputs,
-  lawsModule,
   leanKind,
   literalErrors,
   modulePath,
   plansOf,
+  proofModulePaths,
+  proofPlan,
+  proofTableErrors,
   propositionOf,
   readInputs,
+  rootImports,
+  startsWithHead,
 } from "../support/modules.ts"
+import { type ListedTheorem, listedTheorems, type ProofModule, proofModules, proofPath } from "../support/proofs.ts"
 import { readText, readVerifiedBlocks } from "../support/statements.ts"
+
+/** The first proof module of the table, today Heald/Theorems/Laws.lean (task P-a0, ruling C1). */
+const [lawsModule = ""] = proofModulePaths
 
 // vitest runs from the repository root; no @types/node is installed.
 declare const process: { cwd: () => string }
@@ -590,9 +601,25 @@ describe("the modules against the approved text", () => {
     expectFindings(edited, "unexpected file proofs/heald/Heald/Theorems/Extra.lean")
   })
 
-  it("fails on Heald.lean without the import of the laws (T02b, ruling C5)", () => {
-    const edited = withSource(base, "Heald.lean", (m) => replaceOnce(m, "import Heald.Theorems.Laws\n", ""))
-    expectFindings(edited, "Heald.lean: expected exactly [import Heald.Attr; import Heald.Grammar; import Heald.Lowered; import Heald.Mathlib; import Heald.Analysis; import Heald.Parser; import Heald.Spec; import Heald.Theorems.Laws; import Heald.Examples]")
+  // Owner ruling R18(3): one case per proof module of the table, each
+  // expecting the root imports the table gives.
+  it.each(proofModules.map((entry) => [entry.module]))("fails on Heald.lean without the import of the proof module %s (T02b, ruling C5)", (module) => {
+    const edited = withSource(base, "Heald.lean", (m) => replaceOnce(m, `import ${module}\n`, ""))
+    expectFindings(edited, `Heald.lean: expected exactly [${rootImports.join("; ")}]`)
+  })
+
+  it("expects the root imports of C2's modules, each proof module of the table, then the controls", () => {
+    expect(rootImports).toEqual([
+      "import Heald.Attr",
+      "import Heald.Grammar",
+      "import Heald.Lowered",
+      "import Heald.Mathlib",
+      "import Heald.Analysis",
+      "import Heald.Parser",
+      "import Heald.Spec",
+      ...proofModules.map((entry) => `import ${entry.module}`),
+      "import Heald.Examples",
+    ])
   })
 
   it("fails on Heald.lean importing the axioms file, which would put #print into every build of Heald", () => {
@@ -602,7 +629,7 @@ describe("the modules against the approved text", () => {
 
   it("scans the laws for forbidden tokens like every other module", () => {
     const edited = withSource(base, lawsModule, beforeEnd("theorem probe : False := sorry\n"))
-    expectFindings(edited, "Heald/Theorems/Laws.lean:", "forbidden token `sorry`")
+    expectFindings(edited, `${lawsModule}:`, "forbidden token `sorry`")
   })
 
   it("fails when the attribute module declares something else", () => {
@@ -813,8 +840,13 @@ describe("forbidden tokens", () => {
     expectFindings(withSource(base, spec, beforeEnd(`def probe := ${token}\n`)), `Heald/Spec.lean:`, `forbidden token \`${token}\``)
   })
 
+  // Owner ruling R18(3): the line after Heald.lean's last import, one per
+  // line, as many as the table gives.
   it("fails on sorry in Heald.lean", () => {
-    expectFindings(withSource(base, "Heald.lean", (m) => `${m}def probe := sorry\n`), "Heald.lean:10: forbidden token `sorry`")
+    expectFindings(
+      withSource(base, "Heald.lean", (m) => `${m}def probe := sorry\n`),
+      `Heald.lean:${String(rootImports.length + 1)}: forbidden token \`sorry\``,
+    )
   })
 
   it("reports the token even when the command around it is also illegal", () => {
@@ -928,39 +960,53 @@ describe("C3's reference conversions", () => {
   })
 })
 
+/** A Lean position, line from 1 and column in code points, of an offset in `text`. */
+const positionOf = (text: string, offset: number): ReadonlyArray<number> => {
+  const before = text.slice(0, offset).split("\n")
+  return [before.length, Array.from(before.at(-1) ?? "").length]
+}
+
+/** A parse as Lean's probe would report it: the header and each command, found in order in `text`. */
+const parsedOf = (path: string, text: string, header: string, commands: ReadonlyArray<readonly [string, string]>) => {
+  const node = (kind: string, snippet: string, from: number) => {
+    const at = text.indexOf(snippet, from)
+    expect(at, `fixture snippet ${JSON.stringify(snippet.slice(0, 40))}`).toBeGreaterThanOrEqual(0)
+    return { kind, range: [...positionOf(text, at), ...positionOf(text, at + snippet.length)], end: at + snippet.length }
+  }
+  const head = node(leanKind.header, header, 0)
+  const nodes = commands.reduce<ReadonlyArray<{ readonly kind: string; readonly range: ReadonlyArray<number>; readonly end: number }>>(
+    (found, [kind, snippet]) => [...found, node(kind, snippet, found.at(-1)?.end ?? head.end)],
+    [],
+  )
+  return { path, header: head, commands: nodes, messages: [], complete: true }
+}
+
 describe("the Lean-parser comparator on the files T02b adds (ruling C5)", () => {
   const context = contextOf(base, overrides)
   const plans = Result.isSuccess(context) ? plansOf(context.success) : Result.fail([])
   const planFor = (path: string) => (Result.isSuccess(plans) ? plans.success.get(path) : undefined)
 
-  /** A Lean position, line from 1 and column in code points, of an offset in `text`. */
-  const positionOf = (text: string, offset: number): ReadonlyArray<number> => {
-    const before = text.slice(0, offset).split("\n")
-    return [before.length, Array.from(before.at(-1) ?? "").length]
-  }
-
-  /** A parse as Lean's probe would report it: the header and each command, found in order in `text`. */
-  const parsedOf = (path: string, text: string, header: string, commands: ReadonlyArray<readonly [string, string]>) => {
-    const node = (kind: string, snippet: string, from: number) => {
-      const at = text.indexOf(snippet, from)
-      expect(at, `fixture snippet ${JSON.stringify(snippet.slice(0, 40))}`).toBeGreaterThanOrEqual(0)
-      return { kind, range: [...positionOf(text, at), ...positionOf(text, at + snippet.length)], end: at + snippet.length }
-    }
-    const head = node(leanKind.header, header, 0)
-    const nodes = commands.reduce<ReadonlyArray<{ readonly kind: string; readonly range: ReadonlyArray<number>; readonly end: number }>>(
-      (found, [kind, snippet]) => [...found, node(kind, snippet, found.at(-1)?.end ?? head.end)],
-      [],
-    )
-    return { path, header: head, commands: nodes, messages: [], complete: true }
-  }
-
-  /** The commands of a laws file: the namespace, each theorem up to its blank line, the end. */
+  /**
+   * The commands of a proof module's file: the namespace, each declaration
+   * up to its blank line, its doc comment or attributes included (a
+   * theorem, a private helper, or a `mutual` group), each `open` or
+   * `attribute` command, the end (task P-a0, ruling C3).
+   */
   const lawsCommands = (text: string): ReadonlyArray<readonly [string, string]> => [
     [leanKind.namespace, "namespace Heald"],
     ...text
       .split("\n\n")
-      .filter((chunk) => chunk.startsWith("theorem ") || chunk.startsWith("open "))
-      .map((chunk): readonly [string, string] => [chunk.startsWith("open ") ? "Lean.Parser.Command.open" : leanKind.declaration, chunk.trimEnd()]),
+      .filter((chunk) => /^(?:theorem |private |\/--|@\[|open |attribute |mutual\b)/u.test(chunk))
+      .map((chunk): readonly [string, string] => [
+        chunk.startsWith("open ")
+          ? "Lean.Parser.Command.open"
+          : chunk.startsWith("attribute ")
+            ? "Lean.Parser.Command.attribute"
+            : chunk.startsWith("mutual")
+              ? leanKind.mutual
+              : leanKind.declaration,
+        chunk.trimEnd(),
+      ]),
     [leanKind.end, "end Heald"],
   ]
 
@@ -989,21 +1035,582 @@ describe("the Lean-parser comparator on the files T02b adds (ruling C5)", () => 
   it("fails on an open command between the laws", () => {
     const edited = replaceOnce(laws, "\n\ntheorem L9_alt_unit_holds", "\n\nopen Classical\n\ntheorem L9_alt_unit_holds")
     expect(compareLaws(edited)).toEqual([
-      expect.stringContaining("Lean parses command 3 as `Lean.Parser.Command.open`; C2 lists `Lean.Parser.Command.declaration` (L9_alt_unit_holds)"),
+      expect.stringContaining("Lean parses command 4 as `Lean.Parser.Command.open`; C2 lists `Lean.Parser.Command.declaration` (L9_alt_unit_holds)"),
+    ])
+  })
+
+  // Task P-a0, ruling C3: the helper list is exact, and nothing but a doc
+  // comment comes before a head. Each must-fail case reaches the command
+  // comparator with its own message; the committed file is the twin.
+
+  /** The comparator on a proof module's text against `entry`'s plan, with a parse built from the text. */
+  const compareEntry = (entry: ProofModule, text: string): ReadonlyArray<string> => {
+    const path = proofPath(entry)
+    return compareParse(path, text, parsedOf(path, text, entry.imports.map((name) => `import ${name}`).join("\n"), lawsCommands(text)), proofPlan(entry))
+  }
+  const [lawsEntry = { module: "", imports: [], declarations: [] }] = proofModules
+  /** The real entry with a second helper, `mem_beta`, listed after `mem_alt`. */
+  const twoHelpers: ProofModule = {
+    ...lawsEntry,
+    declarations: [{ kind: "helper", head: "private theorem", name: "mem_alt" }, { kind: "helper", head: "private theorem", name: "mem_beta" }, ...lawsEntry.declarations.slice(1)],
+  }
+  const beta = "private theorem mem_beta : True := trivial"
+  const memAlt = laws.slice(laws.indexOf("/-- A pair"), laws.indexOf("\n\ntheorem L7_alt_comm_holds"))
+
+  it("passes the committed file against the table, mem_alt with its doc comment first (the twin)", () => {
+    expect(compareEntry(lawsEntry, laws)).toEqual([])
+  })
+
+  it("passes two helpers in the table's order (the twin of the exchange)", () => {
+    expect(compareEntry(twoHelpers, replaceOnce(laws, "\n\ntheorem L7_alt_comm_holds", `\n\n${beta}\n\ntheorem L7_alt_comm_holds`))).toEqual([])
+  })
+
+  it("fails on one more helper than the table lists", () => {
+    const edited = replaceOnce(laws, "\n\ntheorem L7_alt_comm_holds", `\n\n${beta}\n\ntheorem L7_alt_comm_holds`)
+    expect(compareEntry(lawsEntry, edited)).toEqual([
+      expect.stringContaining("Lean parses command 6 as `Lean.Parser.Command.declaration`; C2 lists `Lean.Parser.Command.end` (end Heald)"),
+    ])
+  })
+
+  it("fails on one helper fewer than the table lists", () => {
+    const edited = replaceOnce(laws, `${memAlt}\n\n`, "")
+    expect(compareEntry(lawsEntry, edited)).toEqual([
+      expect.stringContaining("Lean parses command 5 as `Lean.Parser.Command.end`; C2 lists `Lean.Parser.Command.declaration` (L13_label_holds)"),
+    ])
+  })
+
+  it("fails on two helpers exchanged", () => {
+    const edited = replaceOnce(laws, `${memAlt}\n\n`, `${beta}\n\n${memAlt}\n\n`)
+    expect(compareEntry(twoHelpers, edited)).toEqual([
+      expect.stringContaining("the command Lean parses as mem_alt is `private theorem mem_beta : True := trivial`; C2 gives `private theorem mem_alt <rest>`"),
+      expect.stringContaining("the command Lean parses as mem_beta is `/-- A pair"),
+    ])
+  })
+
+  it("passes a listed theorem with a doc comment", () => {
+    expect(compareEntry(lawsEntry, replaceOnce(laws, "theorem L13_label_holds", "/-- L13, proved. -/\ntheorem L13_label_holds"))).toEqual([])
+  })
+
+  it.each([
+    ["@[simp] on the helper", "private theorem mem_alt", "@[simp] private theorem mem_alt", "mem_alt"],
+    ["@[csimp] on the helper", "private theorem mem_alt", "@[csimp] private theorem mem_alt", "mem_alt"],
+    ["@[simp] on a listed theorem", "theorem L7_alt_comm_holds", "@[simp] theorem L7_alt_comm_holds", "L7_alt_comm_holds"],
+    ["@[csimp] on a listed theorem", "theorem L7_alt_comm_holds", "@[csimp] theorem L7_alt_comm_holds", "L7_alt_comm_holds"],
+  ])("fails on %s", (_case, from, to, label) => {
+    expect(compareEntry(lawsEntry, replaceOnce(laws, from, to))).toEqual([
+      expect.stringContaining(`the command Lean parses as ${label} is \``),
+    ])
+  })
+
+  it("fails on the command `attribute [simp] mem_alt`", () => {
+    const edited = replaceOnce(laws, "\n\ntheorem L7_alt_comm_holds", "\n\nattribute [simp] mem_alt\n\ntheorem L7_alt_comm_holds")
+    expect(compareEntry(lawsEntry, edited)).toEqual([
+      expect.stringContaining("Lean parses command 3 as `Lean.Parser.Command.attribute`; C2 lists `Lean.Parser.Command.declaration` (L7_alt_comm_holds)"),
+    ])
+  })
+
+  it("fails on a mutual group around the helper", () => {
+    const edited = replaceOnce(laws, `${memAlt}\n\n`, `mutual\n${memAlt}\nend\n\n`)
+    expect(compareEntry(lawsEntry, edited)).toEqual([
+      expect.stringContaining("Lean parses command 2 as `Lean.Parser.Command.mutual`; C2 lists `Lean.Parser.Command.declaration` (mem_alt)"),
+    ])
+  })
+
+  it.each([
+    ["a doc comment, then the head", "/-- d -/\nprivate theorem mem_alt (x : Nat) : True", true],
+    ["the head, then a colon", "private theorem mem_alt: True", true],
+    ["a name that continues with a prime", "private theorem mem_alt' : True", false],
+    ["a name that continues with a dot", "private theorem mem_alt.x : True", false],
+    ["two doc comments", "/-- a -/ /-- b -/ private theorem mem_alt : True", false],
+    ["a doc comment and then a plain comment", "/-- a -/ /- b -/ private theorem mem_alt : True", false],
+    ["a modifier before the head", "protected private theorem mem_alt : True", false],
+  ])("reads the head of %s", (_case, source, expected) => {
+    expect(startsWithHead(source, "private theorem mem_alt")).toBe(expected)
+  })
+
+  // Review mxqngnxn-l8y1ks F3: a helper's head may give universe binders
+  // right after its exact name; a longer dotted name still fails, and a
+  // listed theorem's head stays exact.
+  it.each([
+    ["a helper with universe binders", "private theorem mem_alt.{u} (α : Type u) (x : α) : x = x := rfl", "private theorem mem_alt", true, true],
+    ["universe binders where the head is not a helper's", "private theorem mem_alt.{u} (α : Type u) (x : α) : x = x := rfl", "private theorem mem_alt", false, false],
+    ["a longer dotted name, for a helper", "private theorem mem_alt.x : True := trivial", "private theorem mem_alt", true, false],
+    ["a longer dotted name that opens a brace later", "private theorem mem_alt.x.{u} (α : Type u) : True := trivial", "private theorem mem_alt", true, false],
+    ["a listed theorem with universe binders", "theorem L7_alt_comm_holds.{u} : L7_alt_comm := by", "theorem L7_alt_comm_holds : L7_alt_comm :=", true, false],
+  ] satisfies ReadonlyArray<readonly [string, string, string, boolean, boolean]>)("reads the head of %s", (_case, source, head, universes, expected) => {
+    expect(startsWithHead(source, head, universes)).toBe(expected)
+  })
+
+  // Ruling R16 (review mxqolm1b-ppvvfd F2): a helper's name may end in
+  // `?`, `!`, `'` or a subscript digit, and the head matcher tells each
+  // such name from `helper`, in both directions.
+  const suffixed = ["helper?", "helper!", "helper'", "helper₁"] as const
+  it.each(suffixed.flatMap((name): ReadonlyArray<readonly [string, string, string, boolean]> => [
+    [`${name}, its own head`, `private def ${name} : Nat := 1`, `private def ${name}`, true],
+    [`${name}, read against the head of helper`, `private def ${name} : Nat := 1`, "private def helper", false],
+    [`helper, read against the head of ${name}`, "private def helper : Nat := 1", `private def ${name}`, false],
+  ]))("reads the head of %s", (_case, source, head, expected) => {
+    expect(startsWithHead(source, head, true)).toBe(expected)
+  })
+
+  it("passes a helper with universe binders that the table lists (F3)", () => {
+    const polymorphic = "private theorem polymorphic.{u} (α : Type u) (x : α) : x = x := rfl"
+    const entry: ProofModule = { ...lawsEntry, declarations: [...lawsEntry.declarations, { kind: "helper", head: "private theorem", name: "polymorphic" }] }
+    expect(compareEntry(entry, replaceOnce(laws, "\nend Heald\n", `\n${polymorphic}\n\nend Heald\n`))).toEqual([])
+  })
+
+  // Task P-a0, ruling R12 (review mxqngnxn-l8y1ks F1): no declaration of a
+  // proof module carries an attribute, nested ones included. The command
+  // comparator refuses one on Lean's own parse; the statement test's scan
+  // names its line (below).
+  /** The real entry with one more helper, `private def name`, listed last. */
+  const withDef = (name: string): ProofModule => ({
+    ...lawsEntry,
+    declarations: [...lawsEntry.declarations, { kind: "helper", head: "private def", name }],
+  })
+  const appended = (text: string): string => replaceOnce(laws, "\nend Heald\n", `\n${text}\n\nend Heald\n`)
+
+  it.each([
+    ["a where declaration with @[simp]", "private def helperTwice (n : Nat) : Nat := go n\nwhere\n  @[simp] go (k : Nat) : Nat := k + k"],
+    ["a let rec declaration with @[simp]", "private def helperTwice (n : Nat) : Nat :=\n  let rec @[simp] go (k : Nat) : Nat := k + k\n  go n"],
+    ["a where declaration with @[csimp]", "private def helperTwice (n : Nat) : Nat := go n\nwhere\n  @[csimp] go (k : Nat) : Nat := k + k"],
+    // Ruling R15 (review mxqolm1b-ppvvfd F1): the raw source is read, so
+    // the review's `«/-»`, which a comment reader would take for an
+    // opener, hides nothing, and `@[` in a comment or a string fails too.
+    ["the review's let «/-» before let rec @[simp]", "private def helperTwice (n : Nat) : Nat :=\n  let «/-» := n\n  let rec @[simp] go (k : Nat) : Nat := k + k\n  go «/-»"],
+    ["@[simp] in a line comment in its body", "private def helperTwice (n : Nat) : Nat :=\n  -- @[simp]\n  n + n"],
+    ["@[simp] in a block comment in its body", "private def helperTwice (n : Nat) : Nat :=\n  /- @[simp] -/ n + n"],
+    ["@[simp] in a string in its body", 'private def helperTwice (n : Nat) : String :=\n  "@[simp]"'],
+  ])("fails on a listed helper with %s", (_case, helper) => {
+    expect(compareEntry(withDef("helperTwice"), appended(helper))).toEqual([
+      expect.stringContaining("the command Lean parses as helperTwice is `private def helperTwice (n : Nat) :"),
+    ])
+  })
+
+  it("fails on a listed helper with @[simp] in its doc comment", () => {
+    expect(compareEntry(withDef("helperTwice"), appended("/-- @[simp] -/\nprivate def helperTwice (n : Nat) : Nat := n + n"))).toEqual([
+      expect.stringContaining("the command Lean parses as helperTwice is `/-- @[simp] -/"),
+    ])
+  })
+
+  it("passes a listed helper with a where declaration that has no attribute (the twin)", () => {
+    expect(compareEntry(withDef("helperTwice"), appended("private def helperTwice (n : Nat) : Nat := go n\nwhere\n  go (k : Nat) : Nat := k + k"))).toEqual([])
+  })
+
+  // Ruling R16 (review mxqolm1b-ppvvfd F2), end to end on the comparator.
+  it.each(suffixed)("passes a listed helper %s end to end (the twin)", (name) => {
+    expect(compareEntry(withDef(name), appended(`private def ${name} : Nat := 1`))).toEqual([])
+  })
+
+  it.each(suffixed)("fails on a helper %s where the table lists helper", (name) => {
+    expect(compareEntry(withDef("helper"), appended(`private def ${name} : Nat := 1`))).toEqual([
+      expect.stringContaining(`the command Lean parses as helper is \`private def ${name} : Nat := 1\``),
     ])
   })
 
   it("fails on an axioms file with a #check in place of a #print axioms", () => {
     const plan = planFor(axiomsModule)
     expect(plan).toBeDefined()
+    const [, checked] = theoremNames
     const commands = theoremNames.map((name): readonly [string, string] =>
-      name === "Heald.L9_alt_unit_holds" ? ["Lean.Parser.Command.check", `#check ${name}`] : [leanKind.printAxioms, `#print axioms ${name}`],
+      name === checked ? ["Lean.Parser.Command.check", `#check ${name}`] : [leanKind.printAxioms, `#print axioms ${name}`],
     )
     const text = `import Heald\n${commands.map(([, command]) => `${command}\n`).join("")}`
     const parsed = parsedOf(axiomsModule, text, "import Heald", commands)
     expect(plan === undefined ? [] : compareParse(axiomsModule, text, parsed, plan)).toEqual([
       expect.stringContaining("Lean parses command 2 as `Lean.Parser.Command.check`; C2 lists `Lean.Parser.Command.printAxioms`"),
     ])
+  })
+})
+
+// Task P-a0, rulings R12 and R15 (reviews mxqngnxn-l8y1ks F1 and
+// mxqolm1b-ppvvfd F1): a proof module holds no attribute. The characters
+// `@[` are refused anywhere in its raw text, comments and literals
+// included, each with its line; and `«` and `»` are refused anywhere in
+// every Lean file of proofs/heald, since Lean reads `«/-»` as one name
+// where this test's lexer would open a comment. Neither rule reads a
+// comment, so no misread hides what follows.
+describe("attributes in a proof module, and the characters « and » (rulings R12 and R15)", () => {
+  /** The 1-based line of the one occurrence of `needle` in `text`. */
+  const lineOf = (text: string, needle: string): number => {
+    expect(text.split(needle).length - 1, `fixture needle ${JSON.stringify(needle)}`).toBe(1)
+    return text.slice(0, text.indexOf(needle)).split("\n").length
+  }
+  const laws = textOf(base.sources.find((source) => source.path === lawsModule)?.text ?? Result.fail(""))
+  const attribute = (line: number, path = lawsModule): string =>
+    `${path}:${String(line)}: the characters \`@[\`; a proof module holds them nowhere, comments and literals included (ruling R15)`
+  const guillemet = (path: string, line: number): string =>
+    `${path}:${String(line)}: the character \`«\` or \`»\`; no Lean file of proofs/heald holds one, comments and literals included (ruling R15)`
+
+  it.each([
+    ["a where declaration with @[simp]", "private def helperTwice (n : Nat) : Nat := go n\nwhere\n  @[simp] go (k : Nat) : Nat := k + k\n", "@[simp] go"],
+    ["a let rec declaration with @[simp]", "private def helperTwice (n : Nat) : Nat :=\n  let rec @[simp] go (k : Nat) : Nat := k + k\n  go n\n", "@[simp] go"],
+    ["@[csimp] on a helper", "@[csimp] private theorem helperEq : True := trivial\n", "@[csimp]"],
+    ["@[simp] in a line comment", "-- @[simp] is refused here\nprivate theorem helperEq : True := trivial\n", "@[simp]"],
+    ["@[simp] in a block comment", "/- @[simp] is refused here -/\nprivate theorem helperEq : True := trivial\n", "@[simp]"],
+    ["@[simp] in a doc comment", "/-- @[simp] is refused here -/\nprivate theorem helperEq : True := trivial\n", "@[simp]"],
+  ])("refuses %s, naming its line", (_case, text, needle) => {
+    const edited = beforeEnd(text)(laws)
+    expect(check(withSource(base, lawsModule, beforeEnd(text)))).toEqual([attribute(lineOf(edited, needle))])
+  })
+
+  it("refuses @[ inside a string literal, with the literal's own finding", () => {
+    const text = 'private def helperText : String := "@[simp]"\n'
+    const line = lineOf(beforeEnd(text)(laws), "@[simp]")
+    expect(check(withSource(base, lawsModule, beforeEnd(text)))).toEqual([
+      `${lawsModule}:${String(line)}: a string or character literal; only Heald/Attr.lean may hold one`,
+      attribute(line),
+    ])
+  })
+
+  // Review mxqolm1b-ppvvfd F1, the review's own example: `«/-»` is one name
+  // to Lean, and a comment opener to the lexer, which then reads the rest
+  // of the file as a comment. Both raw rules still see the attribute after
+  // it, and each `«` and `»`.
+  const escaped = "private def helperTwice (n : Nat) : Nat :=\n  let «/-» := n\n  let rec @[simp] go (k : Nat) : Nat := k + k\n  go «/-»\n"
+
+  it("refuses the review's `let «/-»` before `let rec @[simp]`, naming each line", () => {
+    const edited = beforeEnd(escaped)(laws)
+    const first = lineOf(edited, "let «/-»")
+    const attributeLine = lineOf(edited, "@[simp]")
+    const last = lineOf(edited, "go «/-»")
+    expect(check(withSource(base, lawsModule, beforeEnd(escaped)))).toEqual([
+      guillemet(lawsModule, first),
+      guillemet(lawsModule, first),
+      guillemet(lawsModule, last),
+      guillemet(lawsModule, last),
+      attribute(attributeLine),
+    ])
+  })
+
+  it("refuses « in a comment of a proof module", () => {
+    const text = "-- the name «x» is refused here\nprivate theorem helperEq : True := trivial\n"
+    const line = lineOf(beforeEnd(text)(laws), "«x»")
+    expect(check(withSource(base, lawsModule, beforeEnd(text)))).toEqual([guillemet(lawsModule, line), guillemet(lawsModule, line)])
+  })
+
+  it("refuses « in a comment of Heald/Spec.lean, which is no proof module", () => {
+    // Spec's text is compared with the approved text, comments included,
+    // so the added comment is also a finding of that comparison, on the
+    // declaration it joins. The scan's finding comes first, with its line.
+    const text = "-- the name «x is refused here\n"
+    const source = textOf(base.sources.find((s) => s.path === spec)?.text ?? Result.fail(""))
+    const line = lineOf(beforeEnd(text)(source), "«x")
+    expect(check(withSource(base, spec, beforeEnd(text)))).toEqual([
+      guillemet(spec, line),
+      `${spec}: L16_seq_map_right differs from the approved text after C3 and the listed syntax changes`,
+    ])
+  })
+
+  it.each([
+    ["an explicit application @f [1]", "private def helperApply : List Nat := @id (List Nat) [1]\n"],
+    ["a where declaration with no attribute", "private def helperTwice (n : Nat) : Nat := go n\nwhere\n  go (k : Nat) : Nat := k + k\n"],
+    ["@ [simp] with a space, which is no attribute", "-- @ [simp] is no attribute\nprivate theorem helperEq : True := trivial\n"],
+  ])("passes %s (a twin)", (_case, text) => {
+    expect(check(withSource(base, lawsModule, beforeEnd(text)))).toEqual([])
+  })
+
+  it("passes @[heald_exec] in the approved modules, which are no proof modules (the twin)", () => {
+    const grammar = textOf(base.sources.find((source) => source.path === "Heald/Grammar.lean")?.text ?? Result.fail(""))
+    expect(attributesIn(grammar).length).toBeGreaterThan(0)
+    expect(check(base)).toEqual([])
+  })
+
+  it("finds each @[ and each « and » in the raw text, comments included, once per occurrence, with its line", () => {
+    expect(attributesIn("@[simp] theorem a : True := trivial\n-- @[x]\n@f [1]\n x @[y] @[z]\n/- @[w] -/\n")).toEqual([1, 2, 4, 4, 5])
+    expect(attributesIn("let «/-» := 1\n@[simp] def b := 2\n")).toEqual([2])
+    expect(guillemetsIn("a\n-- «x»\n\"»\"\n")).toEqual([2, 2, 3])
+    expect([attributeErrors(lawsModule, "theorem a : True := trivial\n"), guillemetErrors(lawsModule, "theorem a : True := trivial\n")]).toEqual([[], []])
+  })
+})
+
+describe("the table of proof modules (task P-a0, rulings C1 and C3)", () => {
+  const context = contextOf(base, overrides)
+  const placement = Result.isSuccess(context) ? context.success.placement : []
+  const [lawsEntry = { module: "", imports: [], declarations: [] }] = proofModules
+
+  /** The real table with one more helper, `name`, after mem_alt. */
+  const withHelper = (name: string): ReadonlyArray<ProofModule> => [
+    { ...lawsEntry, declarations: [...lawsEntry.declarations.slice(0, 1), { kind: "helper", head: "private theorem", name }, ...lawsEntry.declarations.slice(1)] },
+    ...proofModules.slice(1),
+  ]
+
+  it("passes the real table (the twin)", () => {
+    expect(Result.isSuccess(context)).toBe(true)
+    expect(proofTableErrors(proofModules, placement)).toEqual([])
+  })
+
+  it.each([
+    ["the approved declaration seval", "seval", "seval"],
+    ["a name under seval", "seval.go", "seval"],
+    ["the listed theorem L7_alt_comm_holds", "L7_alt_comm_holds", "L7_alt_comm_holds"],
+    ["a name under L7_alt_comm_holds", "L7_alt_comm_holds.aux", "L7_alt_comm_holds"],
+    ["the attribute healdExecAttr", "healdExecAttr", "healdExecAttr"],
+    ["a name under healdExecAttr", "healdExecAttr.aux", "healdExecAttr"],
+  ])("refuses a helper named for %s", (_case, name, protectedName) => {
+    // A helper named exactly for a listed theorem also repeats that name in
+    // the table, which is a finding of its own, for each of the two.
+    const repeated = name === "L7_alt_comm_holds"
+    expect(proofTableErrors(withHelper(name), placement)).toEqual([
+      ...(repeated ? [`proofs table: Heald.Theorems.Laws: the helper ${name} is listed more than once`] : []),
+      `proofs table: Heald.Theorems.Laws: the helper ${name} is equal to or under the protected name ${protectedName}`,
+      ...(repeated ? [`proofs table: Heald.Theorems.Laws: the theorem ${name} is listed more than once`] : []),
+    ])
+  })
+
+  it("passes a helper sevalExtra, which only shares letters with seval", () => {
+    expect(proofTableErrors(withHelper("sevalExtra"), placement)).toEqual([])
+  })
+
+  // Ruling R16 (review mxqolm1b-ppvvfd F2): a name in the table is dotted
+  // parts of ASCII letters, digits, `_`, `'`, `?`, `!` and subscript digits,
+  // none starting with a digit, a subscript, `'`, `?` or `!`.
+  it.each(["helperTwice?", "helper!", "helper'", "helper₁", "helper₀₉", "aux.step?", "_aux", "h2'?!"])(
+    "passes a helper named %s",
+    (name) => {
+      expect(proofTableErrors(withHelper(name), placement)).toEqual([])
+    },
+  )
+
+  it.each(["helperα", "«helper»", "1helper", "₁helper", "'helper", "?helper", "!helper", "aux.?step", "aux..step", "helper²", "helper-x", ""])(
+    "refuses a helper named %s, with the table's message",
+    (name) => {
+      expect(proofTableErrors(withHelper(name), placement)).toEqual([
+        `proofs table: Heald.Theorems.Laws: the helper ${name} is not a plain dotted name`,
+      ])
+    },
+  )
+
+  // A hand-written lemma cannot pass as generated: the table's check reads
+  // no generated.txt, so a row there for the same constant changes nothing.
+  // The identity check alone would accept such a lemma once listed in
+  // generated.txt; this check refuses it, by its name, first.
+  it("refuses a hand-written private theorem seval.extra_eq_1, whatever generated.txt lists", () => {
+    expect(proofTableErrors(withHelper("seval.extra_eq_1"), placement)).toEqual([
+      "proofs table: Heald.Theorems.Laws: the helper seval.extra_eq_1 is equal to or under the protected name seval",
+    ])
+    const withLemma = withSource(base, lawsModule, beforeEnd("private theorem seval.extra_eq_1 : True := trivial\n"))
+    expect(checkProject(withLemma, overrides, withHelper("seval.extra_eq_1"))).toEqual([
+      "proofs table: Heald.Theorems.Laws: the helper seval.extra_eq_1 is equal to or under the protected name seval",
+    ])
+  })
+
+  it.each([
+    ["a module outside Heald.Theorems", [{ ...lawsEntry, module: "Heald.Laws" }], "proofs table: Heald.Laws is not a module directly under Heald.Theorems"],
+    ["a module listed twice", [lawsEntry, lawsEntry], "proofs table: Heald.Theorems.Laws is listed more than once"],
+    [
+      "an import of a later proof module",
+      [{ ...lawsEntry, imports: ["Heald.Theorems.Second"] }, { module: "Heald.Theorems.Second", imports: ["Heald.Spec"], declarations: [] }],
+      "proofs table: Heald.Theorems.Laws imports Heald.Theorems.Second, which is neither a module of C2 nor a proof module listed before it",
+    ],
+    [
+      "a theorem that proves no approved proposition",
+      [{ ...lawsEntry, declarations: [{ kind: "theorem", name: "extra_holds", proposition: "seval" }] }],
+      "proofs table: Heald.Theorems.Laws: the theorem extra_holds proves seval, which is not an approved theorem's proposition",
+    ],
+    [
+      "a helper name that is not plain",
+      [{ ...lawsEntry, declarations: [{ kind: "helper", head: "private theorem", name: "_root_.extra" }, ...lawsEntry.declarations.slice(1)] }],
+      "proofs table: Heald.Theorems.Laws: the helper _root_.extra is not a plain dotted name",
+    ],
+  ] satisfies ReadonlyArray<readonly [string, ReadonlyArray<ProofModule>, string]>)("refuses a table with %s", (_case, table, finding) => {
+    expect(proofTableErrors(table, placement)).toEqual(expect.arrayContaining([finding]))
+  })
+
+  // Review mxqngnxn-l8y1ks F5: a table that fails its check fails the whole
+  // plan, with the table's own diagnostic and nothing else.
+  it("fails plansOf on a table that fails its check, with the table's own diagnostic", () => {
+    const plans = Result.isSuccess(context) ? plansOf(context.success, [{ ...lawsEntry, module: "Heald.Laws" }]) : Result.succeed(new Map())
+    expect(plans).toEqual(Result.fail(["proofs table: Heald.Laws is not a module directly under Heald.Theorems"]))
+  })
+
+  // Ruling R13 (review mxqngnxn-l8y1ks F4): a helper's name may repeat in
+  // another proof module, not within its own; listed theorems stay unique
+  // in the whole table, and no helper is equal to or under one anywhere.
+  //
+  // Review mxqolm1b-ppvvfd F3: the synthetic module and everything about it
+  // come from the real table, so that a real module added to it breaks
+  // none of these tests. The synthetic module comes after the real table's
+  // last module and imports it; its theorem proves the first approved
+  // theorem, with no dot in its name, that no real module proves; and each
+  // position and count below is read from the real table's theorems.
+  /** The real table's listed theorems, and how many there are. */
+  const realTheorems = listedTheorems(proofModules)
+  const listedCount = realTheorems.length
+  /** The real table's last module, which the synthetic module imports and follows. */
+  const lastModule = proofModules.at(-1)?.module ?? ""
+  /** The synthetic module's name, which the real table must not use. */
+  const syntheticModule = "Heald.Theorems.Second"
+  const spareProposition =
+    placement.find((entry) => entry.kind === "theorem" && !entry.name.includes(".") && !realTheorems.some((t) => t.proposition === entry.name))
+      ?.name ?? ""
+  /** The synthetic module's theorem. */
+  const spare: ListedTheorem = { kind: "theorem", name: `${spareProposition}_holds`, proposition: spareProposition }
+
+  it("derives the synthetic module from the real table: a free name, a spare proposition, after the last module", () => {
+    expect(proofModules.map((entry) => entry.module)).not.toContain(syntheticModule)
+    expect(spareProposition).not.toBe("")
+    expect(realTheorems.map((t) => t.name)).not.toContain(spare.name)
+  })
+
+  /** A second module after the real ones, importing the last, with `declarations`. */
+  const secondWith = (declarations: ProofModule["declarations"]): ReadonlyArray<ProofModule> => [
+    ...proofModules,
+    { module: syntheticModule, imports: [lastModule], declarations },
+  ]
+  const aux = { kind: "helper", head: "private theorem", name: "aux" } as const
+
+  it("passes two modules that each have a helper aux (the twin)", () => {
+    const table: ReadonlyArray<ProofModule> = [{ ...lawsEntry, declarations: [aux, ...lawsEntry.declarations] }, ...secondWith([aux, spare]).slice(1)]
+    expect(proofTableErrors(table, placement)).toEqual([])
+  })
+
+  it("refuses a helper aux listed twice in one module, naming each", () => {
+    expect(proofTableErrors(secondWith([aux, aux, spare]), placement)).toEqual([
+      `proofs table: ${syntheticModule}: the helper aux is listed more than once`,
+      `proofs table: ${syntheticModule}: the helper aux is listed more than once`,
+    ])
+  })
+
+  const [firstTheorem = { kind: "theorem", name: "", proposition: "", module: "" }] = realTheorems
+
+  it("refuses a listed theorem that repeats in another module, naming each", () => {
+    const repeated: ListedTheorem = { kind: "theorem", name: firstTheorem.name, proposition: firstTheorem.proposition }
+    expect(proofTableErrors(secondWith([repeated]), placement)).toEqual([
+      `proofs table: ${firstTheorem.module}: the theorem ${firstTheorem.name} is listed more than once`,
+      `proofs table: ${syntheticModule}: the theorem ${firstTheorem.name} is listed more than once`,
+    ])
+  })
+
+  it("refuses a helper in one module named for a theorem another module lists", () => {
+    expect(proofTableErrors(secondWith([{ ...aux, name: `${firstTheorem.name}.aux` }, spare]), placement)).toEqual([
+      `proofs table: ${syntheticModule}: the helper ${firstTheorem.name}.aux is equal to or under the protected name ${firstTheorem.name}`,
+    ])
+  })
+
+  // A second proof module works, and is needed when listed (ruling R7):
+  // a two-module table and the sources that match it pass; each defect in
+  // the sources fails with its own finding. "Two" counts the real table's
+  // last module and the synthetic one; the real table may hold more.
+  const syntheticEntry: ProofModule = {
+    module: syntheticModule,
+    imports: [lastModule],
+    declarations: [{ kind: "helper", head: "private theorem", name: "second_aux" }, spare],
+  }
+  const second = proofPath(syntheticEntry)
+  const twoModules: ReadonlyArray<ProofModule> = [...proofModules, syntheticEntry]
+  const helperCommand = "/-- A helper of the second module. -/\nprivate theorem second_aux : True := trivial"
+  const theoremCommand = `theorem ${spare.name} : ${spare.proposition} := by\n  exact second_proof`
+  const secondText = [`import ${lastModule}`, "", "namespace Heald", "", helperCommand, "", theoremCommand, "", "end Heald", ""].join("\n")
+  const secondImport = `import ${syntheticModule}\n`
+  /** The import of the real table's last module, after which the synthetic module's import goes. */
+  const lastImport = `import ${lastModule}\n`
+  const withSecond = withSource(
+    withSource(base, second, () => secondText),
+    "Heald.lean",
+    (root) => replaceOnce(root, lastImport, `${lastImport}${secondImport}`),
+  )
+  /** The synthetic module's plan from `plansOf` for the two-module table, and the root's and axioms file's. */
+  const twoPlans = Result.isSuccess(context) ? plansOf(context.success, twoModules) : Result.fail([])
+  const twoPlan = (path: string) => (Result.isSuccess(twoPlans) ? twoPlans.success.get(path) : undefined)
+  /** Lean's parse of the synthetic module, as `parsedOf` builds it, for `text` with these commands. */
+  const parseSecond = (text: string, helper: string): ReturnType<typeof parsedOf> =>
+    parsedOf(second, text, `import ${lastModule}`, [
+      [leanKind.namespace, "namespace Heald"],
+      [leanKind.declaration, helper],
+      [leanKind.declaration, theoremCommand],
+      [leanKind.end, "end Heald"],
+    ])
+
+  it("passes the sources that match a two-module table (the twin)", () => {
+    expect(checkProject(withSecond, overrides, twoModules)).toEqual([])
+  })
+
+  it("gives the second module its plan, and the root both imports in order", () => {
+    const plan = twoPlan(second)
+    expect(plan?.imports).toEqual([`import ${lastModule}`])
+    expect(twoPlan("Heald.lean")?.imports.slice(-3)).toEqual([`import ${lastModule}`, `import ${syntheticModule}`, "import Heald.Examples"])
+    expect(plan === undefined ? ["no plan"] : compareParse(second, secondText, parseSecond(secondText, helperCommand), plan)).toEqual([])
+  })
+
+  // Rulings R12 and R15 in the second module: an attribute there fails the
+  // statement test's line scan, naming its line, and the check on Lean's
+  // parse, which reads each declaration's raw source.
+  const withAttribute = secondText.replace("private theorem second_aux", "@[simp] private theorem second_aux")
+  const attributedHelper = helperCommand.replace("private theorem second_aux", "@[simp] private theorem second_aux")
+
+  it("refuses an attribute in the second module in the statement test's line scan, naming its line", () => {
+    const line = withAttribute.split("\n").findIndex((text) => text.includes("@[simp]")) + 1
+    expect(checkProject(withSource(withSecond, second, () => withAttribute), overrides, twoModules)).toEqual([
+      `${second}:${String(line)}: the characters \`@[\`; a proof module holds them nowhere, comments and literals included (ruling R15)`,
+    ])
+  })
+
+  it("refuses an attribute in the second module on Lean's parse", () => {
+    const plan = twoPlan(second)
+    expect(plan === undefined ? ["no plan"] : compareParse(second, withAttribute, parseSecond(withAttribute, attributedHelper), plan)).toEqual([
+      expect.stringContaining("the command Lean parses as second_aux is `/-- A helper of the second module."),
+    ])
+  })
+
+  // Review mxqngnxn-l8y1ks F2: every plan and list a supplied table should
+  // govern reads that table: the axioms file's plan, theorems.txt, the
+  // axioms file and the report, and the files the statement test reads.
+  it("gives the axioms file a #print axioms for the second module's theorem, after the real table's", () => {
+    const labels = (twoPlan(axiomsModule)?.commands ?? []).map((command) => command.label)
+    expect(labels).toEqual(theoremNamesOf(twoModules).map((name) => `#print axioms ${name}`))
+    expect(labels.slice(0, listedCount + 1)).toEqual([...realTheorems, spare].map((theorem) => `#print axioms Heald.${theorem.name}`))
+    expect(labels).toHaveLength(theoremNames.length + 1)
+  })
+
+  it("checks theorems.txt, the axioms file and the report against the table it is given", () => {
+    // The real lists hold, where the synthetic theorem goes, the theorem
+    // that follows the real table's last listed theorem.
+    const displaced = theoremNames[listedCount] ?? ""
+    expect([theoremsErrors(theoremsTextOf(twoModules), twoModules), axiomsFileErrors(axiomsFileTextOf(twoModules), twoModules)]).toEqual([[], []])
+    expect(theoremsErrors(theoremsText, twoModules)).toEqual(
+      expect.arrayContaining([`theorems.txt: line ${String(listedCount + 1)} is "${displaced}"; expected "Heald.${spare.name}"`]),
+    )
+    expect(axiomsFileErrors(axiomsFileText, twoModules)).toEqual(
+      expect.arrayContaining([
+        `Heald/Axioms.lean: line ${String(listedCount + 2)} is "#print axioms ${displaced}"; expected "#print axioms Heald.${spare.name}"`,
+      ]),
+    )
+    const report = theoremNamesOf(twoModules).map((name) => `'${name}' does not depend on any axioms\n`).join("")
+    expect([reportErrors(report, twoModules), reportErrors(report)]).toEqual([
+      [],
+      [`axioms report: line ${String(listedCount + 1)} is an entry for Heald.${spare.name}, which is not one of the ${String(theoremNames.length)} theorems`],
+    ])
+  })
+
+  it("reads every file the table it is given names, the second module's included, in that table's order", () => {
+    const files = expectedFilesOf(twoModules)
+    expect(readInputs(root, twoModules).sources.map((source) => source.path).slice(0, files.length)).toEqual(files)
+    expect(files).toContain(second)
+  })
+
+  it("fails when the second module's file is missing", () => {
+    const missing = withSource(base, "Heald.lean", (root) => replaceOnce(root, lastImport, `${lastImport}${secondImport}`))
+    expect(checkProject(missing, overrides, twoModules)).toEqual([`missing file proofs/heald/${second}`])
+  })
+
+  it("fails on a third file under Heald/Theorems that the table does not name", () => {
+    const third = withSource(withSecond, "Heald/Theorems/Third.lean", () => "import Heald.Spec\n")
+    expect(checkProject(third, overrides, twoModules)).toEqual(["unexpected file proofs/heald/Heald/Theorems/Third.lean"])
+  })
+
+  it("fails when Heald.lean lacks the second module's import", () => {
+    const lacking = withSource(base, second, () => secondText)
+    expect(checkProject(lacking, overrides, twoModules)).toEqual([expect.stringContaining("Heald.lean: expected exactly [")])
+  })
+
+  it("fails when Heald.lean imports the two proof modules in the other order", () => {
+    const exchanged = withSource(
+      withSource(base, second, () => secondText),
+      "Heald.lean",
+      (root) => replaceOnce(root, lastImport, `${secondImport}${lastImport}`),
+    )
+    expect(checkProject(exchanged, overrides, twoModules)).toEqual([expect.stringContaining("Heald.lean: expected exactly [")])
   })
 })
 

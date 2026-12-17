@@ -20,6 +20,12 @@
 // refused, not lexed. Whether a string there is interpolated is decided by
 // the syntax kind Lean's parser gives it (coordinator ruling R13), in the
 // command comparator, not here.
+//
+// Two rules use no lexer at all (task P-a0, owner ruling R15):
+// `attributesIn` and `guillemetsIn` read the raw text, comments and
+// literals included. Lean reads `«/-»` as one name, which this lexer would
+// take for a comment opener; so no Lean file holds `«` or `»`, and no
+// reader's mistake can hide a `@[` from the rule on proof modules.
 
 /** Whether `c` can continue a Lean identifier (letters, digits, `_`, `'`, `!`, `?`, subscripts). */
 const isIdentChar = (c: string): boolean => /[\p{L}\p{N}_'!?₀-₉]/u.test(c)
@@ -354,6 +360,31 @@ export const forbiddenIn = (text: string): ReadonlyArray<{ readonly token: strin
       .filter((word) => forbiddenTokens.includes(word))
       .map((token) => ({ token, line: index + 1 })),
   )
+
+/** The 1-based line of each occurrence of any of `needles` in the raw `text`, once per occurrence, in line order. */
+const rawLinesOf = (text: string, needles: ReadonlyArray<string>): ReadonlyArray<number> =>
+  text.split("\n").flatMap((line, index) =>
+    needles.flatMap((needle) => line.split(needle).slice(1).map(() => index + 1)),
+  )
+
+/**
+ * The 1-based line of each `@[`, the opening of an attribute, anywhere in
+ * the raw text, once per occurrence (task P-a0, rulings R12 and R15).
+ * Comments and literals are read too: this rule depends on no comment or
+ * literal reader, so that no name the lexer misreads can hide an attribute.
+ * `@ [simp]`, with a space, is no attribute to Lean 4.35.0, and an explicit
+ * application such as `@f [1]` has no `@[`.
+ */
+export const attributesIn = (text: string): ReadonlyArray<number> => rawLinesOf(text, ["@["])
+
+/**
+ * The 1-based line of each `«` and each `»` anywhere in the raw text, once
+ * per occurrence (ruling R15). Lean reads `«/-»` as one name, which this
+ * file's lexer would take for a comment opener, hiding what follows from
+ * every scan built on it; so no Lean file under proofs/heald holds either
+ * character, comments and literals included.
+ */
+export const guillemetsIn = (text: string): ReadonlyArray<number> => rawLinesOf(text, ["«", "»"])
 
 /** The matching closer of each bracket Lean binders use. */
 const closers: Readonly<Record<string, string>> = { "(": ")", "{": "}", "[": "]", "⦃": "⦄", "⟨": "⟩" }

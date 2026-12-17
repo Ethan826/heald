@@ -1,10 +1,18 @@
 import Lean
 
 /-!
-# Exactly the three laws, as approved, the nine accessors as generated, and nothing else declared
+# The listed theorems, as approved, their helpers, the nine accessors as generated, and nothing else declared
 
-Task T02b, ruling C5. This file holds the checking code; it does nothing
-when elaborated alone.
+Task T02b, ruling C5, widened by task P-a0 (rulings C1, C2 and C5). This
+file holds the checking code; it does nothing when elaborated alone.
+
+`proofModules` is the table of proof modules, in import order: each
+module directly under `Heald.Theorems`, the modules under `Heald` it
+imports, and each theorem it proves with that theorem's proposition. Today
+it has one entry, `Heald.Theorems.Laws`, with the laws L7, L9 and L13.
+`test/support/proofs.ts` keeps its own table of the same modules, which
+also lists each helper by its head; the two are kept apart so that one
+mistake does not hide in both.
 
 `test/support/identity.ts --probe` writes the probe: `import Heald` and
 `import Heald.Axioms`, `proofs/tools/Modules.lean` and this file, each
@@ -15,24 +23,59 @@ the constants it judges are also compared with the search.
 after the axioms gate, on the gate's build. The check fails unless:
 
 - the modules under `Heald` that the environment holds are exactly
-  `Heald`, C2's seven modules, `Heald.Theorems.Laws`, `Heald.Examples`
-  (task T02e) and `Heald.Axioms`;
-- each law is a theorem in `Heald.Theorems.Laws` with no universe
-  parameters, whose type is the expression `Heald.N` itself, the constant
-  with no arguments, for its proposition `N` in `Heald/Spec.lean`. The
-  types are compared as expressions (`==`), never by definitional
-  equality, so a law stated as the unfolded form of its proposition
-  fails;
+  `Heald`, C2's seven modules, each proof module of the table,
+  `Heald.Examples` (task T02e) and `Heald.Axioms`;
+- each proof module imports, among the modules under `Heald`, exactly the
+  ones its entry lists, in order;
+- each listed theorem is a theorem in the module its entry names, with no
+  universe parameters, whose type is the expression `Heald.N` itself, the
+  constant with no arguments, for its proposition `N` in
+  `Heald/Spec.lean`. The types are compared as expressions (`==`), never
+  by definitional equality, so a theorem stated as the unfolded form of
+  its proposition fails;
 - every constant of any kind declared in those modules other than
   `Heald.Examples`, private ones included, is an approved declaration of `dossier/placement.json`, the
   attribute `Heald.healdExecAttr` or the initializer Lean registers for
-  it, one of the three laws, or an entry of `dossier/generated.txt` in
-  the module that entry names;
+  it, a listed theorem, an entry of `dossier/generated.txt` in the module
+  that entry names, or a helper;
+- a constant is a helper (task P-a0, ruling C2; `helperRefusal`) when its
+  module is a proof module and its name is private to that module; it is
+  not an axiom, an opaque constant, a quotient, unsafe or partial; and its
+  name, read through the private prefix, is not equal to or under, name
+  part by name part, an approved declaration, a listed theorem or the
+  attribute. So a private constant under an approved name, such as the
+  private `Heald.seval.match_1.eq_1` that the laws' `simp [seval]` makes, is no
+  helper and must be in `generated.txt`. A hand-written lemma that someone
+  names `seval.extra_eq_1` and also lists there would pass this check; the
+  command check refuses it, since every declaration written in a proof
+  module is in the table of `test/support/proofs.ts`, which refuses a
+  protected name (ruling C3). A helper is seen twice: by its source there,
+  and by its constants here. Neither a helper nor anything else in a proof
+  module may carry an attribute (ruling R12); the source checks refuse the
+  characters `@[` anywhere in its raw text, comments and literals
+  included (ruling R15), since attributes are not judged here. A constant of a nested
+  `where` or `let rec` declaration of a helper is private and under the
+  helper's name, so it passes here as a helper too.
+- Two proof modules may each have a helper of the same name (ruling R13):
+  each private prefix names its own module.
+- This check does not refuse a helper that no theorem uses (ruling C5).
+  Such a helper is dead code, which review finds; Lean's kernel checks it
+  like any other declaration, and it cannot weaken a proof, since each
+  theorem's type is compared with its proposition and the axioms report
+  covers whatever a theorem rests on.
 - every entry of `generated.txt` is a constant that exists in the module
   it names, is not itself an approved declaration at any depth (such as
-  `Heald.Shape.rules`), a law or the attribute, since those are written
-  by hand, and has an approved declaration's name as a proper prefix,
-  read through any private prefix. The file is one `<module> <name>` line
+  `Heald.Shape.rules`), a listed theorem or the attribute, since those are written
+  by hand, and has as a proper prefix, name part by name part, read
+  through any private prefix, an approved declaration's name or the name
+  of a theorem the table lists in the entry's own module
+  (`ownerlessPrefix?`, owner ruling R18(2)). So
+  `Heald.L8_alt_assoc_holds._simp_1_1`, which Lean makes for a `simp`
+  inside that theorem, may be listed in the theorem's module, and nowhere
+  else. No hand-written declaration can take such a name: the table of
+  `test/support/proofs.ts` refuses a helper under a listed theorem, and
+  the command check refuses any other declaration at the top level of a
+  proof module. The file is one `<module> <name>` line
   per entry, sorted, with no other line, and at most one row for any
   module and constant, whatever the rest of the row (ruling R6, which
   keeps R5's one row).
@@ -58,37 +101,94 @@ after the axioms gate, on the gate's build. The check fails unless:
   has no projection info and fails.
 
 `test/support/identity.ts --fixture <name>` writes a fixture probe: a
-copy of `Heald/Theorems/Laws.lean` with one change, then `Modules.lean` and
-this file, then
+copy of the first proof module's file, `Heald/Theorems/Laws.lean`, with one
+change, then `Modules.lean` and this file, then
 an `#eval` that runs the check in fixture mode. There the environment
 imports `Heald.Spec` and the modules before it, and the copy's own
 constants, those whose name, read through any private prefix, is under
-`Heald`, stand for the module `Heald.Theorems.Laws`; a private one is
+`Heald`, stand for that module (`fixtureModule`); a private one is
 named with that module's private prefix, as the module's own build would
 name it. The probe's own constants, under `HealdIdentity`, are never
-counted. Two fixtures pass `run` a changed list of accessors in place of
+counted, and the imports of a proof module are checked only in the real
+run. The copy stands for that one module alone (owner ruling R18(1)): a
+theorem the table lists in another module is judged only when the copy
+declares it, as `misplaced` does, and the rows of `generated.txt` whose
+module is another proof module are left out. The fixture `second_module`
+passes the real table with a second module appended, and reads a copy of
+`generated.txt` with a row in that module, so the twin must still pass
+when a second module is listed. Two fixtures pass `run` a changed list of accessors in place of
 `accessors`: one claims a hand-written theorem as a field, one swaps two
-fields; the real probe and every other fixture check `accessors` itself.
+fields; one passes a changed table that places L7 in another module; the
+real probe and every other fixture check `accessors` and `proofModules`
+themselves. The fixture `under_theorem` adds a private theorem
+`L7_alt_comm_holds.aux`, under a listed theorem, so that the protected
+names `problems` builds must hold the listed theorems (review
+mxqngnxn-l8y1ks F5).
+
+`test/support/identity.ts --real-fixture import_table` writes a real
+probe, on the whole build and `dossier/generated.txt`, that passes `run` a
+table equal to `proofModules` but for the imports of
+`Heald.Theorems.Laws`, so the only finding is that module's imports (review
+mxqngnxn-l8y1ks F5). It does not compare its read with the search. That
+table, and the one `misplaced` passes, are written as expressions over
+`proofModules` itself, each changing only what its fixture is about, so
+neither copies this table (review mxqolm1b-ppvvfd F4).
+
+`test/support/identity.ts --helper-rows` writes the probe `helper_rows`
+(task P-a0): `import Lean`, `Modules.lean` and this file, a few
+declarations of its own kinds (an axiom, an opaque constant, an unsafe and
+a partial definition, a theorem, a definition and an inductive type), and
+an `#eval` of `helperRows`, which calls `helperRefusal` on rows written
+out as data: each a module, a name and one of those constants (or `Quot`),
+with the answer it must give. So the kinds and modules that no source file
+of a proof module can reach are judged directly. Lean makes a `partial
+def` opaque, so one row judges a synthetic definition whose safety is
+`partial` (`asPartial`), the only way to reach that branch of the rule.
+A second list of rows calls `ownerlessPrefix?` on names written out as
+data, each a module and a name with the prefix it must give or none
+(owner ruling R18(2)): a name under a theorem listed in the row's module
+is accepted, and the same name in another module, and the theorem itself,
+are refused.
 -/
 
 open Lean
 
 namespace HealdIdentity
 
-/-- Each law and the proposition it proves, in order. -/
-def laws : List (Name × Name) :=
-  [(`Heald.L7_alt_comm_holds, `Heald.L7_alt_comm),
-   (`Heald.L9_alt_unit_holds, `Heald.L9_alt_unit),
-   (`Heald.L13_label_holds, `Heald.L13_label)]
+/-- One proof module (task P-a0, ruling C1): its name, the modules under
+`Heald` it imports, in order, and each theorem it proves with the
+proposition of `Heald/Spec.lean` that theorem proves, in order. Helpers
+are not listed: a helper is judged by what Lean built (`helperRefusal`). -/
+structure ProofModule where
+  module : Name
+  imports : List Name
+  theorems : List (Name × Name)
+
+/-- The proof modules, in import order (task P-a0, ruling C1). This list
+is kept apart from `test/support/proofs.ts`, so that one mistake does not
+hide in both. -/
+def proofModules : List ProofModule :=
+  [{ module := `Heald.Theorems.Laws, imports := [`Heald.Spec],
+     theorems := [(`Heald.L7_alt_comm_holds, `Heald.L7_alt_comm),
+                  (`Heald.L9_alt_unit_holds, `Heald.L9_alt_unit),
+                  (`Heald.L13_label_holds, `Heald.L13_label)] }]
+
+/-- Each listed theorem of a table, with its module and the proposition it proves. -/
+def listedTheorems (table : List ProofModule) : List (Name × Name × Name) :=
+  table.flatMap fun m => m.theorems.map fun (t, p) => (t, m.module, p)
+
+/-- The module a fixture's copy of a proof module stands for: the first of
+the real table, whose file the fixtures copy. -/
+def fixtureModule : Name :=
+  match proofModules with
+  | m :: _ => m.module
+  | [] => .anonymous
 
 /-- The approved Prop structures whose field accessors are theorems, each
 with its fields in declaration order (ruling R2). -/
 def accessors : List (Name × List Name) :=
   [(`Heald.Admissible, [`sound, `productive, `reachable, `noLeftRec, `ll1]),
    (`Heald.NamesSound, [`names, `start, `refs, `owned])]
-
-/-- The module that holds the laws. -/
-def lawsModule : Name := `Heald.Theorems.Laws
 
 /-- C2's modules, which the fixture probes import through `Heald.Spec`. -/
 def specModules : List Name :=
@@ -100,8 +200,10 @@ approved declarations; `proofs/tools/Controls.lean` accounts for every one
 of them (ruling C2's reachability check), so this check skips them. -/
 def examplesModule : Name := `Heald.Examples
 
-/-- The modules under `Heald` that the real probe must see. -/
-def allModules : List Name := [`Heald] ++ specModules ++ [lawsModule, examplesModule, `Heald.Axioms]
+/-- The modules under `Heald` that the real probe must see, for a table of
+proof modules. -/
+def allModules (table : List ProofModule) : List Name :=
+  [`Heald] ++ specModules ++ table.map (·.module) ++ [examplesModule, `Heald.Axioms]
 
 /-- The attribute's declaration in `Heald/Attr.lean`. -/
 def attributeName : Name := `Heald.healdExecAttr
@@ -124,30 +226,80 @@ structure Found where
   info : ConstantInfo
 
 /-- The modules whose constants the check covers: C2's in a fixture run,
-which imports them through `Heald.Spec`; every module of `allModules` but
-`examplesModule` in the real run. -/
-def readModules (fixture : Bool) : List Name :=
-  if fixture then specModules else allModules.filter (· != examplesModule)
+which imports them through `Heald.Spec`; every module of `allModules table`
+but `examplesModule` in the real run. -/
+def readModules (fixture : Bool) (table : List ProofModule) : List Name :=
+  if fixture then specModules else (allModules table).filter (· != examplesModule)
 
 /--
 The constants the check covers: every constant of the given modules, read
 from each module's own data (`HealdFunctions.Modules.constantsOf`, task
 T02g), and every constant of the file being elaborated whose name, read
 through any private prefix, is under `Heald`, counted as declared in
-`lawsModule`.
+`fixtureModule`.
 -/
 def foundIn (env : Environment) (modules : List Name) : List Found :=
   let imported := (HealdFunctions.Modules.constantsOf env modules).map fun (m, ci) => ⟨ci.name, m, ci⟩
   let own := env.constants.map₂.toList.filterMap fun (n, ci) =>
-    if (privateToUserName n).getRoot == `Heald then some ⟨relocated n, lawsModule, ci⟩ else none
+    if (privateToUserName n).getRoot == `Heald then some ⟨relocated n, fixtureModule, ci⟩ else none
   imported ++ own
 where
   /-- A private name of the file being elaborated, with its private prefix
-  replaced by the one `lawsModule` gives; any other name unchanged. -/
+  replaced by the one `fixtureModule` gives; any other name unchanged. -/
   relocated (n : Name) : Name :=
     match privatePrefix? n with
-    | some p => n.replacePrefix p (.num (`_private ++ lawsModule) 0)
+    | some p => n.replacePrefix p (.num (`_private ++ fixtureModule) 0)
     | none => n
+
+/--
+Why a constant is not a helper (task P-a0, ruling C2), or `none` when it is
+one. A constant passes as a helper when all of these hold:
+
+- its module is a proof module of `table`, and its name is private to that
+  module: its private prefix is the one that module's build gives;
+- it is not an axiom, an opaque constant, a quotient, unsafe or partial;
+- its name, read through the private prefix, is not equal to or under, name
+  part by name part, any of `protectedNames`: the approved declarations,
+  the listed theorems and the attribute.
+
+A function of one constant, the table and the protected names, so that the
+probe `helper_rows` can call it on constants written out as data.
+-/
+def helperRefusal (table : List ProofModule) (protectedNames : List Name) (module n : Name)
+    (info : ConstantInfo) : Option String :=
+  if !table.any (·.module == module) then some s!"{module} is not a proof module"
+  else match privatePrefix? n with
+    | none => some "its name is not private"
+    | some p =>
+      if p != .num (`_private ++ module) 0 then
+        some s!"its private prefix {p} is not the one {module} gives"
+      else match info with
+        | .axiomInfo _ => some "it is an axiom"
+        | .opaqueInfo _ => some "it is an opaque constant"
+        | .quotInfo _ => some "it is a quotient"
+        | _ =>
+          if info.isUnsafe then some "it is unsafe"
+          else if info.isPartial then some "it is partial"
+          else match protectedNames.find? (·.isPrefixOf (privateToUserName n)) with
+            | some q => some s!"its name is equal to or under the protected name {q}"
+            | none => none
+
+/--
+The proper prefix that lets `generated.txt` list a constant without an
+owner (owner ruling R18(2)), or `none`: an approved declaration, or a
+theorem `table` lists in `module`, the module of the row, whose name is a
+proper prefix, name part by name part, of `user`, the constant's name read
+through any private prefix. So `Heald.L8_alt_assoc_holds._simp_1_1`, which
+Lean makes for a `simp` inside that theorem, may be listed in the module
+that lists the theorem, and not in another; the theorem itself never.
+
+A function of the row, the table and the approved names, so that the
+probe `helper_rows` can call it on names written out as data.
+-/
+def ownerlessPrefix? (table : List ProofModule) (approved : List Name) (module user : Name) :
+    Option Name :=
+  let theoremsHere := (table.filter (·.module == module)).flatMap fun m => m.theorems.map (·.1)
+  (approved ++ theoremsHere).find? fun a => a.isPrefixOf user && a != user
 
 /-- The approved names of `placement.json`, each under `Heald`. -/
 def approvedNames (text : String) : Except String (List Name) := do
@@ -254,51 +406,75 @@ def projectionProblems (env : Environment) (structures : List (Name × List Name
 /-- Every finding about the environment, or none, judging `found`, the
 constants the check covers (`foundIn`), as `run` passes them. -/
 def problems (env : Environment) (fixture : Bool) (approved : List Name)
-    (generated : List Entry) (structures : List (Name × List Name)) (found : List Found) : List String :=
-  let expected := if fixture then specModules else allModules
+    (generated : List Entry) (structures : List (Name × List Name)) (table : List ProofModule)
+    (found : List Found) : List String :=
+  let expected := if fixture then specModules else allModules table
   let present := env.header.moduleNames.toList.filter (·.getRoot == `Heald)
   let moduleProblems :=
     (expected.filter (fun m => !present.contains m)).map (fun m => s!"identity: the module {m} is missing") ++
     (present.filter (fun m => !expected.contains m)).map
       (fun m => s!"identity: the module {m} is not one the check expects")
+  let importProblems := if fixture then [] else table.flatMap fun m =>
+    let imports := match env.getModuleIdx? m.module with
+      | some i => (env.header.moduleData[i.toNat]?.map fun d =>
+          d.imports.toList.map (·.module) |>.filter (·.getRoot == `Heald))
+      | none => none
+    match imports with
+    | some is => if is == m.imports then []
+        else [s!"identity: the proof module {m.module} imports {is}; expected {m.imports}"]
+    | none => [s!"identity: the proof module {m.module} has no module data"]
+  let theorems := listedTheorems table
   let initFn := getInitFnNameFor? env attributeName
-  let isLaw (n : Name) := laws.any (·.1 == n)
+  let isLaw (n : Name) := theorems.any (·.1 == n)
+  let protectedNames := approved ++ theorems.map (·.1) ++ [attributeName]
   let listed (f : Found) := generated.any fun e => e.module == f.module && e.name == toString f.name
   let isAttribute (f : Found) :=
     f.module == `Heald.Attr && (f.name == attributeName || some f.name == initFn)
   let unlisted := found.filterMap fun f =>
     if approved.contains f.name || isAttribute f || isLaw f.name || listed f then none
-    else some s!"identity: not approved, the attribute, a law or in generated.txt: {f.module} {f.name} ({kindOf f.info})"
-  let lawProblems := laws.flatMap fun (law, prop) =>
+    else match helperRefusal table protectedNames f.module f.name f.info with
+      | none => none
+      | some why => some s!"identity: not approved, the attribute, a listed theorem, a helper or in generated.txt: {f.module} {f.name} ({kindOf f.info}); not a helper: {why}"
+  -- A fixture's copy stands for `fixtureModule` alone (owner ruling
+  -- R18(1)): a theorem listed in another module is judged there only when
+  -- the copy declares it, as `misplaced` does, and the rows of
+  -- `generated.txt` in another proof module are left out.
+  let otherModule (module : Name) :=
+    fixture && module != fixtureModule && (table ++ proofModules).any (·.module == module)
+  let judgedTheorems := theorems.filter fun (law, module, _) =>
+    !(otherModule module && !found.any (·.name == law))
+  let judgedGenerated := generated.filter fun e => !otherModule e.module
+  let lawProblems := judgedTheorems.flatMap fun (law, module, prop) =>
     match found.filter (·.name == law) with
     | [f] =>
-      if f.module != lawsModule then [s!"identity: {law} is in {f.module}, not {lawsModule}"]
+      if f.module != module then [s!"identity: {law} is in {f.module}, not {module}"]
       else match f.info with
         | .thmInfo t =>
           if !t.levelParams.isEmpty then [s!"identity: {law} has universe parameters {t.levelParams}"]
           else if t.type == .const prop [] then []
           else [s!"identity: {law}: its type is {t.type}; expected the constant {prop}"]
         | other => [s!"identity: {law} is a {kindOf other}, not a theorem"]
-    | [] => [s!"identity: {law} is missing from {lawsModule}"]
+    | [] => [s!"identity: {law} is missing from {module}"]
     | _ => [s!"identity: {law} is declared more than once"]
-  let generatedProblems := generated.flatMap fun e =>
+  let generatedProblems := judgedGenerated.flatMap fun e =>
     let m := e.module
     let n := e.name
     match found.filter (fun f => f.module == m && toString f.name == n) with
     | [f] =>
       let user := privateToUserName f.name
-      let prefixed := approved.any (fun a => a.isPrefixOf user && a != user)
+      let owningPrefix := ownerlessPrefix? table approved m user
+      let prefixed := owningPrefix.isSome
       let written := approved.contains f.name || approved.contains user || isLaw f.name || isLaw user ||
         f.name == attributeName || some f.name == initFn
       if written then
-        [s!"identity: generated.txt: {m} {n} is an approved declaration, a law or the attribute; generated.txt lists only constants Lean generated"]
+        [s!"identity: generated.txt: {m} {n} is an approved declaration, a listed theorem or the attribute; generated.txt lists only constants Lean generated"]
       else
       match e.owner with
       | none =>
         if prefixed then []
-        else [s!"identity: generated.txt: {m} {n} has no approved declaration as a proper prefix"]
+        else [s!"identity: generated.txt: {m} {n} has no approved declaration as a proper prefix, nor a theorem listed in {m}"]
       | some o =>
-        if prefixed then [s!"identity: generated.txt: {m} {n} has an approved prefix; list it without an owner"]
+        if prefixed then [s!"identity: generated.txt: {m} {n} has the proper prefix {owningPrefix.getD .anonymous},an approved declaration or a theorem listed in {m}; list it without an owner"]
         else if !approved.contains o then [s!"identity: generated.txt: {m} {n} names {o}, which is not approved"]
         else if linked found generated f o then []
         else
@@ -306,18 +482,19 @@ def problems (env : Environment) (fixture : Bool) (approved : List Name)
             if (mentions g.info).contains f.name then some g.name else none
           [s!"identity: generated.txt: {m} {n} is not linked to {o} (ruling R6): neither {o} nor a constant listed without an owner under its name refers to it or is referred to by it; the constants whose type or value refers to it are {referrers}"]
     | _ => [s!"identity: generated.txt: {m} {n} no longer exists"]
-  moduleProblems ++ unlisted ++ lawProblems ++ generatedProblems ++ projectionProblems env structures
+  moduleProblems ++ importProblems ++ unlisted ++ lawProblems ++ generatedProblems ++
+    projectionProblems env structures
 
 /-- Judges `found`, reading the generated constants from `generatedPath`
-and checking the accessors of `structures`; throws when it finds a
-problem. -/
+and checking the accessors of `structures` and the theorems of `table`;
+throws when it finds a problem. -/
 def judge (env : Environment) (fixture : Bool) (generatedPath : System.FilePath)
-    (structures : List (Name × List Name)) (found : List Found) : IO Unit := do
+    (structures : List (Name × List Name)) (table : List ProofModule) (found : List Found) : IO Unit := do
   let approved ← IO.ofExcept <| approvedNames (← IO.FS.readFile "dossier/placement.json")
   let generated ← IO.ofExcept <| generatedEntries (← IO.FS.readFile generatedPath)
-  let findings := problems env fixture approved generated structures found
+  let findings := problems env fixture approved generated structures table found
   if findings.isEmpty then
-    IO.println s!"identity: OK: the three laws as approved; the nine accessors are Lean's projections; every constant approved, the attribute, a law or listed ({generated.length} listed)"
+    IO.println s!"identity: OK: the {(listedTheorems table).length} listed theorems of {table.length} proof module(s) as approved; the nine accessors are Lean's projections; every constant approved, the attribute, a listed theorem, a helper or listed ({generated.length} listed)"
   else
     for p in findings do IO.println p
     throw <| IO.userError s!"identity: {findings.length} problem(s)"
@@ -335,14 +512,77 @@ def compareRead (env : Environment) (found : List Found) : IO Unit :=
   HealdFunctions.Modules.check "identity" env searched (found.map fun f => (f.module, f.name))
 
 /-- Runs the check in `proofs/heald`: reads the constants it covers once,
-`foundIn` on `readModules`, and judges them with `judge`. With `checkRead`,
-which only the real probe gives, it then passes that same value to
-`compareRead` (owner ruling R13), whether or not `judge` failed; the run
-fails when either does. -/
+`foundIn` on `readModules`, and judges them with `judge` against `table`,
+the real `proofModules` unless a fixture passes another (task P-a0, ruling
+C1). With `checkRead`, which only the real probe gives, it then passes
+that same value to `compareRead` (owner ruling R13), whether or not
+`judge` failed; the run fails when either does. -/
 def run (env : Environment) (fixture : Bool) (generatedPath : System.FilePath)
-    (structures : List (Name × List Name) := accessors) (checkRead : Bool := false) : IO Unit := do
-  let found := foundIn env (readModules fixture)
-  try judge env fixture generatedPath structures found
+    (structures : List (Name × List Name) := accessors) (table : List ProofModule := proofModules)
+    (checkRead : Bool := false) : IO Unit := do
+  let found := foundIn env (readModules fixture table)
+  try judge env fixture generatedPath structures table found
   finally if checkRead then compareRead env found
+
+/-- One row of the probe `helper_rows` (task P-a0, ruling C2): a label, the
+module and name `helperRefusal` is asked about, the constant whose
+information it judges, and the answer it must give. With `markPartial`,
+the row judges a synthetic copy of that constant's information instead: a
+definition's, with its safety set to `partial` (`asPartial`, review
+mxqngnxn-l8y1ks F5), since Lean's own `partial def` arrives as an opaque
+constant and so never reaches that branch of the rule. -/
+structure HelperRow where
+  label : String
+  module : Name
+  name : Name
+  info : Name
+  expected : Option String
+  markPartial : Bool := false
+
+/-- A definition's information with its safety set to `partial`; any other
+constant's unchanged, so a row that marks one fails on its answer. -/
+def asPartial : ConstantInfo → ConstantInfo
+  | .defnInfo v => .defnInfo { v with safety := .partial }
+  | ci => ci
+
+/-- One row on the names `generated.txt` may list without an owner (owner
+ruling R18(2)), for the probe `helper_rows`: a label, the module of the
+row, the constant's name, and the proper prefix `ownerlessPrefix?` must
+give, or `none` when it must refuse the row. -/
+structure GeneratedRow where
+  label : String
+  module : Name
+  name : Name
+  expected : Option Name
+
+/-- Calls `helperRefusal` on each row of `rows`, with the real table and
+the protected names of `proofs/heald` (the approved declarations of
+`placement.json`, the listed theorems and the attribute), and
+`ownerlessPrefix?` on each row of `generatedRows`, with the real table and
+the approved declarations, reading each name through any private prefix
+as the check does; fails naming every row whose answer is not the expected
+one, or whose constant is missing. -/
+def helperRows (env : Environment) (rows : List HelperRow) (generatedRows : List GeneratedRow) :
+    IO Unit := do
+  let approved ← IO.ofExcept <| approvedNames (← IO.FS.readFile "dossier/placement.json")
+  let protectedNames := approved ++ (listedTheorems proofModules).map (·.1) ++ [attributeName]
+  let wrongHelpers := rows.filterMap fun r =>
+    match env.find? r.info with
+    | none => some s!"identity: helper row {r.label}: the constant {r.info} is missing"
+    | some found =>
+      let ci := if r.markPartial then asPartial found else found
+      let answer := helperRefusal proofModules protectedNames r.module r.name ci
+      if answer == r.expected then none
+      else some s!"identity: helper row {r.label}: gives {answer}; expected {r.expected}"
+  let wrongGenerated := generatedRows.filterMap fun r =>
+    let answer := ownerlessPrefix? proofModules approved r.module (privateToUserName r.name)
+    if answer == r.expected then none
+    else some s!"identity: generated row {r.label}: gives {answer}; expected {r.expected}"
+  let wrong := wrongHelpers ++ wrongGenerated
+  if wrong.isEmpty then
+    IO.println s!"identity: helper rows OK: {rows.length} rows and {generatedRows.length} generated-name rows, each with its expected answer"
+  else
+    for p in wrong do IO.println p
+    throw <| IO.userError s!"identity: {wrong.length} helper row(s) wrong"
 
 end HealdIdentity

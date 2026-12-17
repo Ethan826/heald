@@ -49,7 +49,9 @@
 #    axioms-report.txt and theorem list theorems.txt. Before it,
 #    theorems.txt and Heald/Axioms.lean must be
 #    exactly the twenty-six theorems' (ruling C4, as ruling R2 amends it:
-#    the three laws, then the nine field accessors of Admissible and
+#    the theorems the table of proof modules in test/support/proofs.ts
+#    lists, today the three laws (task P-a0, ruling C1), with no helper
+#    among them, then the nine field accessors of Admissible and
 #    NamesSound; then, task T02e's ruling C3, the fourteen controls of
 #    dossier/controls-required.txt). It must exit 0 with the last line `OK:
 #    own modules rebuilt, no placeholders, 26 theorems in an unchanged
@@ -66,24 +68,54 @@
 #    within the agreed axioms but not the committed bytes, each fail for
 #    their own reason. The differing report changes L7's entry to another
 #    entry within the agreed axioms, whatever L7's axioms are.
-# 7. The identity check (ruling C5, with rulings R2 and R6):
-#    proofs/tools/Identity.lean, through test/support/identity.ts, checks
-#    in Lean that each law's type is its proposition itself, compared as
-#    an expression, that each of the nine accessors is Lean's projection
-#    of its field, and that every constant declared under the Heald
-#    modules is approved, the attribute, a law or listed in
-#    dossier/generated.txt. First its fixtures, copies of Laws.lean: L7
+# 7. The identity check (ruling C5, with rulings R2 and R6, widened by
+#    task P-a0, rulings C1, C2 and C5): proofs/tools/Identity.lean, through
+#    test/support/identity.ts, checks in Lean, against its own table of
+#    proof modules (the files directly under Heald/Theorems that the table
+#    names, today Heald.Theorems.Laws), that each proof module imports
+#    what its entry lists, that each listed theorem is in the module its
+#    entry names and its type is its proposition itself, compared as an
+#    expression, that each of the nine accessors is Lean's projection of
+#    its field, and that every constant declared under the Heald modules is
+#    approved, the attribute, a listed theorem, listed in
+#    dossier/generated.txt, or a helper. A helper is a constant private to
+#    a proof module, not an axiom, opaque, a quotient, unsafe or partial,
+#    whose name, read through the private prefix, is not equal to or under
+#    an approved declaration, a listed theorem or the attribute. A helper
+#    that no theorem uses is not refused (ruling C5). First the probe
+#    helper_rows, which calls that rule on rows written out as data (an
+#    axiom, an opaque constant, a partial def, a synthetic definition
+#    whose safety is partial, a quotient and an unsafe
+#    definition; a constant in Heald.Spec, a public name and another
+#    module's private prefix; a protected name and a name under each of
+#    the three kinds), and calls the rule for a row of generated.txt
+#    without an owner on names written out as data (owner ruling R18(2):
+#    a name under a theorem listed in the row's own module passes; in
+#    another module, and the theorem itself, it fails), and must print its
+#    OK line, every row with its expected answer. Then its fixtures,
+#    copies of Laws.lean, each standing for that module alone (owner
+#    ruling R18(1)): L7
 #    stated as True, L7 stated as the unfolded form of its proposition, a
-#    private theorem named like a generated lemma, a proof-valued def, a
-#    fourth theorem, a copy without L9, a hand-written theorem claimed as
-#    an accessor, and two accessor fields swapped each fail with their own
-#    message; the copy unchanged passes. Then copies of generated.txt
+#    private theorem seval.extra_eq_1, under the approved seval, a
+#    proof-valued def, a fourth theorem, a copy without L9, a hand-written
+#    theorem claimed as an accessor, two accessor fields swapped, a private
+#    inductive deriving DecidableEq (a public instance), a table that
+#    places L7 in another module, and a private theorem
+#    L7_alt_comm_holds.aux, under a listed theorem, each fail with their
+#    own message; the
+#    copy unchanged, a copy with a private definition, a private
+#    inductive relation and a helper no theorem uses, and the copy
+#    unchanged against the real table with a second module appended and a
+#    copy of generated.txt with a row in that module (second_module),
+#    pass. Then copies of generated.txt
 #    with an entry that no longer exists, an approved declaration listed
 #    as generated (Heald.Shape.rules, under the approved Heald.Shape), an
 #    entry with no approved prefix and no owner, an owner the entry is not linked to (three cases), an
 #    owner linked only through a constant under another declaration's
 #    name (ruling R6), a second row for a constant, and two lines out of
-#    order each fail too. The real probe also compares the check's read of
+#    order each fail too. So does import_table, the real probe with a
+#    table that differs from the real one only in the imports of
+#    Heald.Theorems.Laws, with its own message. The real probe also compares the check's read of
 #    the modules, from each module's own data, with the search over every
 #    constant, by module and name (task T02g, ruling C2), and the stage
 #    fails unless its log holds the line that comparison prints when it
@@ -130,8 +162,21 @@
 #    (boundary_stage). Then the comparator
 #    fails unless each
 #    file's header is C2's imports and its commands are exactly C2's, in
-#    kind, order and text; for Heald/Theorems/Laws.lean the namespace, the
-#    three laws by name and statement, and the end; for
+#    kind, order and text; for each proof module of the table in
+#    test/support/proofs.ts (task P-a0, rulings C1 and C3) its imports, the
+#    namespace, each declaration the table lists, in order, by its head
+#    (a listed theorem as `theorem N : P :=`, a helper as `private theorem`,
+#    `private def` or `private inductive` and its name, perhaps followed by
+#    universe binders `.{`), with at most a doc comment before the head,
+#    and no characters `@[` anywhere in a declaration's raw source,
+#    comments and literals included, so no attribute on a nested `where`
+#    or `let rec` declaration either (rulings R12 and R15), and the
+#    end, so an attribute, an `attribute` or `open` command, a `mutual`
+#    group and an unlisted helper each fail; the table itself must be well
+#    formed, no listed theorem's name repeats in it, no helper's repeats in
+#    its own module (ruling R13), and no name it lists is equal to or under
+#    an approved declaration or the attribute, nor a helper's under a
+#    listed theorem's; for
 #    Heald/Examples.lean (T02e, ruling C1) `namespace Heald.Examples`, its
 #    declarations by keyword and name, and `end Heald.Examples`; for
 #    Heald/Axioms.lean the twenty-six `#print axioms` commands. First three
@@ -264,9 +309,16 @@ gate_heald() {
 
 # The identity fixtures of test/support/identity.ts (ruling C5) and the
 # message each must print. `twin` must pass.
-identity_fixtures="twin true unfolded private_eq_1 extra_def fourth_theorem missing_l9 handwritten reordered"
+identity_fixtures="twin helpers second_module true unfolded private_eq_1 extra_def fourth_theorem missing_l9 handwritten reordered private_deriving misplaced under_theorem"
+# The identity fixtures that read their own copy of generated.txt
+# (test/support/identity.ts --fixture-generated, owner ruling R18(1)).
+fixture_generated="second_module"
 identity_message() {
   case $1 in
+    under_theorem) echo "identity: not approved, the attribute, a listed theorem, a helper or in generated.txt: Heald.Theorems.Laws _private.Heald.Theorems.Laws.0.Heald.L7_alt_comm_holds.aux (theorem); not a helper: its name is equal to or under the protected name Heald.L7_alt_comm_holds" ;;
+    import_table) echo "identity: the proof module Heald.Theorems.Laws imports [Heald.Spec]; expected [Heald.Grammar]" ;;
+    private_deriving) echo "identity: not approved, the attribute, a listed theorem, a helper or in generated.txt: Heald.Theorems.Laws Heald.instDecidableEqHelperTag (definition); not a helper: its name is not private" ;;
+    misplaced) echo "identity: Heald.L7_alt_comm_holds is in Heald.Theorems.Laws, not Heald.Theorems.Other" ;;
     handwritten) echo "identity: Heald.NamesSound.extra is not Lean's projection of the field extra of Heald.NamesSound" ;;
     reordered) echo "identity: Heald.Admissible has the fields [sound, productive, reachable, noLeftRec, ll1]; expected [productive, sound, reachable, noLeftRec, ll1]" ;;
     unlinked_shape) echo "identity: generated.txt: Heald.Lowered Heald.instDecidableEqNodeId is not linked to Heald.Shape (ruling R6): neither Heald.Shape nor a constant listed without an owner under its name refers to it or is referred to by it" ;;
@@ -275,13 +327,13 @@ identity_message() {
     other_prefix) echo "identity: generated.txt: Heald.Grammar _private.Heald.Grammar.0.PSigma.casesOn._arg_pusher is not linked to Heald.eval (ruling R6): neither Heald.eval nor a constant listed without an owner under its name refers to it or is referred to by it; the constants whose type or value refers to it are [Heald.seval._unary.eq_def]" ;;
     true) echo "identity: Heald.L7_alt_comm_holds: its type is True; expected the constant Heald.L7_alt_comm" ;;
     unfolded) echo "identity: Heald.L7_alt_comm_holds: its type is forall {T : Type} {K : Type} {V : Type}" ;;
-    private_eq_1) echo "identity: not approved, the attribute, a law or in generated.txt: Heald.Theorems.Laws _private.Heald.Theorems.Laws.0.Heald.extra_eq_1 (theorem)" ;;
-    extra_def) echo "identity: not approved, the attribute, a law or in generated.txt: Heald.Theorems.Laws Heald.extra (definition)" ;;
-    fourth_theorem) echo "identity: not approved, the attribute, a law or in generated.txt: Heald.Theorems.Laws Heald.extra_law (theorem)" ;;
+    private_eq_1) echo "identity: not approved, the attribute, a listed theorem, a helper or in generated.txt: Heald.Theorems.Laws _private.Heald.Theorems.Laws.0.Heald.seval.extra_eq_1 (theorem); not a helper: its name is equal to or under the protected name Heald.seval" ;;
+    extra_def) echo "identity: not approved, the attribute, a listed theorem, a helper or in generated.txt: Heald.Theorems.Laws Heald.extra (definition); not a helper: its name is not private" ;;
+    fourth_theorem) echo "identity: not approved, the attribute, a listed theorem, a helper or in generated.txt: Heald.Theorems.Laws Heald.extra_law (theorem); not a helper: its name is not private" ;;
     missing_l9) echo "identity: Heald.L9_alt_unit_holds is missing from Heald.Theorems.Laws" ;;
     gone) echo "identity: generated.txt: Heald.Grammar Heald.seval.gone no longer exists" ;;
-    approved_nested) echo "identity: generated.txt: Heald.Mathlib Heald.Shape.rules is an approved declaration, a law or the attribute; generated.txt lists only constants Lean generated" ;;
-    unprefixed) echo "identity: generated.txt: Heald.Lowered Heald.instDecidableEqNodeId has no approved declaration as a proper prefix" ;;
+    approved_nested) echo "identity: generated.txt: Heald.Mathlib Heald.Shape.rules is an approved declaration, a listed theorem or the attribute; generated.txt lists only constants Lean generated" ;;
+    unprefixed) echo "identity: generated.txt: Heald.Lowered Heald.instDecidableEqNodeId has no approved declaration as a proper prefix, nor a theorem listed in Heald.Lowered" ;;
     unlinked) echo "identity: generated.txt: Heald.Lowered Heald.instDecidableEqNodeId is not linked to Heald.Item (ruling R6): neither Heald.Item nor a constant listed without an owner under its name refers to it or is referred to by it" ;;
     unsorted) echo "dossier/generated.txt: its lines are not sorted, or one repeats" ;;
   esac
@@ -290,6 +342,11 @@ identity_message() {
 # The fixtures of generated.txt (test/support/identity.ts --generated),
 # each run with the real probe on a changed copy of the list.
 generated_fixtures="gone approved_nested unprefixed unlinked unlinked_shape unrelated_helper other_prefix duplicate unsorted"
+
+# The real-mode fixtures (test/support/identity.ts --real-fixture, review
+# mxqngnxn-l8y1ks F5), each the real probe with a changed table of proof
+# modules: import_table changes only the imports of Heald.Theorems.Laws.
+real_fixtures="import_table"
 
 # identity_stage: the identity check's fixtures, then the check itself, on
 # the gate's build. Every probe is written before any starts; then
@@ -306,12 +363,23 @@ identity_stage() {
     (cd .. && bun test/support/identity.ts --fixture "$name") >"$TMPDIR/Identity_$name.lean" ||
       { echo "proofs: FAIL: the $name identity fixture was not written" >&2; return 1; }
   done
+  for name in $fixture_generated; do
+    (cd .. && bun test/support/identity.ts --fixture-generated "$name") >"$TMPDIR/generated-$name.txt" ||
+      { echo "proofs: FAIL: the $name identity fixture's generated.txt was not written" >&2; return 1; }
+  done
   for name in $generated_fixtures; do
     { (cd .. && bun test/support/identity.ts --generated "$name") >"$TMPDIR/generated-$name.txt" &&
       (cd .. && bun test/support/identity.ts --probe "../.tmp/generated-$name.txt") >"$TMPDIR/Identity_$name.lean"; } ||
       { echo "proofs: FAIL: the $name generated.txt fixture was not written" >&2; return 1; }
   done
-  { for name in $identity_fixtures $generated_fixtures; do echo "$name Identity_$name.lean -"; done
+  for name in $real_fixtures; do
+    (cd .. && bun test/support/identity.ts --real-fixture "$name") >"$TMPDIR/Identity_$name.lean" ||
+      { echo "proofs: FAIL: the $name real-mode identity fixture was not written" >&2; return 1; }
+  done
+  (cd .. && bun test/support/identity.ts --helper-rows) >"$TMPDIR/Identity_helper_rows.lean" ||
+    { echo "proofs: FAIL: the helper_rows probe was not written" >&2; return 1; }
+  { for name in $identity_fixtures $generated_fixtures $real_fixtures; do echo "$name Identity_$name.lean -"; done
+    echo "helper_rows Identity_helper_rows.lean -"
     echo "real Identity.lean -"; } >"$TMPDIR/identity-probes.txt" ||
     { echo "proofs: FAIL: the identity probes could not be listed" >&2; return 1; }
   # probes.sh first removes every stale identity-*.status, so a probe it
@@ -319,12 +387,12 @@ identity_stage() {
   ran=0
   sh probes.sh identity <"$TMPDIR/identity-probes.txt" || ran=$?
   [ "$ran" -eq 0 ] || echo "proofs: FAIL: proofs/probes.sh failed (exit $ran) on the identity probes" >&2
-  for name in $identity_fixtures $generated_fixtures; do
+  for name in $identity_fixtures $generated_fixtures $real_fixtures; do
     status=$(probe_status identity "$name")
     case $name in
-      twin)
+      twin | helpers | second_module)
         [ "$status" = 0 ] ||
-          { cat "$TMPDIR/identity-twin.log" >&2; echo "proofs: FAIL: the twin identity fixture failed" >&2; return 1; } ;;
+          { cat "$TMPDIR/identity-$name.log" >&2; echo "proofs: FAIL: the $name identity fixture failed; it must pass" >&2; return 1; } ;;
       *)
         if [ "$status" = 0 ]; then
           cat "$TMPDIR/identity-$name.log" >&2
@@ -337,13 +405,18 @@ identity_stage() {
           { cat "$TMPDIR/identity-$name.log" >&2; echo "proofs: FAIL: the $name identity fixture failed for another reason" >&2; return 1; } ;;
     esac
   done
+  # helper_rows (task P-a0, ruling C2) fails naming every row whose answer
+  # is wrong, and prints its OK line only when every row is right.
+  [ "$(probe_status identity helper_rows)" = 0 ] && grep -q '^identity: helper rows OK: ' "$TMPDIR/identity-helper_rows.log" ||
+    { cat "$TMPDIR/identity-helper_rows.log" >&2; echo "proofs: FAIL: the helper_rows probe gives a wrong answer for a row" >&2; return 1; }
+  grep '^identity: helper rows OK: ' "$TMPDIR/identity-helper_rows.log"
   [ "$(probe_status identity real)" = 0 ] ||
     { cat "$TMPDIR/identity-real.log" >&2; echo "proofs: FAIL: the identity check failed on proofs/heald" >&2; return 1; }
   sh compared.sh identity "$TMPDIR/identity-real.log" ||
     { cat "$TMPDIR/identity-real.log" >&2; echo "proofs: FAIL: the identity comparison with the search did not run: the real probe's log has no line 'modules: OK: identity: '" >&2; return 1; }
   [ "$ran" -eq 0 ] || return 1
   grep '^identity: OK' "$TMPDIR/identity-real.log"
-  echo "proofs: identity fixtures OK (L7 as True or unfolded, a generated-looking private theorem, a proof-valued def, a fourth theorem, a missing L9, a hand-written theorem claimed as an accessor and swapped accessor fields each fail; the copy unchanged passes; a generated.txt entry that is gone, an approved declaration (Shape.rules), unprefixed without an owner, or with an owner it neither refers to nor is referred to by (Item, Shape, seval), or linked only through a constant under another declaration's name (eval), a second row for a constant, and an unsorted list, each fail)"
+  echo "proofs: identity fixtures OK (L7 as True or unfolded, a private theorem seval.extra_eq_1 under an approved name, a proof-valued def, a fourth theorem, a missing L9, a hand-written theorem claimed as an accessor, swapped accessor fields, a private inductive deriving DecidableEq, a table that places L7 in another module and a private theorem under L7's name each fail; the copy unchanged, the copy with a private definition, a private inductive and an unused helper, and the copy unchanged with a second proof module listed, pass; a generated.txt entry that is gone, an approved declaration (Shape.rules), unprefixed without an owner, or with an owner it neither refers to nor is referred to by (Item, Shape, seval), or linked only through a constant under another declaration's name (eval), a second row for a constant, and an unsorted list, each fail; the real probe with a table whose imports for Heald.Theorems.Laws differ fails)"
 }
 
 # closure_check <file>: elaborates a closure file in proofs/heald. On an

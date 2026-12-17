@@ -1,7 +1,9 @@
 // The probes of the identity check (task T02b, ruling C5, with rulings R2
-// and R6): exactly the three laws, each stating its approved proposition,
-// the nine accessors of Admissible and NamesSound as Lean's projections,
-// and no other declaration under `Heald`. The check itself is Lean code,
+// and R6, widened by task P-a0): exactly the theorems the proof modules
+// list, each stating its approved proposition in its own module, their
+// private helpers, the nine accessors of Admissible and NamesSound as
+// Lean's projections, and no other declaration under `Heald`. The check
+// itself is Lean code,
 // proofs/tools/Identity.lean; this program only writes the files Lean
 // elaborates, and proofs/check.sh runs them with `lake env lean` in
 // proofs/heald after the axioms gate.
@@ -34,16 +36,51 @@
 //                      stand for the module Heald.Theorems.Laws. Two
 //                      fixtures check a changed list of accessors (ruling
 //                      R2): a hand-written theorem claimed as a field, and
-//                      two fields swapped.
+//                      two fields swapped. One checks a changed table of
+//                      proof modules (task P-a0, ruling C1) that places L7
+//                      in a second module. One, second_module, checks the
+//                      real table with a second module appended, against
+//                      its own copy of generated.txt (owner ruling R18(1)).
+//   --fixture-generated <name>
+//                      prints that fixture's own copy of generated.txt:
+//                      the committed list with its rows added, sorted.
+//   --real-fixture <name>
+//                      prints a real-mode fixture probe (review
+//                      mxqngnxn-l8y1ks F5): the real probe on the whole
+//                      build and the committed generated.txt, with that
+//                      fixture's table of proof modules in place of the
+//                      real one, and no comparison with the search.
+//                      `import_table` changes only the imports of
+//                      Heald.Theorems.Laws.
 //   --fixtures         prints the fixtures' names, one per line.
+//   --helper-rows      prints the probe helper_rows (task P-a0, ruling
+//                      C2): HealdIdentity.helperRefusal called on rows
+//                      written out as data, each a module, a name and a
+//                      constant of a given kind, with the answer it must
+//                      give, and HealdIdentity.ownerlessPrefix? on names
+//                      written out as data (owner ruling R18(2)); the
+//                      probe fails naming every wrong row.
 //
-// The fixture `twin` changes nothing and must pass. Each other fixture
-// must fail with the message proofs/check.sh expects of it.
+// The fixtures `twin`, `helpers` (a private definition, a private
+// inductive relation and a helper no theorem uses, task P-a0) and
+// `second_module` must pass.
+// Each other fixture must fail with the message proofs/check.sh expects of
+// it: among them `private_eq_1`, a hand-written private theorem named
+// `seval.extra_eq_1`, under the approved `seval`; `private_deriving`, a
+// private inductive whose `deriving DecidableEq` adds a public instance;
+// and `under_theorem`, a private theorem `L7_alt_comm_holds.aux`, under a
+// listed theorem. The real-mode fixture `import_table` must fail too.
 import { Result } from "effect"
+import { proofModules, proofPath } from "./proofs.ts"
 import { readText } from "./statements.ts"
 
-/** The laws module and the checking code, relative to the repository root. */
-const lawsPath = "proofs/heald/Heald/Theorems/Laws.lean"
+/**
+ * The file the fixtures copy, relative to the repository root: the first
+ * proof module of the table (task P-a0, ruling C1), which
+ * proofs/tools/Identity.lean's `fixtureModule` names too.
+ */
+const [firstProofModule] = proofModules
+const lawsPath = firstProofModule === undefined ? "" : `proofs/heald/${proofPath(firstProofModule)}`
 const toolPath = "proofs/tools/Identity.lean"
 
 /** The approved form of L7's statement, unfolded: the body of `L7_alt_comm` in Heald/Spec.lean. */
@@ -72,18 +109,99 @@ const l9 = "theorem L9_alt_unit_holds : L9_alt_unit :="
 const l13 = "theorem L13_label_holds : L13_label :="
 const end = "end Heald\n"
 
+/** The fixture `second_module`'s added proof module and its one theorem, names no real module or theorem has. */
+export const secondModule = "Heald.Theorems.FixtureSecond"
+export const secondTheorem = "Heald.fixture_second_holds"
+
 /** Each fixture: its change to Laws.lean. */
 export const fixtures: Readonly<Record<string, (laws: string) => Result.Result<string, string>>> = {
   twin: (laws) => Result.succeed(laws),
   true: (laws) =>
     Result.flatMap(between(laws, l7, l9), (command) => replaceOnce(laws, command, "theorem L7_alt_comm_holds : True := trivial\n\n")),
   unfolded: (laws) => replaceOnce(laws, l7, `theorem L7_alt_comm_holds : ${unfoldedL7} :=`),
-  private_eq_1: (laws) => replaceOnce(laws, end, `private theorem extra_eq_1 : True := trivial\n\n${end}`),
+  private_eq_1: (laws) => replaceOnce(laws, end, `private theorem seval.extra_eq_1 : True := trivial\n\n${end}`),
   extra_def: (laws) => replaceOnce(laws, end, `def extra : True := True.intro\n\n${end}`),
   fourth_theorem: (laws) => replaceOnce(laws, end, `theorem extra_law : True := trivial\n\n${end}`),
   missing_l9: (laws) => Result.flatMap(between(laws, l9, l13), (command) => replaceOnce(laws, command, "")),
   handwritten: (laws) => replaceOnce(laws, end, `theorem NamesSound.extra : True := trivial\n\n${end}`),
   reordered: (laws) => Result.succeed(laws),
+  private_deriving: (laws) =>
+    replaceOnce(laws, end, `private inductive HelperTag where\n  | first\n  | second\n  deriving DecidableEq\n\n${end}`),
+  helpers: (laws) =>
+    replaceOnce(
+      laws,
+      end,
+      [
+        "/-- A private definition that no theorem uses. -/",
+        "private def helperCount : Nat := 2",
+        "",
+        "private inductive HelperStep : Nat → Prop where",
+        "  | zero : HelperStep 0",
+        "",
+        "private theorem helper_unused : helperCount = 2 := rfl",
+        "",
+        end,
+      ].join("\n"),
+    ),
+  misplaced: (laws) => Result.succeed(laws),
+  second_module: (laws) => Result.succeed(laws),
+  under_theorem: (laws) => replaceOnce(laws, end, `private theorem L7_alt_comm_holds.aux : True := trivial\n\n${end}`),
+}
+
+/**
+ * The real-mode fixtures (review mxqngnxn-l8y1ks F5): each a table, as a
+ * Lean term, that the real probe passes to `run` in place of the real one,
+ * on the whole build and the committed generated.txt, without comparing
+ * its read with the search. Each table is an expression over Identity.lean's
+ * own `HealdIdentity.proofModules` that changes only what its fixture is
+ * about, so that it follows that table as it grows (review mxqolm1b-ppvvfd
+ * F4). `import_table` is the real table with `Heald.Spec` replaced by
+ * `Heald.Grammar` in the imports of Heald.Theorems.Laws, so its one
+ * finding is that module's imports.
+ */
+export const realFixtures: Readonly<Record<string, string>> = {
+  import_table:
+    "(HealdIdentity.proofModules.map (fun m => if m.module == `Heald.Theorems.Laws then { m with imports := m.imports.map (fun i => if i == `Heald.Spec then `Heald.Grammar else i) } else m))",
+}
+
+/**
+ * The table a fixture checks in place of the real one, as a Lean term
+ * (task P-a0, ruling C1): an expression over `HealdIdentity.proofModules`
+ * that changes only what the fixture is about (review mxqolm1b-ppvvfd F4).
+ * `misplaced` takes L7 out of the module that lists it and places it, with
+ * its proposition as the real table gives it, in a module appended after
+ * the others, `Heald.Theorems.Other`, while the copy declares it in the
+ * first. `second_module` appends a proof module, `secondModule`, after
+ * the others, importing the last, with one theorem of its own, which the
+ * copy does not declare (owner ruling R18(1)). Every other fixture checks
+ * the real table.
+ */
+export const tableOverrides: Readonly<Record<string, string>> = {
+  misplaced:
+    "(HealdIdentity.proofModules.map (fun m => { m with theorems := m.theorems.filter (fun t => t.1 != `Heald.L7_alt_comm_holds) }) ++ [({ module := `Heald.Theorems.Other, imports := [`Heald.Spec], theorems := (HealdIdentity.proofModules.flatMap (fun m => m.theorems)).filter (fun t => t.1 == `Heald.L7_alt_comm_holds) } : HealdIdentity.ProofModule)])",
+  second_module: `(HealdIdentity.proofModules ++ [({ module := \`${secondModule}, imports := (HealdIdentity.proofModules.getLast?.map (·.module)).toList, theorems := [(\`${secondTheorem}, \`Heald.L8_alt_assoc)] } : HealdIdentity.ProofModule)])`,
+}
+
+/**
+ * The fixtures that read their own copy of generated.txt in place of the
+ * committed one, each the committed list with rows added, in sorted
+ * position (owner ruling R18(1)). `second_module` adds a row in its second
+ * module, under that module's theorem, as Lean would generate for a
+ * `simp` in its proof: a fixture's copy stands for the first proof module
+ * alone, so the row is left out, and the twin of the first module still
+ * passes. proofs/check.sh writes each to proofs/.tmp/generated-<name>.txt
+ * with `--fixture-generated <name>`.
+ */
+export const fixtureGenerated: Readonly<Record<string, ReadonlyArray<string>>> = {
+  second_module: [`${secondModule} ${secondTheorem}._simp_1_1`],
+}
+
+/** A fixture's own copy of generated.txt, built from the committed list. */
+export const fixtureGeneratedOf = (root: string, name: string): Result.Result<string, string> => {
+  const rows = fixtureGenerated[name]
+  return rows === undefined
+    ? Result.fail(`no identity fixture with its own generated.txt named ${name}`)
+    : Result.map(readText(root, generatedPath), (generated) => `${[...generated.split("\n").slice(0, -1), ...rows].sort(byCodePoint).join("\n")}\n`)
 }
 
 /**
@@ -186,8 +304,8 @@ export const generatedFixtureOf = (root: string, name: string): Result.Result<st
  * `structures` (a Lean term) or, when it is absent, the real list; with
  * `checkRead`, also comparing the constants it judges with the search.
  */
-const evalLine = (fixture: boolean, generated: string, structures?: string, checkRead = false): string =>
-  `#eval show Lean.Elab.Command.CommandElabM Unit from do HealdIdentity.run (← Lean.getEnv) ${String(fixture)} ${JSON.stringify(generated)}${structures === undefined ? "" : ` ${structures}`}${checkRead ? checkReadArgument : ""}\n`
+const evalLine = (fixture: boolean, generated: string, structures?: string, checkRead = false, table?: string): string =>
+  `#eval show Lean.Elab.Command.CommandElabM Unit from do HealdIdentity.run (← Lean.getEnv) ${String(fixture)} ${JSON.stringify(generated)}${structures === undefined ? "" : ` ${structures}`}${table === undefined ? "" : ` (table := ${table})`}${checkRead ? checkReadArgument : ""}\n`
 
 /**
  * The real probe, reading the generated constants from `generated`, a path
@@ -212,16 +330,216 @@ export const probeOf = (root: string, generated: string, checkRead: boolean): Re
 export const commandProbe = (root: string, list: string): Result.Result<string, string> =>
   probeOf(root, list === "" ? generatedFromProject : list, list === "")
 
+/** A real-mode fixture probe: the real probe's imports and code, with that fixture's table and no comparison with the search. */
+export const realFixtureOf = (root: string, name: string): Result.Result<string, string> => {
+  const table = realFixtures[name]
+  return table === undefined
+    ? Result.fail(`no real-mode identity fixture named ${name}`)
+    : Result.map(toolBody(root), (body) =>
+        ["import Heald", "import Heald.Axioms", body, evalLine(false, generatedFromProject, undefined, false, table)].join("\n"),
+      )
+}
+
 /** A fixture probe. */
 export const fixtureOf = (root: string, name: string): Result.Result<string, string> => {
   const edit = fixtures[name]
   if (edit === undefined) return Result.fail(`no identity fixture named ${name}`)
   return Result.flatMap(readText(root, lawsPath), (laws) =>
     Result.flatMap(edit(laws), (changed) =>
-      Result.map(toolBody(root), (body) => [changed, body, evalLine(true, generatedFromProject, accessorOverrides[name])].join("\n")),
+      Result.map(toolBody(root), (body) =>
+        [
+          changed,
+          body,
+          evalLine(
+            true,
+            fixtureGenerated[name] === undefined ? generatedFromProject : `../.tmp/generated-${name}.txt`,
+            accessorOverrides[name],
+            false,
+            tableOverrides[name],
+          ),
+        ].join("\n"),
+      ),
     ),
   )
 }
+
+/** The proof module the rows ask about, and the module whose private prefix a row borrows. */
+const rowModule = "Heald.Theorems.Laws"
+const otherModule = "Heald.Spec"
+
+/** A Lean term for `name` made private to `module`, as Lean's build of that module names it. */
+const privateTerm = (module: string, name: string): string => `(Lean.Name.num (\`_private ++ \`${module}) 0 ++ \`${name})`
+
+/**
+ * One row of the probe helper_rows: its label, the module and name asked
+ * about (Lean terms), the constant judged, the answer it must give, and
+ * whether the probe judges a synthetic copy of that definition with its
+ * safety set to `partial` (`HealdIdentity.asPartial`).
+ */
+interface Row {
+  readonly label: string
+  readonly module: string
+  readonly name: string
+  readonly info: string
+  readonly expected: string | undefined
+  readonly markPartial: boolean
+}
+
+/** A row about a private name of the proof module, judging the constant `info`. */
+const kindRow = (label: string, info: string, expected: string | undefined, markPartial = false): Row => ({
+  label,
+  module: rowModule,
+  name: privateTerm(rowModule, "Heald.rowHelper"),
+  info,
+  expected,
+  markPartial,
+})
+
+/** A row about the private theorem of the probe, under the name `name` of the proof module. */
+const nameRow = (label: string, name: string, expected: string | undefined): Row => ({
+  label,
+  module: rowModule,
+  name: privateTerm(rowModule, name),
+  info: "HealdIdentity.Rows.rowTheorem",
+  expected,
+  markPartial: false,
+})
+
+/**
+ * The rows of the probe helper_rows (task P-a0, ruling C2), each with the
+ * answer `helperRefusal` must give: no refusal for a theorem, a definition,
+ * an inductive type, its constructor and its recursor private to a proof
+ * module, and for `sevalExtra`, which only shares letters with `seval`; a
+ * refusal for an axiom, an opaque constant (a `partial def` is one), a
+ * synthetic definition whose safety is `partial` (review mxqngnxn-l8y1ks
+ * F5), a quotient and an unsafe definition; for the theorem in `Heald.Spec`, under
+ * a public name, or under a private prefix that names another module; and
+ * for the name of an approved declaration, a listed theorem or the
+ * attribute, and a name under each.
+ */
+export const helperRows: ReadonlyArray<Row> = [
+  kindRow("theorem", "HealdIdentity.Rows.rowTheorem", undefined),
+  kindRow("definition", "HealdIdentity.Rows.rowDefinition", undefined),
+  kindRow("inductive", "HealdIdentity.Rows.RowInductive", undefined),
+  kindRow("constructor", "HealdIdentity.Rows.RowInductive.only", undefined),
+  kindRow("recursor", "HealdIdentity.Rows.RowInductive.rec", undefined),
+  kindRow("axiom", "HealdIdentity.Rows.rowAxiom", "it is an axiom"),
+  kindRow("opaque", "HealdIdentity.Rows.rowOpaque", "it is an opaque constant"),
+  kindRow("partial", "HealdIdentity.Rows.rowPartial", "it is an opaque constant"),
+  kindRow("partial safety", "HealdIdentity.Rows.rowDefinition", "it is partial", true),
+  kindRow("quotient", "Quot", "it is a quotient"),
+  kindRow("unsafe", "HealdIdentity.Rows.rowUnsafe", "it is unsafe"),
+  {
+    label: "in Heald.Spec",
+    module: otherModule,
+    name: privateTerm(otherModule, "Heald.rowHelper"),
+    info: "HealdIdentity.Rows.rowTheorem",
+    expected: `${otherModule} is not a proof module`,
+    markPartial: false,
+  },
+  {
+    label: "public",
+    module: rowModule,
+    name: "`Heald.rowHelper",
+    info: "HealdIdentity.Rows.rowTheorem",
+    expected: "its name is not private",
+    markPartial: false,
+  },
+  {
+    label: "another module's prefix",
+    module: rowModule,
+    name: privateTerm(otherModule, "Heald.rowHelper"),
+    info: "HealdIdentity.Rows.rowTheorem",
+    expected: `its private prefix _private.${otherModule}.0 is not the one ${rowModule} gives`,
+    markPartial: false,
+  },
+  nameRow("an approved declaration", "Heald.seval", "its name is equal to or under the protected name Heald.seval"),
+  nameRow("under an approved declaration", "Heald.seval.extra_eq_1", "its name is equal to or under the protected name Heald.seval"),
+  nameRow("a listed theorem", "Heald.L7_alt_comm_holds", "its name is equal to or under the protected name Heald.L7_alt_comm_holds"),
+  nameRow("under a listed theorem", "Heald.L7_alt_comm_holds.aux", "its name is equal to or under the protected name Heald.L7_alt_comm_holds"),
+  nameRow("the attribute", "Heald.healdExecAttr", "its name is equal to or under the protected name Heald.healdExecAttr"),
+  nameRow("under the attribute", "Heald.healdExecAttr.aux", "its name is equal to or under the protected name Heald.healdExecAttr"),
+  nameRow("a near name", "Heald.sevalExtra", undefined),
+]
+
+/**
+ * One row of the probe helper_rows on the names generated.txt may list
+ * without an owner (owner ruling R18(2)): its label, the module of the row
+ * and the constant's name (Lean terms), and the proper prefix
+ * `HealdIdentity.ownerlessPrefix?` must give, or `undefined` when it must
+ * refuse the row.
+ */
+interface GeneratedRow {
+  readonly label: string
+  readonly module: string
+  readonly name: string
+  readonly expected: string | undefined
+}
+
+/** The listed theorem the generated-name rows ask about: L7, which the first proof module lists. */
+const rowTheorem = "Heald.L7_alt_comm_holds"
+
+/**
+ * The generated-name rows of the probe helper_rows (owner ruling R18(2)),
+ * each with the answer `ownerlessPrefix?` must give: accepted, a name
+ * properly under a theorem listed in the row's own module, public or
+ * private, and a name properly under an approved declaration, in any
+ * module; refused, the same name under the theorem in a module that does
+ * not list it (a proof module the table does not name, and `Heald.Spec`),
+ * the listed theorem itself, an approved declaration itself, a name that
+ * only shares letters with the theorem, and a name under nothing.
+ */
+export const generatedRows: ReadonlyArray<GeneratedRow> = [
+  { label: "generated: under a listed theorem, in its module", module: rowModule, name: `\`${rowTheorem}._simp_1_1`, expected: rowTheorem },
+  {
+    label: "generated: private, under a listed theorem, in its module",
+    module: rowModule,
+    name: privateTerm(rowModule, `${rowTheorem}._simp_1`),
+    expected: rowTheorem,
+  },
+  { label: "generated: under an approved declaration", module: "Heald.Grammar", name: "`Heald.seval.eq_1", expected: "Heald.seval" },
+  { label: "generated: under an approved declaration, in a proof module", module: rowModule, name: "`Heald.seval.match_1.eq_1", expected: "Heald.seval" },
+  { label: "generated: under a listed theorem, in a module that does not list it", module: "Heald.Theorems.Other", name: `\`${rowTheorem}._simp_1_1`, expected: undefined },
+  { label: "generated: under a listed theorem, in Heald.Spec", module: otherModule, name: `\`${rowTheorem}._simp_1_1`, expected: undefined },
+  { label: "generated: the listed theorem itself", module: rowModule, name: `\`${rowTheorem}`, expected: undefined },
+  { label: "generated: an approved declaration itself", module: "Heald.Grammar", name: "`Heald.seval", expected: undefined },
+  { label: "generated: a near name", module: rowModule, name: `\`${rowTheorem}X._simp_1_1`, expected: undefined },
+  { label: "generated: under nothing", module: rowModule, name: "`Heald.extra_eq_1", expected: undefined },
+]
+
+/** The probe helper_rows's own declarations, one of each kind its rows judge, under `HealdIdentity.Rows`, which the check never counts. */
+const rowDeclarations = [
+  "namespace HealdIdentity.Rows",
+  "axiom rowAxiom : True",
+  "opaque rowOpaque : Nat",
+  "unsafe def rowUnsafe : Nat := 0",
+  "partial def rowPartial (n : Nat) : Nat := rowPartial n",
+  "theorem rowTheorem : True := trivial",
+  "def rowDefinition : Nat := 0",
+  "inductive RowInductive where",
+  "  | only",
+  "end HealdIdentity.Rows",
+  "",
+].join("\n")
+
+/** A row as a Lean term of `HealdIdentity.HelperRow`. */
+const rowTerm = (row: Row): string =>
+  `{ label := ${JSON.stringify(row.label)}, module := \`${row.module}, name := ${row.name}, info := \`${row.info}, expected := ${row.expected === undefined ? "none" : `some ${JSON.stringify(row.expected)}`}, markPartial := ${String(row.markPartial)} }`
+
+/** A generated-name row as a Lean term of `HealdIdentity.GeneratedRow`. */
+const generatedRowTerm = (row: GeneratedRow): string =>
+  `{ label := ${JSON.stringify(row.label)}, module := \`${row.module}, name := ${row.name}, expected := ${row.expected === undefined ? "none" : `some \`${row.expected}`} }`
+
+/** The probe helper_rows: `import Lean`, the shared read and the checking code, its declarations, and an `#eval` of `HealdIdentity.helperRows` on every row of both lists. */
+export const helperRowsProbe = (root: string): Result.Result<string, string> =>
+  Result.map(toolBody(root), (body) =>
+    [
+      "import Lean",
+      body,
+      rowDeclarations,
+      `#eval show Lean.Elab.Command.CommandElabM Unit from do HealdIdentity.helperRows (← Lean.getEnv) [\n  ${helperRows.map(rowTerm).join(",\n  ")}] [\n  ${generatedRows.map(generatedRowTerm).join(",\n  ")}]\n`,
+    ].join("\n"),
+  )
 
 if (import.meta.main) {
   const [flag, name = ""] = process.argv.slice(2)
@@ -232,11 +550,19 @@ if (import.meta.main) {
         ? fixtureOf(process.cwd(), name)
         : flag === "--generated"
           ? generatedFixtureOf(process.cwd(), name)
-          : undefined
+          : flag === "--helper-rows"
+            ? helperRowsProbe(process.cwd())
+            : flag === "--real-fixture"
+              ? realFixtureOf(process.cwd(), name)
+              : flag === "--fixture-generated"
+                ? fixtureGeneratedOf(process.cwd(), name)
+                : undefined
   if (flag === "--fixtures") {
     process.stdout.write(Object.keys(fixtures).map((fixture) => `${fixture}\n`).join(""))
   } else if (written === undefined) {
-    process.stderr.write("identity: usage: identity.ts --probe [<generated.txt>] | --fixture <name> | --generated <name> | --fixtures\n")
+    process.stderr.write(
+      "identity: usage: identity.ts --probe [<generated.txt>] | --fixture <name> | --fixture-generated <name> | --generated <name> | --real-fixture <name> | --fixtures | --helper-rows\n",
+    )
     process.exitCode = 1
   } else if (Result.isSuccess(written)) {
     process.stdout.write(written.success)

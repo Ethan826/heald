@@ -1,0 +1,181 @@
+// The proof modules of proofs/heald, in import order (task P-a0, rulings
+// C1 and C3). This file imports nothing, so that every support file may
+// read it without a cycle (ruling R5).
+//
+// A proof module is a file directly under proofs/heald/Heald/Theorems that
+// this table names. Each entry gives the module, its imports, and its
+// declarations in file order: each listed theorem with the proposition of
+// Heald/Spec.lean it proves, and each helper by its head, such as `private
+// theorem mem_alt`. A helper is a `private theorem`, `private def` or
+// `private inductive`; nothing else may stand in a proof module. A
+// helper's head may give universe binders right after its name, as
+// `private theorem aux.{u}` (review mxqngnxn-l8y1ks F3). A name in the
+// table is dotted parts of ASCII letters, digits, `_`, `'`, `?`, `!` and
+// subscript digits (ruling R16). A proof module holds no attribute at
+// all: the characters `@[` anywhere in its raw text, comments and literals
+// included, are refused, on a nested `where` or `let rec` declaration too
+// (rulings R12 and R15).
+//
+// proofs/tools/Identity.lean keeps its own list of the same modules and
+// theorems, apart from this one, so that one mistake does not hide in both
+// (ruling C1). Its list names no helper: the identity check judges a helper
+// by the constants Lean built for it (ruling C2), and the command check
+// judges it by its source against this table (ruling C3).
+
+/** A theorem a proof module proves, and the proposition of Heald/Spec.lean it proves, both under `Heald`. */
+export interface ListedTheorem {
+  readonly kind: "theorem"
+  readonly name: string
+  readonly proposition: string
+}
+
+/** The heads a helper may have (ruling C3). */
+export const helperHeads = ["private theorem", "private def", "private inductive"] as const
+
+/** A helper of a proof module: its head and its name under `Heald`. */
+export interface Helper {
+  readonly kind: "helper"
+  readonly head: (typeof helperHeads)[number]
+  readonly name: string
+}
+
+/** One declaration of a proof module. */
+export type ProofDeclaration = ListedTheorem | Helper
+
+/** One proof module: its module name, its imports, in order, and its declarations, in file order. */
+export interface ProofModule {
+  readonly module: string
+  readonly imports: ReadonlyArray<string>
+  readonly declarations: ReadonlyArray<ProofDeclaration>
+}
+
+/** The proof modules, in import order. */
+export const proofModules: ReadonlyArray<ProofModule> = [
+  {
+    module: "Heald.Theorems.Laws",
+    imports: ["Heald.Spec"],
+    declarations: [
+      { kind: "helper", head: "private theorem", name: "mem_alt" },
+      { kind: "theorem", name: "L7_alt_comm_holds", proposition: "L7_alt_comm" },
+      { kind: "theorem", name: "L9_alt_unit_holds", proposition: "L9_alt_unit" },
+      { kind: "theorem", name: "L13_label_holds", proposition: "L13_label" },
+    ],
+  },
+]
+
+/** The path of a proof module under proofs/heald, such as `Heald/Theorems/Laws.lean`. */
+export const proofPath = (entry: ProofModule): string => `${entry.module.replaceAll(".", "/")}.lean`
+
+/** The theorems a table lists, in order, each with its module. */
+export const listedTheorems = (table: ReadonlyArray<ProofModule>): ReadonlyArray<ListedTheorem & { readonly module: string }> =>
+  table.flatMap((entry) =>
+    entry.declarations.flatMap((declaration) => (declaration.kind === "theorem" ? [{ ...declaration, module: entry.module }] : [])),
+  )
+
+/** The helpers a table lists, in order, each with its module. */
+export const listedHelpers = (table: ReadonlyArray<ProofModule>): ReadonlyArray<Helper & { readonly module: string }> =>
+  table.flatMap((entry) =>
+    entry.declarations.flatMap((declaration) => (declaration.kind === "helper" ? [{ ...declaration, module: entry.module }] : [])),
+  )
+
+/** The head a declaration of a proof module must start with, after at most a doc comment (ruling C3). */
+export const headOf = (declaration: ProofDeclaration): string =>
+  declaration.kind === "theorem" ? `theorem ${declaration.name} : ${declaration.proposition} :=` : `${declaration.head} ${declaration.name}`
+
+/**
+ * A plain dotted name (ruling R16): name parts of ASCII letters, digits,
+ * `_`, `'`, `?`, `!` and the subscript digits U+2080 to U+2089, none
+ * starting with a digit, a subscript, `'`, `?` or `!`, and none `_root_`.
+ * So `helperTwice?`, `helper!`, `helper'` and `helper₁` pass. That is
+ * narrower than Lean's identifiers on purpose: any other letter, such as
+ * `α`, or a name in `«»`, is refused with the table's message, and a later
+ * proof that needs one asks the owner.
+ */
+const plainName = /^[A-Za-z_][A-Za-z0-9_'?!₀-₉]*(?:\.[A-Za-z_][A-Za-z0-9_'?!₀-₉]*)*$/u
+
+/** A proof module's name: `Heald.Theorems.` and one plain name part. */
+const moduleName = /^Heald\.Theorems\.[A-Za-z_][A-Za-z0-9_']*$/u
+
+/**
+ * Whether the name `name` is equal to or under `protectedName`, name part
+ * by name part: `seval.extra_eq_1` is under `seval`; `sevalExtra` is not.
+ */
+export const isAtOrUnder = (name: string, protectedName: string): boolean => {
+  const parts = name.split(".")
+  const prefix = protectedName.split(".")
+  return prefix.length <= parts.length && prefix.every((part, index) => parts[index] === part)
+}
+
+/**
+ * What the table's check reads besides the table: the approved
+ * declarations of placement.json, each with its kind, by its name under
+ * `Heald`; C2's modules, as `Heald.Spec` and the like; and the attribute's
+ * name under `Heald`.
+ */
+export interface Protected {
+  readonly approved: ReadonlyArray<{ readonly name: string; readonly kind: string }>
+  readonly specModules: ReadonlyArray<string>
+  readonly attribute: string
+}
+
+/**
+ * Every finding about a table of proof modules (rulings C1 and C3), or
+ * none:
+ *
+ * - each module is directly under `Heald.Theorems`, and no module repeats;
+ * - each import is one of C2's modules or a proof module listed before it,
+ *   and no import repeats;
+ * - each name is a plain dotted name (`plainName`, ruling R16); no name
+ *   repeats within its module;
+ *   and no listed theorem's name repeats anywhere in the table. A helper's
+ *   name may repeat in another module (ruling R13), since Lean makes each
+ *   private name specific to its module, so two modules may each have a
+ *   helper `aux`, even when one imports the other;
+ * - each listed theorem proves a proposition: an approved declaration of
+ *   kind `theorem`, which C3 makes a named proposition in Spec;
+ * - no listed theorem's name, and no helper's, is equal to or under, name
+ *   part by name part, an approved declaration or the attribute; and no
+ *   helper's name is equal to or under a listed theorem's. So a
+ *   hand-written `seval.extra_eq_1` fails here, whatever generated.txt
+ *   lists.
+ */
+export const tableErrors = (table: ReadonlyArray<ProofModule>, given: Protected): ReadonlyArray<string> => {
+  const modules = table.map((entry) => entry.module)
+  const theorems = listedTheorems(table)
+  const theoremNames = theorems.map((theorem) => theorem.name)
+  const guarded = [...given.approved.map((entry) => entry.name), given.attribute]
+  const moduleErrors = table.flatMap((entry, index) => [
+    ...(moduleName.test(entry.module) ? [] : [`proofs table: ${entry.module} is not a module directly under Heald.Theorems`]),
+    ...(modules.indexOf(entry.module) === index ? [] : [`proofs table: ${entry.module} is listed more than once`]),
+    ...entry.imports.flatMap((name, at) => [
+      ...(given.specModules.includes(name) || modules.slice(0, index).includes(name)
+        ? []
+        : [`proofs table: ${entry.module} imports ${name}, which is neither a module of C2 nor a proof module listed before it`]),
+      ...(entry.imports.indexOf(name) === at ? [] : [`proofs table: ${entry.module} imports ${name} more than once`]),
+    ]),
+  ])
+  const nameErrors = table.flatMap((entry) =>
+    entry.declarations.flatMap((declaration) => {
+      const where = `proofs table: ${entry.module}: ${declaration.kind === "theorem" ? "the theorem" : "the helper"} ${declaration.name}`
+      const plain = plainName.test(declaration.name) && !declaration.name.split(".").includes("_root_")
+      const inModule = entry.declarations.filter((other) => other.name === declaration.name).length
+      const inTable = declaration.kind === "theorem" ? theoremNames.filter((name) => name === declaration.name).length : 0
+      const repeated = inModule > 1 || inTable > 1
+      const clashes = [
+        ...guarded.filter((name) => isAtOrUnder(declaration.name, name)),
+        ...(declaration.kind === "helper" ? theoremNames.filter((name) => isAtOrUnder(declaration.name, name)) : []),
+      ]
+      const proposition =
+        declaration.kind === "theorem" && !given.approved.some((entry) => entry.name === declaration.proposition && entry.kind === "theorem")
+          ? [`${where} proves ${declaration.proposition}, which is not an approved theorem's proposition`]
+          : []
+      return [
+        ...(plain ? [] : [`${where} is not a plain dotted name`]),
+        ...(repeated ? [`${where} is listed more than once`] : []),
+        ...clashes.map((name) => `${where} is equal to or under the protected name ${name}`),
+        ...proposition,
+      ]
+    }),
+  )
+  return [...moduleErrors, ...nameErrors]
+}

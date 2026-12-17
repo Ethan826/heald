@@ -30,6 +30,7 @@ import {
   theoremsErrors,
   theoremsText,
 } from "../support/axioms.ts"
+import { listedTheorems, proofModules } from "../support/proofs.ts"
 import { readText } from "../support/statements.ts"
 
 // vitest runs from the repository root; no @types/node is installed.
@@ -46,7 +47,13 @@ const committed = (path: string): string => {
 const entry = (name: string, axioms: ReadonlyArray<string>): string =>
   axioms.length === 0 ? `'${name}' does not depend on any axioms\n` : `'${name}' depends on axioms: [${axioms.join(", ")}]\n`
 
-const [l7 = "", l9 = "", l13 = ""] = lawNames
+// Owner ruling R18(3): every place, count and name below except the
+// written-out list of the twenty-six is derived from the table of
+// test/support/proofs.ts, so a proof module added to it breaks none.
+
+/** The first two theorems the table lists, and the proposition the second proves. */
+const [first = "", second = ""] = lawNames
+const secondProposition = `Heald.${listedTheorems(proofModules)[1]?.proposition ?? ""}`
 const [sound = ""] = projectionNames
 const last = projectionNames[projectionNames.length - 1] ?? ""
 const agreed = ["propext", "Classical.choice", "Quot.sound"]
@@ -58,11 +65,18 @@ const r6 = "Heald.Examples.R6_leftRecursion"
 const r7 = "Heald.Examples.R7_conflict"
 const lastControl = controls[controls.length - 1] ?? ""
 
+/** The 1-based line of a theorem in theorems.txt; Heald/Axioms.lean has one line more, `import Heald`, before them. */
+const lineOf = (name: string): number => theoremNames.indexOf(name) + 1
+
+/** The listed theorems' lines of theorems.txt. */
+const lawLines = lawNames.map((name) => `${name}\n`).join("")
+
+/** The listed theorems' report entries, within the agreed axioms, but `name`'s with `axioms`. */
+const lawEntriesWith = (name: string, axioms: ReadonlyArray<string>): string =>
+  lawNames.map((law) => entry(law, law === name ? axioms : agreed)).join("")
+
 /** The accessors' lines of theorems.txt. */
 const accessorLines = projectionNames.map((name) => `${name}\n`).join("")
-
-/** The controls' lines of theorems.txt. */
-const controlLines = controls.map((name) => `${name}\n`).join("")
 
 /** The accessors' report entries, with no axioms. */
 const accessorEntries = projectionNames.map((name) => entry(name, [])).join("")
@@ -111,32 +125,35 @@ describe("theorems.txt", () => {
   })
 
   it("fails on a duplicated line, which the vendored gate's sort -u would hide", () => {
-    expect(theoremsErrors(`${l7}\n${l7}\n${l9}\n${l13}\n${accessorLines}${controlLines}`)).toEqual(
-      expect.arrayContaining([`theorems.txt: line 2 is "${l7}"; expected "${l9}"`, `theorems.txt: line 27 is "${lastControl}"; expected nothing`]),
+    expect(theoremsErrors(`${first}\n${theoremsText}`)).toEqual(
+      expect.arrayContaining([
+        `theorems.txt: line 2 is "${first}"; expected "${second}"`,
+        `theorems.txt: line ${String(theoremNames.length + 1)} is "${lastControl}"; expected nothing`,
+      ]),
     )
   })
 
   it("fails on a reordered list", () => {
-    expect(theoremsErrors(`${l9}\n${l7}\n${l13}\n${accessorLines}${controlLines}`)).toEqual(
-      expect.arrayContaining([`theorems.txt: line 1 is "${l9}"; expected "${l7}"`]),
-    )
+    const reordered = theoremsText.replace(`${first}\n${second}\n`, `${second}\n${first}\n`)
+    expect(reordered).not.toBe(theoremsText)
+    expect(theoremsErrors(reordered)).toEqual(expect.arrayContaining([`theorems.txt: line 1 is "${second}"; expected "${first}"`]))
   })
 
   it("fails on a comment line, which the vendored gate would skip", () => {
     expect(theoremsErrors(`# the laws\n${theoremsText}`)).toEqual(
-      expect.arrayContaining([`theorems.txt: line 1 is "# the laws"; expected "${l7}"`]),
+      expect.arrayContaining([`theorems.txt: line 1 is "# the laws"; expected "${first}"`]),
     )
   })
 
-  it("fails on the three laws alone, naming the first missing accessor", () => {
-    expect(theoremsErrors(`${l7}\n${l9}\n${l13}\n`)).toEqual(
-      expect.arrayContaining([`theorems.txt: line 4 is nothing; expected "${sound}"`]),
+  it("fails on the listed theorems alone, naming the first missing accessor", () => {
+    expect(theoremsErrors(lawLines)).toEqual(
+      expect.arrayContaining([`theorems.txt: line ${String(lineOf(sound))} is nothing; expected "${sound}"`]),
     )
   })
 
-  it("fails on the laws and accessors alone, naming the first missing control", () => {
-    expect(theoremsErrors(`${l7}\n${l9}\n${l13}\n${accessorLines}`)).toEqual(
-      expect.arrayContaining([`theorems.txt: line 13 is nothing; expected "${r1}"`]),
+  it("fails on the listed theorems and accessors alone, naming the first missing control", () => {
+    expect(theoremsErrors(`${lawLines}${accessorLines}`)).toEqual(
+      expect.arrayContaining([`theorems.txt: line ${String(lineOf(r1))} is nothing; expected "${r1}"`]),
     )
   })
 
@@ -144,8 +161,8 @@ describe("theorems.txt", () => {
     const swapped = theoremsText.replace(`${r6}\n${r7}\n`, `${r7}\n${r6}\n`)
     expect(swapped).not.toBe(theoremsText)
     expect(theoremsErrors(swapped)).toEqual([
-      `theorems.txt: line 18 is "${r7}"; expected "${r6}"`,
-      `theorems.txt: line 19 is "${r6}"; expected "${r7}"`,
+      `theorems.txt: line ${String(lineOf(r6))} is "${r7}"; expected "${r6}"`,
+      `theorems.txt: line ${String(lineOf(r7))} is "${r6}"; expected "${r7}"`,
     ])
   })
 })
@@ -156,16 +173,17 @@ describe("Heald/Axioms.lean", () => {
     expect(axiomsFileErrors(committed("proofs/heald/Heald/Axioms.lean"))).toEqual([])
   })
 
-  it("fails on #print axioms of another name", () => {
-    const changed = axiomsFileText.replace(`#print axioms ${l9}\n`, "#print axioms Heald.L9_alt_unit\n")
+  it("fails on #print axioms of another name, the proposition in place of its theorem", () => {
+    const changed = axiomsFileText.replace(`#print axioms ${second}\n`, `#print axioms ${secondProposition}\n`)
+    expect(changed).not.toBe(axiomsFileText)
     expect(axiomsFileErrors(changed)).toEqual([
-      `Heald/Axioms.lean: line 3 is "#print axioms Heald.L9_alt_unit"; expected "#print axioms ${l9}"`,
+      `Heald/Axioms.lean: line ${String(lineOf(second) + 1)} is "#print axioms ${secondProposition}"; expected "#print axioms ${second}"`,
     ])
   })
 
   it("fails on an extra #check", () => {
-    expect(axiomsFileErrors(`${axiomsFileText}#check ${l7}\n`)).toEqual([
-      `Heald/Axioms.lean: line 28 is "#check ${l7}"; expected nothing`,
+    expect(axiomsFileErrors(`${axiomsFileText}#check ${first}\n`)).toEqual([
+      `Heald/Axioms.lean: line ${String(theoremNames.length + 2)} is "#check ${first}"; expected nothing`,
     ])
   })
 
@@ -174,8 +192,8 @@ describe("Heald/Axioms.lean", () => {
     const swapped = text.replace(`#print axioms ${r6}\n#print axioms ${r7}\n`, `#print axioms ${r7}\n#print axioms ${r6}\n`)
     expect(swapped).not.toBe(text)
     expect(axiomsFileErrors(swapped)).toEqual([
-      `Heald/Axioms.lean: line 19 is "#print axioms ${r7}"; expected "#print axioms ${r6}"`,
-      `Heald/Axioms.lean: line 20 is "#print axioms ${r6}"; expected "#print axioms ${r7}"`,
+      `Heald/Axioms.lean: line ${String(lineOf(r6) + 1)} is "#print axioms ${r7}"; expected "#print axioms ${r6}"`,
+      `Heald/Axioms.lean: line ${String(lineOf(r7) + 1)} is "#print axioms ${r6}"; expected "#print axioms ${r7}"`,
     ])
   })
 })
@@ -188,15 +206,16 @@ describe("the axioms report", () => {
   })
 
   it("passes entries with fewer axioms, or none", () => {
+    const fewer: ReadonlyArray<ReadonlyArray<string>> = [["propext"], [], ["Quot.sound", "propext"]]
     expect(
-      reportErrors(entry(l7, ["propext"]) + entry(l9, []) + entry(l13, ["Quot.sound", "propext"]) + accessorEntries + controlEntries),
+      reportErrors(lawNames.map((name, index) => entry(name, fewer[index % fewer.length] ?? [])).join("") + accessorEntries + controlEntries),
     ).toEqual([])
   })
 
   it.each(["sorryAx", "Lean.ofReduceBool", "Classical.em"])("fails on an entry with the extra axiom %s, naming it", (axiom) => {
-    expect(
-      reportErrors(entry(l7, agreed) + entry(l9, [...agreed, axiom]) + entry(l13, agreed) + accessorEntries + controlEntries),
-    ).toEqual([`axioms report: ${l9} depends on ${axiom}, which is outside propext, Classical.choice, Quot.sound`])
+    expect(reportErrors(lawEntriesWith(second, [...agreed, axiom]) + accessorEntries + controlEntries)).toEqual([
+      `axioms report: ${second} depends on ${axiom}, which is outside propext, Classical.choice, Quot.sound`,
+    ])
   })
 
   it("fails on an accessor's entry with an extra axiom, naming it", () => {
@@ -213,7 +232,9 @@ describe("the axioms report", () => {
   })
 
   it("fails on a missing entry", () => {
-    expect(reportErrors(entry(l7, agreed) + entry(l13, agreed) + accessorEntries + controlEntries)).toEqual([`axioms report: no entry for ${l9}`])
+    const without = report.replace(entry(second, agreed), "")
+    expect(without).not.toBe(report)
+    expect(reportErrors(without)).toEqual([`axioms report: no entry for ${second}`])
   })
 
   it("fails on a control missing from the report", () => {
@@ -228,29 +249,30 @@ describe("the axioms report", () => {
     )
   })
 
-  it("fails on an entry for a twenty-seventh theorem", () => {
+  it("fails on an entry for a theorem past the last", () => {
     expect(reportErrors(report + entry("Heald.extra_law", []))).toEqual([
-      "axioms report: line 27 is an entry for Heald.extra_law, which is not one of the twenty-six theorems",
+      `axioms report: line ${String(theoremNames.length + 1)} is an entry for Heald.extra_law, which is not one of the ${String(theoremNames.length)} theorems`,
     ])
   })
 
   it("fails on a duplicated entry", () => {
-    expect(reportErrors(entry(l7, agreed) + report)).toEqual([`axioms report: 2 entries for ${l7}; expected 1`])
+    expect(reportErrors(entry(first, agreed) + report)).toEqual([`axioms report: 2 entries for ${first}; expected 1`])
   })
 
   it("fails on reordered entries", () => {
-    const reordered = [l9, l7, ...theoremNames.slice(2)]
-    expect(reportErrors(entry(l9, agreed) + entry(l7, agreed) + entry(l13, agreed) + accessorEntries + controlEntries)).toEqual([
+    const reordered = [second, first, ...theoremNames.slice(2)]
+    expect(reordered.slice(2)).toEqual(theoremNames.slice(2))
+    expect(reportErrors(reordered.map((name) => entry(name, agreed)).join(""))).toEqual([
       `axioms report: its entries are in the order ${reordered.join(", ")}; expected ${theoremNames.join(", ")}`,
     ])
   })
 
   it.each([
-    { line: `'${l7}' depends on axioms: [propext,\n  Quot.sound]`, number: 1 },
-    { line: `${l7} depends on axioms: [propext]`, number: 1 },
+    { line: `'${first}' depends on axioms: [propext,\n  Quot.sound]`, number: 1 },
+    { line: `${first} depends on axioms: [propext]`, number: 1 },
     { line: "", number: 1 },
   ])("fails on a line it cannot read: $line", ({ line, number }) => {
-    expect(reportErrors(`${line}\n${entry(l9, agreed)}${entry(l13, agreed)}${accessorEntries}${controlEntries}`)[0]).toMatch(
+    expect(reportErrors(`${line}\n${report.replace(entry(first, agreed), "")}`)[0]).toMatch(
       new RegExp(`^axioms report: line ${String(number)} cannot be read: `, "u"),
     )
   })

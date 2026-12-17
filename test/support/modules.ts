@@ -9,8 +9,10 @@
 // nothing else is normalized.
 import { Predicate, Result } from "effect"
 import { existsSync, lstatSync, readdirSync } from "node:fs"
-import { theoremNames } from "./axioms.ts"
+import { theoremNamesOf } from "./axioms.ts"
+import { headOf, type ProofModule, proofModules, proofPath, tableErrors } from "./proofs.ts"
 import {
+  attributesIn,
   type Binder,
   binderGroups,
   classify,
@@ -20,6 +22,7 @@ import {
   commandTokens,
   declarationHead,
   forbiddenIn,
+  guillemetsIn,
   identifiers,
   type Literal,
   literalsIn,
@@ -58,10 +61,6 @@ export const modulePath = (module: string): string => `Heald/${module}.lean`
 
 /** The root module. */
 export const rootModule = "Heald.lean"
-
-/** The module of the three proved laws (task T02b, ruling C5), and its import line. */
-export const lawsModule = "Heald/Theorems/Laws.lean"
-const lawsImport = "import Heald.Theorems.Laws"
 
 /** The axioms file of the gate (task T02b, ruling C4). */
 export const axiomsModule = "Heald/Axioms.lean"
@@ -117,15 +116,34 @@ export const examplesDeclarations: ReadonlyArray<string> = [
   "theorem Realized_unit",
 ]
 
-/** The three laws, in order: each theorem and the proposition in Spec it proves (ruling C5). */
-export const laws: ReadonlyArray<{ readonly name: string; readonly proposition: string }> = [
-  { name: "L7_alt_comm_holds", proposition: "L7_alt_comm" },
-  { name: "L9_alt_unit_holds", proposition: "L9_alt_unit" },
-  { name: "L13_label_holds", proposition: "L13_label" },
+/**
+ * The root module's imports for a table of proof modules: C2's modules in
+ * order, then each proof module in the table's order (task P-a0, ruling
+ * C1), then the controls (T02e, ruling C1).
+ */
+export const rootImportsOf = (table: ReadonlyArray<ProofModule>): ReadonlyArray<string> => [
+  ...moduleOrder.map((module) => `import Heald.${module}`),
+  ...table.map((entry) => `import ${entry.module}`),
+  examplesImport,
 ]
 
-/** The root module's imports: C2's modules in order, then the laws (ruling C5), then the controls (T02e, ruling C1). */
-export const rootImports: ReadonlyArray<string> = [...moduleOrder.map((module) => `import Heald.${module}`), lawsImport, examplesImport]
+/** The root module's imports for the real table. */
+export const rootImports: ReadonlyArray<string> = rootImportsOf(proofModules)
+
+/** The attribute's declaration under `Heald` (`Heald/Attr.lean`). */
+const attributeName = "healdExecAttr"
+
+/**
+ * The table's check (task P-a0, rulings C1 and C3) against the placement:
+ * every finding of `tableErrors`, with the approved declarations, C2's
+ * modules and the attribute as its protected names.
+ */
+export const proofTableErrors = (table: ReadonlyArray<ProofModule>, placement: ReadonlyArray<Placed>): ReadonlyArray<string> =>
+  tableErrors(table, {
+    approved: placement.map((entry) => ({ name: entry.name, kind: entry.kind })),
+    specModules: moduleOrder.map((module) => `Heald.${module}`),
+    attribute: attributeName,
+  })
 
 /** The module that holds every theorem, as a named proposition. */
 const specModule = modulePath("Spec")
@@ -715,43 +733,106 @@ const exactly = (label: string, kind: string, text: string): Listed => ({
 })
 
 /**
+ * The offset just after the doc comment that opens `text` at offset 0,
+ * nested block comments counted as Lean counts them, or -1 when it does
+ * not close. The bound is the text's length.
+ */
+const docCommentEnd = (text: string): number => {
+  let depth = 0
+  for (let i = 0; i < text.length; i += 1) {
+    const pair = text.slice(i, i + 2)
+    if (pair === "/-") {
+      depth += 1
+      i += 1
+    } else if (pair === "-/") {
+      depth -= 1
+      i += 1
+      if (depth === 0) return i + 1
+    }
+  }
+  return -1
+}
+
+/**
+ * Whether a declaration's source, as Lean's range gives it, is at most one
+ * doc comment and then `head`, whose last name ends there (task P-a0,
+ * ruling C3). Nothing else may come before the head: an attribute such as
+ * `@[simp]`, a modifier or a plain comment fails. After the head comes
+ * whitespace, a binder, a colon, or the end of a theorem's `:=`; with
+ * `universes`, which a helper's head is given, also the universe binders
+ * `.{` (review mxqngnxn-l8y1ks F3), so `private theorem aux.{u}` passes
+ * and `private theorem aux.x` still fails. A listed theorem's head ends in
+ * `:=` and stays exact.
+ */
+export const startsWithHead = (source: string, head: string, universes = false): boolean => {
+  const code = mask(source).text
+  const at = code.search(/\S/u)
+  const before = (at < 0 ? source : source.slice(0, at)).trim()
+  const docOnly = before === "" || (before.startsWith("/--") && docCommentEnd(before) === before.length)
+  const rest = normalize(at < 0 ? "" : source.slice(at))
+  const next = rest.charAt(head.length)
+  const binders = universes && rest.slice(head.length, head.length + 2) === ".{"
+  return docOnly && rest.startsWith(head) && (head.endsWith(":=") || next === "" || /^[\s:({[⦃]$/u.test(next) || binders)
+}
+
+/**
+ * The plan of one proof module (task P-a0, rulings C1 and C3): its
+ * imports, `namespace Heald`, each declaration of the table by its head in
+ * order, and `end Heald`. A listed theorem's head is `theorem N : P :=`,
+ * so its statement is exactly its proposition; a helper's is its head and
+ * name, such as `private theorem mem_alt`, perhaps with universe binders.
+ * A doc comment may come before a head, and nothing else may
+ * (`startsWithHead`); and no declaration's raw source, as Lean's range
+ * gives it, holds the characters `@[` anywhere, comments and literals
+ * included, so no attribute on a nested `where` or `let rec` declaration
+ * either (rulings R12 and R15, `attributesIn`, which reads no comment).
+ * The statement test's scan reports each `@[` with its line
+ * (`checkProject`).
+ */
+export const proofPlan = (entry: ProofModule): Plan => ({
+  imports: entry.imports.map((name) => `import ${name}`),
+  commands: [
+    exactly("namespace Heald", leanKind.namespace, "namespace Heald"),
+    ...entry.declarations.map((declaration): Listed => {
+      const head = headOf(declaration)
+      return {
+        label: declaration.name,
+        kind: leanKind.declaration,
+        text: declaration.kind === "theorem" ? `${head} <proof>` : `${head} <rest>`,
+        matches: (source) => startsWithHead(source, head, declaration.kind === "helper") && attributesIn(source).length === 0,
+      }
+    }),
+    exactly("end Heald", leanKind.end, "end Heald"),
+  ],
+})
+
+/**
  * C2's plan for each file Lean parses (ruling R10): Heald.lean imports the
- * seven modules, then Heald.Theorems.Laws (T02b, ruling C5), then
- * Heald.Examples (T02e, ruling C1), and has no command;
- * Heald/Theorems/Laws.lean imports Heald.Spec and has the namespace, the
- * three law theorems by name, each stating its proposition in Spec, and
- * the end; Heald/Examples.lean imports Heald.Parser and has
+ * seven modules, then each proof module of the table in order (task P-a0,
+ * ruling C1), then Heald.Examples (T02e, ruling C1), and has no command;
+ * each proof module has the plan `proofPlan` gives it, and a table that
+ * fails its check (`proofTableErrors`) fails the whole plan;
+ * Heald/Examples.lean imports Heald.Parser and has
  * `namespace Heald.Examples`, the declarations of `examplesDeclarations`
  * in order, each read by its keyword and name, and `end Heald.Examples`;
  * Heald/Axioms.lean imports Heald and has one `#print axioms` for each of
- * the twenty-six theorems (the laws, the accessors of Admissible and
- * NamesSound, then the controls), in order; Attr has `import Lean`, the namespace,
+ * the theorems of `theoremNamesOf(table)`, for the real table the
+ * twenty-six (the theorems the table lists, the accessors of Admissible
+ * and NamesSound, then the controls), in order; Attr has `import Lean`, the namespace,
  * the documented initializer of `heald_exec` and its end; every other
  * module has its imports, the namespace, block 2's `variable` line after
  * Grammar, its declarations in placement order, each the approved text
  * after C3 and the listed entries, and the end. Keyed by path under
  * proofs/heald.
  */
-export const plansOf = (context: Context): Result.Result<ReadonlyMap<string, Plan>, ReadonlyArray<string>> => {
-  const errors: Array<string> = []
+export const plansOf = (
+  context: Context,
+  table: ReadonlyArray<ProofModule> = proofModules,
+): Result.Result<ReadonlyMap<string, Plan>, ReadonlyArray<string>> => {
+  const errors: Array<string> = [...proofTableErrors(table, context.placement)]
   const plans = new Map<string, Plan>()
-  plans.set(rootModule, { imports: rootImports, commands: [] })
-  plans.set(lawsModule, {
-    imports: ["import Heald.Spec"],
-    commands: [
-      exactly("namespace Heald", leanKind.namespace, "namespace Heald"),
-      ...laws.map(({ name, proposition }): Listed => {
-        const head = `theorem ${name} : ${proposition} := `
-        return {
-          label: name,
-          kind: leanKind.declaration,
-          text: `${head}<proof>`,
-          matches: (source) => normalize(source).startsWith(head),
-        }
-      }),
-      exactly("end Heald", leanKind.end, "end Heald"),
-    ],
-  })
+  plans.set(rootModule, { imports: rootImportsOf(table), commands: [] })
+  table.forEach((entry) => plans.set(proofPath(entry), proofPlan(entry)))
   plans.set(examplesModule, {
     imports: ["import Heald.Parser"],
     commands: [
@@ -769,7 +850,7 @@ export const plansOf = (context: Context): Result.Result<ReadonlyMap<string, Pla
   })
   plans.set(axiomsModule, {
     imports: ["import Heald"],
-    commands: theoremNames.map((name) => exactly(`#print axioms ${name}`, leanKind.printAxioms, `#print axioms ${name}`)),
+    commands: theoremNamesOf(table).map((name) => exactly(`#print axioms ${name}`, leanKind.printAxioms, `#print axioms ${name}`)),
   })
   plans.set(modulePath("Attr"), {
     imports: ["import Lean"],
@@ -930,10 +1011,10 @@ const attrErrors = (text: string): ReadonlyArray<string> => {
   ]
 }
 
-/** Checks Heald.lean: it imports each module once, in C2's order, then the laws, and does nothing else. */
-const rootErrors = (text: string): ReadonlyArray<string> => {
+/** Checks Heald.lean: it imports each module once, in C2's order, then each proof module of the table, then the controls, and does nothing else. */
+const rootErrors = (text: string, table: ReadonlyArray<ProofModule>): ReadonlyArray<string> => {
   const found = splitCommands(text).map((command) => normalize(commandText(command)))
-  const wanted = rootImports
+  const wanted = rootImportsOf(table)
   return found.join("\n") === wanted.join("\n")
     ? []
     : [`${rootModule}: expected exactly [${wanted.join("; ")}], found [${found.join("; ")}]`]
@@ -964,16 +1045,34 @@ const filesUnder = (base: string, dir: string): ReadonlyArray<string> =>
     : []
 
 /**
- * The Lean files of proofs/heald: Heald.lean, C2's modules under Heald/,
- * the two T02b adds (ruling C5), the laws and the axioms file, and the
- * controls T02e adds (ruling C1). No other file may be under Heald/.
+ * The Lean files of proofs/heald for a table of proof modules: Heald.lean,
+ * C2's modules under Heald/, each proof module of the table (task P-a0,
+ * ruling C1), the controls T02e adds (ruling C1) and the axioms file
+ * (T02b, ruling C5). No other file may be under Heald/.
  */
-export const expectedFiles: ReadonlyArray<string> = [rootModule, ...moduleOrder.map(modulePath), lawsModule, examplesModule, axiomsModule]
+export const expectedFilesOf = (table: ReadonlyArray<ProofModule>): ReadonlyArray<string> => [
+  rootModule,
+  ...moduleOrder.map(modulePath),
+  ...table.map(proofPath),
+  examplesModule,
+  axiomsModule,
+]
 
-/** Reads the statement test's inputs from the repository at `root`. */
-export const readInputs = (root: string): Inputs => {
+/** The Lean files of proofs/heald for the real table. */
+export const expectedFiles: ReadonlyArray<string> = expectedFilesOf(proofModules)
+
+/** The paths of the real table's proof modules under proofs/heald, in order. */
+export const proofModulePaths: ReadonlyArray<string> = proofModules.map(proofPath)
+
+/**
+ * Reads the statement test's inputs from the repository at `root`: every
+ * file `expectedFilesOf(table)` names, the real table's by default, then
+ * every other file present.
+ */
+export const readInputs = (root: string, table: ReadonlyArray<ProofModule> = proofModules): Inputs => {
+  const expected = expectedFilesOf(table)
   const present = [...(existsSync(`${root}/${projectPath}/${rootModule}`) ? [rootModule] : []), ...filesUnder(`${root}/${projectPath}`, "Heald")]
-  const paths = [...expectedFiles, ...present.filter((path) => !expectedFiles.includes(path))]
+  const paths = [...expected, ...present.filter((path) => !expected.includes(path))]
   return {
     design: readText(root, designPath),
     baseline: readText(root, baselinePath),
@@ -1106,11 +1205,41 @@ export const literalErrors = (path: string, text: string): ReadonlyArray<string>
         )
 
 /**
- * Every finding of the statement test, or none. The scan for forbidden
- * tokens and literals runs first and on its own, so its findings appear
- * even where the command around the token is also illegal.
+ * Every attribute in a proof module, each with its line (task P-a0, rulings
+ * R12 and R15): it holds none, on a declaration of the table or on a nested
+ * `where` or `let rec` declaration, and `@[` is read in the raw text,
+ * comments and literals included (`attributesIn`).
  */
-export const checkProject = (given: Inputs, overrides: Readonly<Record<string, string>>): ReadonlyArray<string> => {
+export const attributeErrors = (path: string, text: string): ReadonlyArray<string> =>
+  attributesIn(text).map(
+    (line) => `${path}:${String(line)}: the characters \`@[\`; a proof module holds them nowhere, comments and literals included (ruling R15)`,
+  )
+
+/**
+ * Every `«` and `»` in a Lean file of proofs/heald, each with its line
+ * (ruling R15): Heald.lean and every Lean file under Heald/ hold neither,
+ * read in the raw text, comments and literals included (`guillemetsIn`).
+ * Lean reads `«/-»` as one name, and this test's lexer would take it for a
+ * comment opener, hiding what follows from every other scan.
+ */
+export const guillemetErrors = (path: string, text: string): ReadonlyArray<string> =>
+  guillemetsIn(text).map(
+    (line) => `${path}:${String(line)}: the character \`«\` or \`»\`; no Lean file of proofs/heald holds one, comments and literals included (ruling R15)`,
+  )
+
+/**
+ * Every finding of the statement test, or none. The scan for `«` and `»`
+ * in every Lean file (ruling R15), for forbidden tokens and literals, and
+ * for `@[` in each proof module of `table`, runs first and on its own, so
+ * its findings appear even where the command around the token is also
+ * illegal.
+ */
+export const checkProject = (
+  given: Inputs,
+  overrides: Readonly<Record<string, string>>,
+  table: ReadonlyArray<ProofModule> = proofModules,
+): ReadonlyArray<string> => {
+  const allowed = expectedFilesOf(table)
   const inputs: Inputs = {
     design: filled(given.design, designPath),
     baseline: filled(given.baseline, baselinePath),
@@ -1124,19 +1253,26 @@ export const checkProject = (given: Inputs, overrides: Readonly<Record<string, s
   const readable = inputs.sources.flatMap((source) =>
     Result.isSuccess(source.text) ? [{ path: source.path, text: source.text.success }] : [],
   )
+  const proofPaths = table.map(proofPath)
   const scan = readable.flatMap((source) => [
+    ...(source.path.endsWith(".lean") ? guillemetErrors(source.path, source.text) : []),
     ...forbiddenIn(source.text).map(({ token, line }) => `${source.path}:${String(line)}: forbidden token \`${token}\``),
     ...literalErrors(source.path, source.text),
+    ...(proofPaths.includes(source.path) ? attributeErrors(source.path, source.text) : []),
   ])
   const unreadable = inputs.sources.flatMap((source) => readError(source.text))
   const files = [
     ...inputs.sources
-      .filter((source) => !expectedFiles.includes(source.path))
+      .filter((source) => !allowed.includes(source.path))
       .map((source) => `unexpected file ${projectPath}/${source.path}`),
+    ...allowed
+      .filter((path) => !inputs.sources.some((source) => source.path === path))
+      .map((path) => `missing file ${projectPath}/${path}`),
   ]
   const context = contextOf(inputs, overrides)
   if (Result.isFailure(context)) return [...scan, ...unreadable, ...files, ...context.failure]
   const { approved, placement, changes } = context.success
+  const tableProblems = proofTableErrors(table, placement)
   const governed = readable.filter((source) => moduleOrder.map(modulePath).includes(source.path))
   const perModule = moduleOrder.flatMap((module) => {
     const path = modulePath(module)
@@ -1154,7 +1290,8 @@ export const checkProject = (given: Inputs, overrides: Readonly<Record<string, s
     ...scan,
     ...unreadable,
     ...files,
-    ...(root === undefined ? [] : rootErrors(root.text)),
+    ...tableProblems,
+    ...(root === undefined ? [] : rootErrors(root.text, table)),
     ...locationErrors(placement, governed),
     ...importEntryErrors(changes, governed),
     ...perModule,
