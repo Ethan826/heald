@@ -354,6 +354,18 @@ remain open.
   `prefixed_owner` fixture checks the full message for a row with a
   proper prefix and an owner, including the space after the comma.
 
+P-a0b (`docs/plans/2026-12-16-pa0b-nested-rows-task.md`) landed on
+2026-12-17 as `b0e50e7`, from session `mxqzxz12-xnlxue`, after one correction
+of wording. Codex implemented and Claude reviewed, by the owner's choice.
+`tl account` exited 3, since it does not support a session that was
+backed up, as this one was when Codex could not run Lean. The commit's
+tree, `83b28f1d`, is the one the final review's brief names. The owner
+allowed the push on 2026-12-17.
+
+Codex runs under tarlatan with its own home folder, where Lean's version
+manager cannot start. Set `ELAN_HOME` to the owner's `~/.elan` before a
+launch of Codex that runs `bun run proofs`.
+
 Two sessions cannot share the state directory's lock, and both Lean
 tasks rebuild `proofs/heald`, so the sessions run one at a time.
 

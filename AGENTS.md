@@ -19,8 +19,9 @@ reference parser, and T02c added the digests of the executable
 definitions (`proofs/heald/functions.txt`). T02e pinned the fourteen
 kernel controls the owner approved (`proofs/heald/controls.txt`), and
 T02f tested every refusal of the digest tool and its readers. T02g limits
-how many Lean probes run at once, and P-a0 lets the check accept new proof
-modules and private helpers. `src/` does not exist yet. The next work is
+how many Lean probes run at once. P-a0 lets the check accept new proof
+modules and private helpers, and P-a0b refuses a hand-written declaration
+listed as generated. `src/` does not exist yet. The next work is
 tranche T03, the Domain layer (section 17 of the design), with the first
 proofs beside it.
 
