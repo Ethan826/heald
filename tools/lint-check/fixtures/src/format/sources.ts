@@ -1,4 +1,6 @@
-// Canonical module of Sources. It may spell its own names, but not those of
+// Canonical module of Source. It may spell its own names, but not those of
 // another vocabulary.
-export const Sources = { File: "file", Pipe: "pipe" } as const
+import { Schema } from "effect"
+
+export const Source = Schema.Enum({ File: "file", Pipe: "pipe" })
 export const fallback = "sms"

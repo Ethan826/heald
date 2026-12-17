@@ -310,16 +310,18 @@ shape again, fix the boundary that handed it over.
 
 A closed vocabulary is a fixed set of values the code branches on:
 clients, roles, kinds, refusal reasons, the tags of a wire format.
-Define it once, as named constants, in Domain. The exception is a
+Define it once, with named members, in Domain, in whatever form the
+language gives a closed union: a sum type, or a schema where the
+codebase has a schema library. The exception is a
 vocabulary that only one boundary module uses, such as the tags a single
 Format decoder reads; it sits at the top of that module. Schemas, the
-keys of records and structs, and defaults all derive from those
-constants, and no other file writes the values again. A second copy is
+keys of records and structs, orders and defaults all derive from that
+definition, and no other file writes the values again. A second copy is
 a second definition, and the two drift apart with no error to say so.
 
 Enforce this mechanically where the language allows: ban each
 vocabulary's values as literals outside the module that defines it, and
-ban inline lists of literals where a schema should take the constant.
+ban inline lists of literals where a schema should take the definition.
 For TypeScript with Effect, effect-v4 has a lint config that does both.
 
 ## Outside tokens belong in Format

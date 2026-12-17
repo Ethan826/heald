@@ -1,3 +1,3 @@
 const record = { a: 1 }
 
-export const all = [Object.keys(record), Object.entries(record)]
+export const all = [Object.keys(record), Object.entries(record), Object.assign(record)]

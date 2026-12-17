@@ -4,9 +4,11 @@
 a decision-core application. It bans the patterns the effect-v4 skill
 replaces (loops, `throw`, `try`, casts, `!`, `let`, mutation, throwing Schema
 calls, `Effect.run*` outside Program, `JSON`, `Promise` and `async`), the
-native array, string and `Object` methods and the null checks in core
+native array, string and `Object` methods (except `Object.freeze`, which
+no Effect module replaces) and the null checks in core
 layers, imports that cross a layer edge, inline literals in `Schema.Literals`
-and `Schema.Literal`, and the names of each closed vocabulary outside the
+and `Schema.Literal`, `Schema.Literals` over `Record.values`, and the
+names of each closed vocabulary outside the
 module that defines it.
 
 In a `.ts` file, no comment can switch a check off. The config sets
@@ -61,8 +63,8 @@ export default buildConfig({
   },
   coreLayers: ["domain", "features", "format"],
   vocabularies: [
-    { constant: "Clients", module: "src/domain/clients.ts", names: ["claude", "codex"] },
-    { constant: "Roles", module: "src/domain/roles.ts", names: ["implementer", "reviewer", "corrector"] },
+    { constant: "Client", module: "src/domain/clients.ts", names: ["claude", "codex"] },
+    { constant: "Role", module: "src/domain/roles.ts", names: ["implementer", "reviewer", "corrector"] },
   ],
   aliases: { Array: ["Arr"], Schema: ["S"] },
   ignores: ["lint-fixtures/**"],

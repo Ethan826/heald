@@ -16,10 +16,10 @@ export default buildConfig({
   },
   coreLayers: ["domain", "features", "format"],
   vocabularies: [
-    { constant: "Channels", module: "src/domain/channels.ts", names: ["email", "sms"] },
-    { constant: "Priorities", module: "src/domain/priorities.ts", names: ["low", "normal", "urgent"] },
-    { constant: "Kinds", module: "src/format/kinds.ts", names: ["result", "failure"] },
-    { constant: "Sources", module: "src/format/sources.ts", names: ["file", "pipe"] },
+    { constant: "Channel", module: "src/domain/channels.ts", names: ["email", "sms"] },
+    { constant: "Priority", module: "src/domain/priorities.ts", names: ["low", "normal", "urgent"] },
+    { constant: "Kind", module: "src/format/kinds.ts", names: ["result", "failure"] },
+    { constant: "Source", module: "src/format/sources.ts", names: ["file", "pipe"] },
   ],
-  aliases: { Array: ["Arr"], Schema: ["S"] },
+  aliases: { Array: ["Arr"], Record: ["Rec"], Schema: ["S"] },
 })

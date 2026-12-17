@@ -78,15 +78,15 @@ reference config was checked against
 - Pinning: exact; `tools/tsdoc/check.sh` fails if the installed version
   differs from the pin.
 
-## Vendored code (github.com/Ethan826/skills, tag v2.2.0)
+## Vendored code (github.com/Ethan826/skills, tag v2.5.0)
 
 - Why: Claude Code launched by tarlatan reads only project and local
   settings, and Codex reads `.agents/skills`, so the house skills reach
   a supervised agent only as copies in the repository. The gates' fixtures
   and runners come from the same commit, so the gates test what the skills
   repository tested.
-- What, from commit `dcef495819b073f2397c4d53475cf2d0e9e93001` (tag
-  v2.2.0), unmodified:
+- What, from commit `2838cfcaa05efe2639135009df3ca2f2008013ea` (tag
+  v2.5.0), unmodified:
   - `.claude/skills/`: `agent-baseline`, `decision-core-architecture`,
     `effect-v4`,
     `readable-functional-code`, `proof-dossier`,
@@ -121,6 +121,16 @@ reference config was checked against
   it no longer scans the build log. So each gate fixture is now its own
   project under `proofs/fixtures/` (`gate-clean`, `gate-sorry`,
   `gate-extra`).
+  Moved to v2.5.0 on 2026-12-17, for the exception that lets core code
+  call `Object.freeze`, which the design's frozen snapshots need. Three
+  skills changed: `compose-published-primitives` counts established forms
+  as prior art, and `effect-v4` and `decision-core-architecture` define a
+  closed vocabulary once, as a `Schema.Enum` in TypeScript. The lint
+  fixtures changed to match, with four new files. The one place
+  in heald that lists fixed names in a schema, `test/support/parse.ts`,
+  uses `Schema.Literals` over named constants, which the new rules still
+  allow, so it stays as it is. `tools/prose/` and
+  `tools/tsdoc/` are byte-identical.
 - License: MIT. A copy of the skills repository's `LICENSE` sits in each
   vendored directory, listed in its manifest.
 

@@ -384,46 +384,80 @@ facade, and decode back to `Option` on the way in with
 
 A closed vocabulary is a fixed set of values the program branches on:
 clients, roles, kinds, reasons, the tags of a wire format. Define it
-once, as a named `as const` object, in the module that
+once, as a `Schema.Enum`, in the module that
 decision-core-architecture assigns it to (its section "Define each
-closed vocabulary once"). Derive the schema, the record keys and the
-defaults from that object. No other file writes the values again.
+closed vocabulary once"). The schema is the definition: the type, the
+member names, the record keys, the defaults, an order and a text form
+all derive from it. No other file writes the values again.
 
 ```ts
-import { Record, Schema } from "effect"
+import { Array, Option, Order, Record as Rec, Schema } from "effect"
 
-export const Channels = { Email: "email", Sms: "sms" } as const
-export const Channel = Schema.Literals(Record.values(Channels))
+export const Channel = Schema.Enum({ Email: "email", Sms: "sms" })
 export type Channel = typeof Channel.Type
 
-export const Priorities = { Low: "low", Urgent: "urgent" } as const
-export const Priority = Schema.Literals(Record.values(Priorities))
+export const Priority = Schema.Enum({ Low: "low", Urgent: "urgent" })
+export type Priority = typeof Priority.Type
+
+// A larger vocabulary spreads a smaller one.
+export const Route = Schema.Enum({ ...Channel.enums, Nowhere: "nowhere" })
 
 export const ChannelPriorities = Schema.Record(Channel, Priority)
 export type ChannelPriorities = typeof ChannelPriorities.Type
 
 export const defaultPriorities: ChannelPriorities = {
-  [Channels.Email]: Priorities.Low,
-  [Channels.Sms]: Priorities.Urgent,
+  [Channel.enums.Email]: Priority.enums.Low,
+  [Channel.enums.Sms]: Priority.enums.Urgent,
 }
+
+/** Orders the members of a vocabulary as its definition lists them. */
+export const memberOrder = <Members extends Readonly<Record<string, string>>>(
+  vocabulary: { readonly enums: Members },
+): Order.Order<Members[keyof Members]> => {
+  const members: ReadonlyArray<string> = Rec.values(vocabulary.enums)
+  const positionOf = (value: string) =>
+    Option.getOrElse(
+      Array.findFirstIndex(members, (member) => member === value),
+      () => Array.length(members),
+    )
+  return Order.mapInput(Order.Number, positionOf)
+}
+
+export const PriorityOrder = memberOrder(Priority)
+export const isMoreUrgent = Order.isGreaterThan(PriorityOrder)
 
 const levels = [1, 2, 3] as const
 export const Level = Schema.Literals(levels)
 ```
 
-`Record.values` lists the object's values. A tuple marked `as const`,
-such as `levels`, goes to `Schema.Literals` as it is; use one when no
-code refers to a single member. `Schema.Record` with the vocabulary's
-schema as its key gives a type with one required field per member, so a
-default that leaves a member out does not compile. Refer to a member as
-`Channels.Email`, including as a computed key, and pass it to
-`Schema.Literal` the same way: `Schema.Literal(Channels.Email)`.
+Refer to a member as `Channel.enums.Email`, including as a computed key,
+as a `Match.when` pattern and as the tag of a `Schema.TaggedStruct`, and
+pass it to `Schema.Literal` the same way:
+`Schema.Literal(Channel.enums.Email)`. Its type is the exact string.
+`Schema.Record` with the vocabulary as its key gives a type with one
+required field per member, so a default that leaves a member out does not
+compile.
+
+Derive an `Order` only where the order means something, and export the
+`Order` instead of numeric ranks for callers to compare. `memberOrder`
+reads the members in the order they are written, so a reordered
+definition is a changed order. `Schema.toFormatter(Channel)` gives a text
+form for logs and errors; it prints a string in quotes. Wording for a
+user belongs to the facade.
+
+Do not define a separate record and derive the schema from it, as in
+`Schema.Literals(Record.values(Channels))`. That makes plain data the
+definition and gives each vocabulary two names, and `Record.values`
+returns an array whose type has lost the members' order. A tuple marked
+`as const`, such as `levels`, goes to `Schema.Literals` as it is; use one
+for numbers, or when no code refers to a single member.
 
 Do not write `Schema.Literals(["email", "sms"])` or
-`Schema.Literal("email")`. Each inline list defines the vocabulary again,
-and the copies drift apart. The reference lint config bans both forms,
-and bans a vocabulary's values as string literals outside the module
-that defines it (see "Enforce the rules with tests").
+`Schema.Literal("email")` either. Code that needs a member must then
+write the bare string again, and the copies drift apart. The reference
+lint config bans all three forms, and bans a vocabulary's values as
+string literals outside the module that defines it (see "Enforce the
+rules with tests").
 
 ## Match on tags
 
@@ -732,7 +766,10 @@ that a machine can check, add a test that fails the build:
   `==` or `!=` against `null` or `undefined`. ESLint's core
   `no-restricted-properties` rule (checked in ESLint 10.16.0) does the
   first with `allowObjects` set to the names of the Effect modules. It matches names and not types, so
-  a local variable named like a module escapes. `no-restricted-syntax`
+  a local variable named like a module escapes. The same rule bans the
+  native `Object` functions, with one exception: effect 4.2.1 has no
+  function that freezes a value, so core code may call `Object.freeze` on
+  a value it has just built. `no-restricted-syntax`
   does the second. A lint config copied from another project must be
   checked against the table in "Reach for the combinator" row by row. One
   that bans only `array[0]`, `.push` and `.length` lets every native
@@ -742,7 +779,8 @@ that a machine can check, add a test that fails the build:
   typescript-eslint's `no-magic-numbers` does this with `ignore: [0, 1]`,
   `detectObjects` and `enforceConst`.
 - Closed vocabularies: inline literals in `Schema.Literals` and
-  `Schema.Literal`, and a vocabulary's values written as string
+  `Schema.Literal`, `Schema.Literals` given `Record.values(...)`, and a
+  vocabulary's values written as string
   literals outside its module.
 - Global doubles: fail on `vi.stubGlobal`, `vi.spyOn(globalThis,
   ...)` and assignment to a global anywhere except the one adapter's own

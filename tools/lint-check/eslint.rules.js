@@ -63,7 +63,11 @@
 //   inline literals. This matches the callee spelled `Schema.` or a listed
 //   alias only (a destructured `Literals(...)` escapes), covers elements of
 //   a direct array argument but not literals built elsewhere and passed in,
-//   and does not cover Schema.TaggedStruct, TaggedClass, tag or Enum. (2) The
+//   and does not cover Schema.TaggedStruct, TaggedClass, tag or Enum: an
+//   inline Schema.Enum is the definition, so a second one for the same
+//   values is caught only by (3). (2) Schema.Literals may not take a direct
+//   Record.values(...) call; values bound to a name first escape, and so does
+//   Object.values outside core layers. (3) The
 //   names of each vocabulary in `vocabularies` may not appear as string
 //   literals outside that vocabulary's module, in source or tests. This
 //   matches string Literal nodes (including in type position) but not
@@ -299,11 +303,15 @@ export const buildConfig = ({
   const literalSchemas = [
     message(
       `${schemaCallee}[callee.property.name='Literals'] > ArrayExpression.arguments > :matches(Literal, TemplateLiteral).elements`,
-      "Schema.Literals takes a named `as const` constant (a closed vocabulary defined once), not inline literals.",
+      "Schema.Literals takes a named `as const` tuple, not inline literals; define a closed vocabulary once with Schema.Enum.",
+    ),
+    message(
+      `${schemaCallee}[callee.property.name='Literals'] > CallExpression.arguments[callee.object.name=${named("Record")}][callee.property.name='values']`,
+      "Schema.Literals over Record.values makes a plain record the definition; define the vocabulary with Schema.Enum.",
     ),
     message(
       `${schemaCallee}[callee.property.name='Literal'] > :matches(Literal, TemplateLiteral).arguments`,
-      "Schema.Literal takes a named `as const` constant, not an inline literal.",
+      "Schema.Literal takes a vocabulary's member, such as Channel.enums.Email, not an inline literal.",
     ),
   ]
 
@@ -335,7 +343,7 @@ export const buildConfig = ({
       allowObjects,
       message: "Native string method; use the String module (String.split, String.trim, ...).",
     })),
-    { object: "Object", message: "Native Object functions; use the Record and Struct modules." },
+    { object: "Object", allowProperties: ["freeze"], message: "Native Object functions; use the Record and Struct modules." },
   ]
 
   const throwingImports = {

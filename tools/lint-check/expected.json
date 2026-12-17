@@ -9,7 +9,8 @@
   "mustFail": {
     "src/domain/native-object.ts": [
       ["no-restricted-properties", "'Object.keys' is restricted"],
-      ["no-restricted-properties", "'Object.entries' is restricted"]
+      ["no-restricted-properties", "'Object.entries' is restricted"],
+      ["no-restricted-properties", "'Object.assign' is restricted"]
     ],
     "src/domain/native-set.ts": [["no-restricted-syntax", "Native Set and Map"]],
     "src/domain/eq-undefined.ts": [["no-restricted-syntax", "Comparing with undefined"]],
@@ -58,15 +59,17 @@
     "src/facade/import-runtime.ts": [["no-restricted-imports", "facade may import only domain, features, format, program"]],
     "src/domain/literals-inline-array.ts": [["no-restricted-syntax", "Schema.Literals takes a named"]],
     "src/domain/literals-alias.ts": [["no-restricted-syntax", "Schema.Literals takes a named"]],
-    "src/format/literal-inline.ts": [["no-restricted-syntax", "Schema.Literal takes a named"]],
+    "src/domain/literals-record-values.ts": [["no-restricted-syntax", "Schema.Literals over Record.values"]],
+    "src/domain/literals-record-alias.ts": [["no-restricted-syntax", "Schema.Literals over Record.values"]],
+    "src/format/literal-inline.ts": [["no-restricted-syntax", "Schema.Literal takes a vocabulary's member"]],
     "src/features/bare-names.ts": [
-      ["no-restricted-syntax", "Bare closed-vocabulary string: use Channels from src/domain/channels.ts"],
-      ["no-restricted-syntax", "Bare closed-vocabulary string: use Priorities from src/domain/priorities.ts"]
+      ["no-restricted-syntax", "Bare closed-vocabulary string: use Channel from src/domain/channels.ts"],
+      ["no-restricted-syntax", "Bare closed-vocabulary string: use Priority from src/domain/priorities.ts"]
     ],
-    "src/format/sources.ts": [["no-restricted-syntax", "Bare closed-vocabulary string: use Channels"]],
+    "src/format/sources.ts": [["no-restricted-syntax", "Bare closed-vocabulary string: use Channel"]],
     "test/bare-names.ts": [
-      ["no-restricted-syntax", "use Channels"],
-      ["no-restricted-syntax", "use Priorities"]
+      ["no-restricted-syntax", "use Channel"],
+      ["no-restricted-syntax", "use Priority"]
     ],
     "test/cast.ts": [["@typescript-eslint/consistent-type-assertions", "Do not use any type assertions"]],
     "test/schema-decode.ts": [["no-restricted-syntax", "Schema.decode and the Sync"]],
@@ -90,8 +93,10 @@
     "src/domain/control.ts",
     "src/domain/directive-text.ts",
     "src/domain/literals-named.ts",
+    "src/domain/member-order.ts",
     "src/domain/channels.ts",
     "src/domain/priorities.ts",
+    "src/domain/object-freeze.ts",
     "src/domain/effect-modules.ts",
     "src/features/names-ok.ts",
     "src/format/kinds.ts",

@@ -1,3 +1,5 @@
-// Canonical module of the Channels vocabulary: the one file that may spell
+// Canonical module of the Channel vocabulary: the one file that may spell
 // its names.
-export const Channels = { Email: "email", Sms: "sms" } as const
+import { Schema } from "effect"
+
+export const Channel = Schema.Enum({ Email: "email", Sms: "sms" })
