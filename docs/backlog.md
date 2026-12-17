@@ -364,6 +364,21 @@ Codex runs under tarlatan with its own home folder, where Lean's version
 manager cannot start. Set `ELAN_HOME` to the owner's `~/.elan` before a
 launch of Codex that runs `bun run proofs`.
 
+T03a (`docs/plans/2026-12-16-t03a-grammar-task.md`) landed on 2026-12-17
+as `134d8b9`, from session `mxrr3xpz-d6630o`, after one correction. Codex
+implemented and Claude reviewed, by the owner's choice. `tl account`
+accepted the commit against the session's record. T04 and T06 take these
+departures from the design with them:
+
+- `Grammar<T, C, A>` has a parameter for classes, and
+  `define<T, C, R>()(build, start)` has two calls (the owner, 2026-12-16
+  and 2026-12-17).
+- A rule set's `root` gives the start rule at its own type, and `lookup`
+  is a property of the rule set. Both work when taken from the object.
+- A record's resolver gives `none` for a name that is not its own key.
+- `Owner` has a private brand, and the derived combinators have a module
+  of their own, `src/domain/Derived.ts`.
+
 Two sessions cannot share the state directory's lock, and both Lean
 tasks rebuild `proofs/heald`, so the sessions run one at a time.
 

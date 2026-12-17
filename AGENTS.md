@@ -21,9 +21,10 @@ kernel controls the owner approved (`proofs/heald/controls.txt`), and
 T02f tested every refusal of the digest tool and its readers. T02g limits
 how many Lean probes run at once. P-a0 lets the check accept new proof
 modules and private helpers, and P-a0b refuses a hand-written declaration
-listed as generated. `src/` does not exist yet. The next work is
-tranche T03, the Domain layer (section 17 of the design), with the first
-proofs beside it.
+listed as generated. T03a wrote the first code in `src/`:
+grammars, rule sets and the derived combinators. Next are the rest of
+tranche T03 (section 17 of the design), T03b for the terminal algebras
+and T03c for the other Domain types, with the first proofs beside them.
 
 ## Principle
 
@@ -51,10 +52,6 @@ bun run diagram      # rewrite docs/diagrams/layers.svg after editing layers.ts
 Before any commit, `bun run verify` must pass. CI
 (`.github/workflows/ci.yml`) runs `bun run verify` in full, the Lean
 gate included.
-
-One gate has a bootstrap exception that prints SKIP: the TSDoc scan of
-`src/` while `src/` does not exist. The tranche that creates `src/`
-removes it in the same commit.
 
 ## Architecture
 
