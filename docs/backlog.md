@@ -379,6 +379,13 @@ departures from the design with them:
 - `Owner` has a private brand, and the derived combinators have a module
   of their own, `src/domain/Derived.ts`.
 
+P-a1 (`docs/plans/2026-12-17-pa1-lowering-task.md`) landed on 2026-12-17
+as `93ad0c2`, from session `mxrxgndg-i2aib4`, after one correction. Codex
+implemented and Claude reviewed, by the owner's choice. The coordinator
+wrote the proofs before the task. The gate found two stale lines in
+`test/docs/statements.test.ts`
+(`mxryzdaq-skjhgp`, F1), which the commit after `93ad0c2` corrects.
+
 Two sessions cannot share the state directory's lock, and both Lean
 tasks rebuild `proofs/heald`, so the sessions run one at a time.
 

@@ -9,7 +9,7 @@ statement of what to build. When this file and `vision.md` disagree
 about what is being built, `vision.md` wins. When they disagree about
 how, this file wins.
 
-Status (2026-12-15): the owner approved the design,
+Status (2026-12-17): the owner approved the design,
 `docs/plans/2026-12-13-heald-design.md`, including the Lean statements
 and definitions in its section 10. Tranche T02a put those statements in
 `proofs/heald`, where they build and are checked against the approval;
@@ -22,9 +22,10 @@ T02f tested every refusal of the digest tool and its readers. T02g limits
 how many Lean probes run at once. P-a0 lets the check accept new proof
 modules and private helpers, and P-a0b refuses a hand-written declaration
 listed as generated. T03a wrote the first code in `src/`:
-grammars, rule sets and the derived combinators. Next are the rest of
-tranche T03 (section 17 of the design), T03b for the terminal algebras
-and T03c for the other Domain types, with the first proofs beside them.
+grammars, rule sets and the derived combinators. P-a1 proved the first
+theorems about the lowering, G2, G3 and G3c. Next are T03b for the
+terminal algebras, P-a2 for G1 and G4, and T03c for the other Domain
+types (section 17 of the design).
 
 ## Principle
 

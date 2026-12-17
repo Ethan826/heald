@@ -1508,7 +1508,7 @@ describe("the table of proof modules (task P-a0, rulings C1 and C3)", () => {
     "Heald.lean",
     (root) => replaceOnce(root, lastImport, `${lastImport}${secondImport}`),
   )
-  /** The synthetic module's plan from `plansOf` for the two-module table, and the root's and axioms file's. */
+  /** The synthetic module's plan from `plansOf` for the table with the appended module, and the root's and axioms file's. */
   const twoPlans = Result.isSuccess(context) ? plansOf(context.success, twoModules) : Result.fail([])
   const twoPlan = (path: string) => (Result.isSuccess(twoPlans) ? twoPlans.success.get(path) : undefined)
   /** Lean's parse of the synthetic module, as `parsedOf` builds it, for `text` with these commands. */
@@ -1520,7 +1520,7 @@ describe("the table of proof modules (task P-a0, rulings C1 and C3)", () => {
       [leanKind.end, "end Heald"],
     ])
 
-  it("passes the sources that match a two-module table (the twin)", () => {
+  it("passes the sources that match the table with an appended module (the twin)", () => {
     expect(checkProject(withSecond, overrides, twoModules)).toEqual([])
   })
 
