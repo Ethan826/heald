@@ -227,7 +227,7 @@ theorem G1_language_holds : G1_language := by
   rw [ContextFreeGrammar.mem_language_iff]
   exact G1_bridge_holds g hwf kind g.start w
 
-/-- Every kind in a sentential form is the kind of a token, when every class is realized. -/
+/-- Every kind in a sentential form is the kind of some token. -/
 private def Realizable {T K : Type} (kind : T → K) (α : List (Symbol K NodeId)) : Prop :=
   ∀ k, Symbol.terminal k ∈ α → ∃ t : T, kind t = k
 

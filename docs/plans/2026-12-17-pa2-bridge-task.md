@@ -13,7 +13,9 @@ of `proofs/heald/Heald/Spec.lean`, each for a well-formed lowered form:
 | `G4_lift_holds` | `G4_lift` | When every kind in every class of the form is the kind of some token, each string of kinds that a node derives is the kinds of a token string with a tree. |
 
 These are theorems about the Lean definitions. Their link to the
-TypeScript is not here; K10 and the later analysis tests cover it.
+TypeScript is not here: the dossier's last table names the bounded
+checks that compare TypeScript with Lean, the differential tests and the
+correspondence gate. K10 compares two TypeScript pipelines.
 
 Read AGENTS.md; `Lowered.lean`, `Mathlib.lean`, `Spec.lean` and
 `Theorems/Lowering.lean` in `proofs/heald/Heald`; the header of
@@ -132,6 +134,11 @@ everywhere: its entry in `test/support/identity.ts`, the list
 "(Item, Shape, seval)" in the message that summarizes the fixtures. Change
 nothing else in any fixture.
 
+Also retitle the test at about line 1605 of `test/docs/statements.test.ts`,
+"fails when Heald.lean imports the two proof modules in the other order".
+It exchanges the appended module's import with the last real module's.
+Its assertions stay.
+
 ### C6. Comments and the dossier
 
 Correct every comment, message and test title that the change makes
@@ -161,12 +168,26 @@ In `proofs/heald/dossier/README.md`:
   count elsewhere.
 - The rows of `G1_bridge`, `G1_language` and `G4_lift` become derived and
   proved, in the form of G2's row, with report lines 7, 8 and 9. Their
-  examples stay. The row of `G1_language` gains one that separates it from
-  G1: a Mathlib grammar whose start is the first node's id, in place of the
-  start node's, gives the wrong language for rules `A` then `S` with start
-  `S`, while G1 at each node still holds.
+  examples stay, and each row gains one:
+  - `G1_bridge`: a translation that adds a rule `n → ε` for a class node
+    `n` derives the empty string from `n`, which no tree has. It separates
+    the direction from derivations to trees, which the existing example of
+    a dropped alternative does not.
+  - `G1_language`: rules `A = pure 0` then `S = term {s}`, with start `S`.
+    A Mathlib grammar whose start is the first node's id gives the language
+    of `A`, the empty string alone, in place of `s`, while G1 at each node
+    still holds.
+  - `G4_lift`: the control `Realized_identity` in `Heald/Examples.lean` is
+    a realized form, and `Realized_unit` one that is not, the unit type of
+    the existing example. A positive instance: in `Realized_identity`'s
+    form, the start `S` derives the kinds `a`, and the token `a` has a
+    tree there.
 - The file table's rows for `theorems.txt` and `axioms-report.txt` say
   what they hold without a count of proved theorems.
+
+The coordinator reviews the dossier's new prose with the skill
+`humanized-prose-review` after the handoff, as in T03a. The implementer
+needs only `bun run prose` to pass.
 
 ## Not here
 
@@ -183,18 +204,25 @@ In `proofs/heald/dossier/README.md`:
 | Each theorem proves the approved statement itself. | The identity check compares the type with the named proposition as an expression. |
 | No proof has a gap. | Every run makes the axioms report again and fails if it lists `sorryAx`. |
 | The approved definitions are unchanged. | The digests in `functions.txt` and the statements test. |
-| Every constant that Lean generates is listed. | The identity check, with the rows of C3. It accepts any private helper. |
+| Every constant that Lean generates and that needs a row is listed. | The identity check, with the rows of C3. It accepts a private helper and what Lean generates under it, which need no row. |
 | The module declares the listed declarations and no others at its top level. | The command check, against `test/support/proofs.ts`. |
 | The module is the given file. | `cmp` on the two files. |
 
 After the handoff the coordinator makes these faults in a copy, one at a
 time, and requires the stated check to fail:
 
-- one proof replaced by `sorry`: the placeholder scan;
-- one theorem stated as its proposition unfolded: the identity check;
+- one proof replaced by `sorry`: the placeholder scan of the sources. The
+  existing fixture `lake-sorry` already shows the other guard, a report
+  that lists `sorryAx`;
+- one theorem stated as its proposition unfolded, which Lean treats as the
+  same type: the identity check, which compares expressions;
 - one row of C3 removed: the identity check fails on that constant;
 - an extra `private theorem` with a new name, in the module alone: the
-  command check, while the identity check accepts it;
+  command check, while the identity check accepts it. A whole run stops
+  first at the parse comparison, so the coordinator runs the command check
+  alone, after writing every probe's parse, as in P-a1's trial, and
+  requires a finding about a declaration;
+- a blank line appended to the module: it still builds, and `cmp` fails;
 - each of the three theorems' entries left out of each table in turn: the
   check that reads that table;
 - in `toCFG`, the initial symbol taken as the first node's id: the module
@@ -202,12 +230,28 @@ time, and requires the stated check to fail:
   compares each approved module with the design's text, fails;
 - in `Shape.rules`, the `alt` case giving only the first alternative's
   rule: the module built alone fails in the proofs of both directions of
-  G1, and the statements test fails.
+  G1, and the statements test fails. That fault falsifies only the
+  direction from trees to derivations; the failure of the other direction
+  shows only that its proof reads the rule.
 
-The coordinator tried both on 2026-12-17, with those results. Neither
-definition is in `functions.txt`, which lists only executable ones.
+The coordinator tried the last two on 2026-12-17, with those results.
+Neither definition is in `functions.txt`, which lists only executable
+ones.
 
 A missing run of these is not a finding against the implementer.
+
+## Task review
+
+Codex reviewed the first version at `a9c0211` (`mxs7lon2-fvz5x4`). It
+built the given module and found nothing wrong in the proofs.
+- F1: the doc comment of `Realizable` no longer claims more than it
+  defines.
+- F2: the command check runs alone for the extra helper.
+- F3: each dossier row gains an example with distinct names.
+- F4: the checks table and the faults are exact, with `cmp`.
+- F5: the coordinator runs the prose review of the dossier.
+- F6: the task names the checks that compare TypeScript with Lean.
+- F7: the test title about the order of imports is added to C6.
 
 ## Rules
 
