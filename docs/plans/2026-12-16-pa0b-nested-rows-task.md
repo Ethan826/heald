@@ -34,11 +34,17 @@ Read AGENTS.md; `proofs/tools/Identity.lean`, above all `problems` and
   variables by itself. That copy's proof begins `intro G kind a b c`; the
   `let rec` copy keeps `intro T K V _ G kind a b c`.
 
+- In the built project that the real check imports, `declRangeExt.find?`
+  has an entry for `Heald.L7_alt_comm_holds` and `Heald.Expr.term`, and
+  none for `Heald.seval.eq_1`.
+
 ## Input domain
 
 - The tree at this task's commit, the pinned Lean 4.35.0 and Mathlib. The
   worktree has every dependency built, and the sandbox runs only the
-  three check commands, with no network.
+  three check commands, with no network. `bun run proofs` rewrites
+  `proofs/.tmp` and `proofs/heald/.lake/build`, which is expected. Never
+  touch `proofs/heald/.lake/packages`.
 - The rows of `generated.txt` whose module is in the table of proof
   modules. Rows of other modules keep today's rules.
 
@@ -62,9 +68,23 @@ the missing space after the comma, and add a fixture that prints it.
 
 | Fact | Must fail | Must pass |
 | --- | --- | --- |
-| A hand-written declaration cannot be listed as generated. | L8 in a copy of `Laws.lean` with `where aux`, and again with `let rec aux`, each with rows for `aux` and for Lean's two lemmas. Only `aux` is reported. | the same copy with no `aux` |
-| The rule covers proof modules only. | | the real tree, whose other modules have rows with an entry |
-| The message reads correctly. | a row under an approved name that also has an owner | |
+| A hand-written declaration cannot be listed as generated. | L8 in a copy of `Laws.lean` with `where aux`, and again with `let rec aux`, each with rows for `aux` and for Lean's two lemmas | the same copy with no `aux`, with the rows for Lean's two lemmas |
+| The rule works on built files, and comes before the older tests of a row. | in real mode, a copy of `generated.txt` with a row for `Heald.L7_alt_comm_holds` in `Heald.Theorems.Laws`; it prints the new message in place of the older one about a listed theorem | the real tree |
+| The rule covers proof modules only. | | the real tree, whose row `Heald.Grammar Heald.Expr.term` has an entry |
+| The message of C2 reads correctly. | a copy of `generated.txt` where one valid row under an approved name is replaced by the same row with an owner | |
+
+Each new failing fixture must print its whole message, the comma and the
+space of C2 included, and exactly one identity finding. Today the stage
+accepts a matching part of a message beside other findings. For these
+fixtures it must not.
+
+The coordinator breaks each rule in an isolated copy after the handoff:
+the rule dropped, the rule applied to every module, the rule placed after
+the older tests, `findDeclarationRanges?` used in its place, and the space
+left out. A missing mutant run is not a finding against the implementer.
+
+`identity.test.ts` pins the number of fixtures, and `proofs/check.sh`
+lists them again. Keep both exact.
 
 Each fixture uses the table and `generated.txt` overrides that
 `identity.ts` already has. L8's proof in the passing copy is:
@@ -91,5 +111,19 @@ L8 stays in fixtures. It is not added to `proofs/heald`.
 
 - `bun run check`, `bun run test` and `bun run proofs`, exactly as
   written, pass, with 26 theorems as before.
-- The header of `Identity.lean` describes the rule.
+- The header of `Identity.lean` describes the rule. Two of its sentences
+  are out of date and change: that a hand-written `seval.extra_eq_1` with
+  a row passes the identity check, and that the command check alone keeps
+  hand-written declarations from under a listed theorem. The command
+  check covers the top level of a file only.
 - The handoff names what catches each row of the table.
+
+## Task review
+
+Codex reviewed the first version at `7cdf048` (`mxqzm913-xh80cw`) and
+asked for changes:
+- F1: a fixture on the built project, which also shows the order.
+- F2: each new failing fixture prints its whole message and one finding.
+- F3: the table names the row outside the proof modules.
+- F4: "Done when" names the two sentences to correct.
+- F5: "Tests" names the counts and lists to keep exact.
