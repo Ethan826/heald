@@ -61,6 +61,32 @@ export const proofModules: ReadonlyArray<ProofModule> = [
       { kind: "theorem", name: "L13_label_holds", proposition: "L13_label" },
     ],
   },
+  {
+    module: "Heald.Theorems.Lowering",
+    imports: ["Heald.Theorems.Laws"],
+    declarations: [
+      { kind: "helper", head: "private theorem", name: "lower_rule" },
+      { kind: "helper", head: "private theorem", name: "lower_path" },
+      { kind: "helper", head: "private theorem", name: "child_eq" },
+      { kind: "helper", head: "private theorem", name: "not_child" },
+      { kind: "helper", head: "private theorem", name: "lower_nodup" },
+      { kind: "helper", head: "private theorem", name: "rules_nodup" },
+      { kind: "theorem", name: "G3_lower_wf_holds", proposition: "G3_lower_wf" },
+      { kind: "helper", head: "private theorem", name: "shape_iff" },
+      { kind: "helper", head: "private theorem", name: "lookup_mem" },
+      { kind: "helper", head: "private theorem", name: "lookup_of_mem" },
+      { kind: "helper", head: "private def", name: "At" },
+      { kind: "helper", head: "private theorem", name: "at_root" },
+      { kind: "helper", head: "private theorem", name: "alts_sub" },
+      { kind: "helper", head: "private theorem", name: "root_mem" },
+      { kind: "helper", head: "private theorem", name: "lower_closed" },
+      { kind: "helper", head: "private theorem", name: "root_of_lookup" },
+      { kind: "theorem", name: "G3c_lower_closed_holds", proposition: "G3c_lower_closed" },
+      { kind: "helper", head: "private theorem", name: "no_shape" },
+      { kind: "helper", head: "private theorem", name: "lower_at" },
+      { kind: "theorem", name: "G2_lower_holds", proposition: "G2_lower" },
+    ],
+  },
 ]
 
 /** The path of a proof module under proofs/heald, such as `Heald/Theorems/Laws.lean`. */

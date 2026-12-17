@@ -596,7 +596,7 @@ describe("the modules against the approved text", () => {
     expectFindings(edited, "unexpected file proofs/heald/Heald/Extra.lean", "Heald.lean: expected exactly")
   })
 
-  it("fails on a third file beside the laws under Heald/Theorems (T02b, ruling C5)", () => {
+  it("fails on an unlisted file under Heald/Theorems (T02b, ruling C5)", () => {
     const edited = withSource(base, "Heald/Theorems/Extra.lean", () => "import Heald.Spec\n")
     expectFindings(edited, "unexpected file proofs/heald/Heald/Theorems/Extra.lean")
   })
@@ -1453,7 +1453,7 @@ describe("the table of proof modules (task P-a0, rulings C1 and C3)", () => {
     expect(realTheorems.map((t) => t.name)).not.toContain(spare.name)
   })
 
-  /** A second module after the real ones, importing the last, with `declarations`. */
+  /** A module appended after the real ones, importing the last, with `declarations`. */
   const secondWith = (declarations: ProofModule["declarations"]): ReadonlyArray<ProofModule> => [
     ...proofModules,
     { module: syntheticModule, imports: [lastModule], declarations },
@@ -1488,10 +1488,8 @@ describe("the table of proof modules (task P-a0, rulings C1 and C3)", () => {
     ])
   })
 
-  // A second proof module works, and is needed when listed (ruling R7):
-  // a two-module table and the sources that match it pass; each defect in
-  // the sources fails with its own finding. "Two" counts the real table's
-  // last module and the synthetic one; the real table may hold more.
+  // The table with an appended proof module and the matching sources
+  // pass (ruling R7). Each defect in the sources fails with its own finding.
   const syntheticEntry: ProofModule = {
     module: syntheticModule,
     imports: [lastModule],
@@ -1499,7 +1497,7 @@ describe("the table of proof modules (task P-a0, rulings C1 and C3)", () => {
   }
   const second = proofPath(syntheticEntry)
   const twoModules: ReadonlyArray<ProofModule> = [...proofModules, syntheticEntry]
-  const helperCommand = "/-- A helper of the second module. -/\nprivate theorem second_aux : True := trivial"
+  const helperCommand = "/-- A helper of the appended module. -/\nprivate theorem second_aux : True := trivial"
   const theoremCommand = `theorem ${spare.name} : ${spare.proposition} := by\n  exact second_proof`
   const secondText = [`import ${lastModule}`, "", "namespace Heald", "", helperCommand, "", theoremCommand, "", "end Heald", ""].join("\n")
   const secondImport = `import ${syntheticModule}\n`
@@ -1526,37 +1524,37 @@ describe("the table of proof modules (task P-a0, rulings C1 and C3)", () => {
     expect(checkProject(withSecond, overrides, twoModules)).toEqual([])
   })
 
-  it("gives the second module its plan, and the root both imports in order", () => {
+  it("gives the appended module its plan and puts its root import after the last real module's", () => {
     const plan = twoPlan(second)
     expect(plan?.imports).toEqual([`import ${lastModule}`])
     expect(twoPlan("Heald.lean")?.imports.slice(-3)).toEqual([`import ${lastModule}`, `import ${syntheticModule}`, "import Heald.Examples"])
     expect(plan === undefined ? ["no plan"] : compareParse(second, secondText, parseSecond(secondText, helperCommand), plan)).toEqual([])
   })
 
-  // Rulings R12 and R15 in the second module: an attribute there fails the
-  // statement test's line scan, naming its line, and the check on Lean's
-  // parse, which reads each declaration's raw source.
+  // An attribute in the appended module fails the statement test's line
+  // scan, which names its line, and the check on Lean's parse, which
+  // reads each declaration's raw source (rulings R12 and R15).
   const withAttribute = secondText.replace("private theorem second_aux", "@[simp] private theorem second_aux")
   const attributedHelper = helperCommand.replace("private theorem second_aux", "@[simp] private theorem second_aux")
 
-  it("refuses an attribute in the second module in the statement test's line scan, naming its line", () => {
+  it("refuses an attribute in the appended module in the statement test's line scan, naming its line", () => {
     const line = withAttribute.split("\n").findIndex((text) => text.includes("@[simp]")) + 1
     expect(checkProject(withSource(withSecond, second, () => withAttribute), overrides, twoModules)).toEqual([
       `${second}:${String(line)}: the characters \`@[\`; a proof module holds them nowhere, comments and literals included (ruling R15)`,
     ])
   })
 
-  it("refuses an attribute in the second module on Lean's parse", () => {
+  it("refuses an attribute in the appended module on Lean's parse", () => {
     const plan = twoPlan(second)
     expect(plan === undefined ? ["no plan"] : compareParse(second, withAttribute, parseSecond(withAttribute, attributedHelper), plan)).toEqual([
-      expect.stringContaining("the command Lean parses as second_aux is `/-- A helper of the second module."),
+      expect.stringContaining("the command Lean parses as second_aux is `/-- A helper of the appended module."),
     ])
   })
 
   // Review mxqngnxn-l8y1ks F2: every plan and list a supplied table should
   // govern reads that table: the axioms file's plan, theorems.txt, the
   // axioms file and the report, and the files the statement test reads.
-  it("gives the axioms file a #print axioms for the second module's theorem, after the real table's", () => {
+  it("gives the axioms file a #print axioms for the appended module's theorem after the real table's theorems", () => {
     const labels = (twoPlan(axiomsModule)?.commands ?? []).map((command) => command.label)
     expect(labels).toEqual(theoremNamesOf(twoModules).map((name) => `#print axioms ${name}`))
     expect(labels.slice(0, listedCount + 1)).toEqual([...realTheorems, spare].map((theorem) => `#print axioms Heald.${theorem.name}`))
@@ -1583,23 +1581,23 @@ describe("the table of proof modules (task P-a0, rulings C1 and C3)", () => {
     ])
   })
 
-  it("reads every file the table it is given names, the second module's included, in that table's order", () => {
+  it("reads every file in table order, including the appended module's file", () => {
     const files = expectedFilesOf(twoModules)
     expect(readInputs(root, twoModules).sources.map((source) => source.path).slice(0, files.length)).toEqual(files)
     expect(files).toContain(second)
   })
 
-  it("fails when the second module's file is missing", () => {
+  it("fails when the appended module's file is missing", () => {
     const missing = withSource(base, "Heald.lean", (root) => replaceOnce(root, lastImport, `${lastImport}${secondImport}`))
     expect(checkProject(missing, overrides, twoModules)).toEqual([`missing file proofs/heald/${second}`])
   })
 
-  it("fails on a third file under Heald/Theorems that the table does not name", () => {
+  it("fails on a file under Heald/Theorems that the table does not name", () => {
     const third = withSource(withSecond, "Heald/Theorems/Third.lean", () => "import Heald.Spec\n")
     expect(checkProject(third, overrides, twoModules)).toEqual(["unexpected file proofs/heald/Heald/Theorems/Third.lean"])
   })
 
-  it("fails when Heald.lean lacks the second module's import", () => {
+  it("fails when Heald.lean lacks the appended module's import", () => {
     const lacking = withSource(base, second, () => secondText)
     expect(checkProject(lacking, overrides, twoModules)).toEqual([expect.stringContaining("Heald.lean: expected exactly [")])
   })

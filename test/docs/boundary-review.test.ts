@@ -609,7 +609,7 @@ describe("C4: nesting deeper than Lean's parse", () => {
 
   // Each committed parse is read as committed, for the path its own entry
   // names: a real file under proofs/heald, or a boundary source.
-  it("accepts all 16 committed genuine parses", () => {
+  it("accepts all 17 committed genuine parses", () => {
     const verdicts = boundaryNames().map((name) => {
       const raw = parsedRaw(name)
       const path = String(objOf(arrOf(valueOf(raw))[0]).path)
@@ -617,7 +617,7 @@ describe("C4: nesting deeper than Lean's parse", () => {
       const out = readParses(raw, J, onlySource(path, text))
       return [name, Result.isSuccess(out) ? "accepted" : out.failure] as const
     })
-    expect(verdicts.length).toBe(16)
+    expect(verdicts.length).toBe(17)
     expect(verdicts.filter(([, verdict]) => verdict !== "accepted")).toEqual([])
   })
 })

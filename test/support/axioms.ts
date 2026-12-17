@@ -8,9 +8,8 @@
 // that names an axiom outside the agreed set passes it once committed.
 // These checks close both gaps:
 //
-// The twenty-six theorems are the three laws, the theorems that
-// test/support/proofs.ts lists for the proof modules (task P-a0, ruling
-// C1), then the nine field
+// The twenty-nine theorems begin with the six that test/support/proofs.ts
+// lists for the proof modules (task P-a0, ruling C1), then the nine field
 // accessors of Admissible and NamesSound (coordinator ruling R2), then the
 // fourteen kernel controls of Heald.Examples (task T02e, ruling C3). The
 // controls' names are read from proofs/heald/dossier/controls-required.txt
@@ -18,11 +17,11 @@
 // test/support/controls.ts, so they have one source; a list that cannot be
 // read fails every check, naming the problem.
 //
-// - theorems.txt is exactly the twenty-six names, in order, one per line,
+// - theorems.txt is exactly the twenty-nine names, in order, one per line,
 //   with nothing else;
 // - Heald/Axioms.lean is exactly `import Heald` and one `#print axioms`
-//   line for each of the twenty-six, in that order;
-// - a report holds exactly one entry for each of the twenty-six, in that order, and
+//   line for each of the twenty-nine, in that order;
+// - a report holds exactly one entry for each of the twenty-nine, in that order, and
 //   each entry's axioms are a subset of `propext`, `Classical.choice` and
 //   `Quot.sound` (design 10.8). Any other axiom fails, naming it, and so
 //   does a line this check cannot read.
@@ -48,7 +47,7 @@ import { listedTheorems, type ProofModule, proofModules } from "./proofs.ts"
 export const lawNamesOf = (table: ReadonlyArray<ProofModule>): ReadonlyArray<string> =>
   listedTheorems(table).map((theorem) => `Heald.${theorem.name}`)
 
-/** The theorems the real table lists: today the three laws T02b proves (ruling C5). */
+/** The six theorems the real table lists, proved by T02b and P-a1. */
 export const lawNames: ReadonlyArray<string> = lawNamesOf(proofModules)
 
 /**
@@ -92,7 +91,7 @@ export const theoremNamesOf = (table: ReadonlyArray<ProofModule>): ReadonlyArray
   ...(Result.isSuccess(controlNames) ? controlNames.success : []),
 ]
 
-/** Every theorem of theorems.txt, Axioms.lean and the report for the real table: the twenty-six. */
+/** All twenty-nine theorems in theorems.txt, Axioms.lean and the report for the real table. */
 export const theoremNames: ReadonlyArray<string> = theoremNamesOf(proofModules)
 
 /** The axioms an entry may depend on (design 10.8). */
@@ -126,7 +125,7 @@ const exactly = (label: string, text: string, expected: string): ReadonlyArray<s
   )
 }
 
-/** Every difference between a theorem list and the names of `table` (the real one by default, the twenty-six), in order. */
+/** Every difference between a theorem list and the names of `table` in order, with twenty-nine names by default. */
 export const theoremsErrors = (text: string, table: ReadonlyArray<ProofModule> = proofModules): ReadonlyArray<string> =>
   controlsProblem.length > 0 ? controlsProblem : exactly("theorems.txt", text, theoremsTextOf(table))
 
@@ -162,7 +161,7 @@ const entryOf = (text: string, index: number): Result.Result<Entry, string> => {
 
 /**
  * Every finding about a report, against the theorems of `table` (the real
- * one by default, the twenty-six): an unreadable line; an entry for a
+ * one by default, with twenty-nine theorems): an unreadable line; an entry for a
  * theorem that is not one of them; one with no entry or with more than
  * one; entries out of their order; an axiom outside the agreed set.
  */

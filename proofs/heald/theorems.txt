@@ -1,6 +1,9 @@
 Heald.L7_alt_comm_holds
 Heald.L9_alt_unit_holds
 Heald.L13_label_holds
+Heald.G3_lower_wf_holds
+Heald.G3c_lower_closed_holds
+Heald.G2_lower_holds
 Heald.Admissible.sound
 Heald.Admissible.productive
 Heald.Admissible.reachable

@@ -817,7 +817,7 @@ export const proofPlan = (entry: ProofModule): Plan => ({
  * in order, each read by its keyword and name, and `end Heald.Examples`;
  * Heald/Axioms.lean imports Heald and has one `#print axioms` for each of
  * the theorems of `theoremNamesOf(table)`, for the real table the
- * twenty-six (the theorems the table lists, the accessors of Admissible
+ * twenty-nine (the six theorems the table lists, the accessors of Admissible
  * and NamesSound, then the controls), in order; Attr has `import Lean`, the namespace,
  * the documented initializer of `heald_exec` and its end; every other
  * module has its imports, the namespace, block 2's `variable` line after

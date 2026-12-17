@@ -8,8 +8,9 @@ file holds the checking code; it does nothing when elaborated alone.
 
 `proofModules` is the table of proof modules, in import order: each
 module directly under `Heald.Theorems`, the modules under `Heald` it
-imports, and each theorem it proves with that theorem's proposition. Today
-it has one entry, `Heald.Theorems.Laws`, with the laws L7, L9 and L13.
+imports, and each theorem it proves with that theorem's proposition.
+`Heald.Theorems.Laws` proves L7, L9 and L13, and
+`Heald.Theorems.Lowering` proves G3, G3c and G2.
 `test/support/proofs.ts` keeps its own table of the same modules, which
 also lists each helper by its head; the two are kept apart so that one
 mistake does not hide in both.
@@ -117,9 +118,9 @@ run. The copy stands for that one module alone (owner ruling R18(1)): a
 theorem the table lists in another module is judged only when the copy
 declares it, as `misplaced` does, and the rows of `generated.txt` whose
 module is another proof module are left out. The fixture `second_module`
-passes the real table with a second module appended, and reads a copy of
-`generated.txt` with a row in that module, so the twin must still pass
-when a second module is listed. Two fixtures pass `run` a changed list of accessors in place of
+passes the real table with a module appended after the real ones and
+reads a copy of `generated.txt` with a row in the appended module. The
+twin must still pass. Two fixtures pass `run` a changed list of accessors in place of
 `accessors`: one claims a hand-written theorem as a field, one swaps two
 fields. One passes a changed table that places L7 in another module.
 The L8 fixtures add L8 to the real table and list both lemmas Lean
@@ -175,7 +176,11 @@ def proofModules : List ProofModule :=
   [{ module := `Heald.Theorems.Laws, imports := [`Heald.Spec],
      theorems := [(`Heald.L7_alt_comm_holds, `Heald.L7_alt_comm),
                   (`Heald.L9_alt_unit_holds, `Heald.L9_alt_unit),
-                  (`Heald.L13_label_holds, `Heald.L13_label)] }]
+                  (`Heald.L13_label_holds, `Heald.L13_label)] },
+   { module := `Heald.Theorems.Lowering, imports := [`Heald.Theorems.Laws],
+     theorems := [(`Heald.G3_lower_wf_holds, `Heald.G3_lower_wf),
+                  (`Heald.G3c_lower_closed_holds, `Heald.G3c_lower_closed),
+                  (`Heald.G2_lower_holds, `Heald.G2_lower)] }]
 
 /-- Each listed theorem of a table, with its module and the proposition it proves. -/
 def listedTheorems (table : List ProofModule) : List (Name × Name × Name) :=

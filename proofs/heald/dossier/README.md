@@ -28,17 +28,19 @@ them elaborate against Mathlib `v4.35.0`:
   `test/docs/statements.test.ts` checks the modules against the approved
   text with those changes applied.
 
-Task T02b proved three laws, L7, L9 and L13, in
-`Heald/Theorems/Laws.lean`, each as a theorem whose type is its named
-proposition itself; `proofs/tools/Identity.lean` checks that in Lean,
-compared as an expression. The axioms report, `axioms-report.txt`, is
-regenerated from `Heald/Axioms.lean` on every `bun run proofs` and
-compared byte for byte. It and `theorems.txt` list twenty-six theorems
-in the same order: the three laws, lines 1 to 3; the nine field
-accessors described under "Generated field accessors" below, lines 4 to
-12; and the fourteen controls described under "Controls" below, lines
-13 to 26. Each law depends on `propext`, `Classical.choice` and
-`Quot.sound`, the set design 10.8 agrees to:
+Task T02b proved L7, L9 and L13 in `Heald/Theorems/Laws.lean`. Task P-a1
+proved G3, G3c and G2 in `Heald/Theorems/Lowering.lean`.
+`proofs/tools/Identity.lean` compares each theorem's type with its named
+proposition as a Lean expression.
+
+Every `bun run proofs` regenerates `axioms-report.txt` from
+`Heald/Axioms.lean` and compares it byte for byte. The report follows the
+order in `theorems.txt`. The six proved theorems occupy lines 1 to 6,
+the nine generated field accessors occupy lines 7 to 15, and the
+fourteen controls occupy lines 16 to 29.
+
+Each of the three laws depends on `propext`, `Classical.choice` and
+`Quot.sound`, the set approved in design 10.8.
 
 - `propext` and `Quot.sound` come from proving two sets equal and from
   unfolding `seval`: `Set.ext` and the equation lemmas of `seval`
@@ -49,8 +51,16 @@ accessors described under "Generated field accessors" below, lines 4 to
   traced it with `#print axioms` on that step alone, with no other
   tactic: it depends on `propext`, `Classical.choice` and `Quot.sound`.
 
-Every other theorem is proposed and unproved. No statement needed a
-change of meaning, so no row is blocked.
+Of the three lowering theorems, G3 and G3c depend on `propext` and
+`Quot.sound`, and G2 also depends on `Classical.choice`. The
+coordinator traced these axioms with `#print axioms` on 2026-12-17.
+The equation lemmas and induction principle of `lowerExpr` each
+depend on exactly `propext` and `Quot.sound`. As with the laws,
+`Classical.choice` enters G2 through case analysis on a derivation.
+A single `cases` on a `Valid` or `SValid` hypothesis depends on all three
+axioms.
+
+Every other statement in the table is proposed and unproved.
 
 ### Generated field accessors
 
@@ -58,25 +68,25 @@ The approved structures `Admissible` (`Heald/Spec.lean`) and
 `NamesSound` (`Heald/Mathlib.lean`) are propositions whose fields are
 propositions, so Lean generates a theorem for each field. Each one
 only reads a field and claims nothing of its own. The statements table
-has no row for them, and its three law rows are the only proved ones. The vendored gate
+has no row for them and marks six rows as proved. The vendored gate
 requires every theorem in `Heald` in `theorems.txt`, so ruling R2 of
 2026-12-14 lists them there, in `Heald/Axioms.lean` and in the report,
-after the laws and in declaration order. `proofs/tools/Identity.lean`
+after the six proved theorems and in declaration order. `proofs/tools/Identity.lean`
 checks in Lean that each is the projection of that field of that
 structure, from the structure and projection info Lean records, and
 not a theorem written by hand.
 
 | Accessor | Report line | Axioms the report names |
 | --- | --- | --- |
-| `Heald.Admissible.sound` | 4 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.productive` | 5 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.reachable` | 6 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.noLeftRec` | 7 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.ll1` | 8 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.NamesSound.names` | 9 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.start` | 10 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.refs` | 11 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.owned` | 12 | `propext`, `Quot.sound` |
+| `Heald.Admissible.sound` | 7 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.productive` | 8 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.reachable` | 9 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.noLeftRec` | 10 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.ll1` | 11 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.NamesSound.names` | 12 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.start` | 13 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.refs` | 14 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.owned` | 15 | `propext`, `Quot.sound` |
 
 An accessor's proof only takes a field from its argument, so these
 axioms come from the definitions its type mentions (`#print axioms`
@@ -89,7 +99,7 @@ generated for the approved declarations (structure projections,
 recursors, `match_` and equation lemmas and the like), written once
 from the build, with exactly one row for each module and constant. No
 entry may be an approved declaration, at any depth (such as
-`Heald.Shape.rules`, under the approved `Heald.Shape`), a law or the
+`Heald.Shape.rules`, under the approved `Heald.Shape`), a listed theorem or the
 attribute: those are written by hand, and the check rejects them. An
 entry whose name does not start with an approved declaration's name
 names that declaration as its owner (ruling R6, which supersedes R5).
@@ -268,8 +278,8 @@ The controls that wait, and why:
 | `placement.json` | Each approved declaration's block, kind and module |
 | `syntax-changes.md` | Every syntax-only change to the approved text, with its reason |
 | `generated.txt` | Each constant Lean generated for an approved declaration, by module and full name, with an owner where the name does not show it |
-| `../theorems.txt` | The theorems the axioms gate expects: the three proved laws, the nine generated field accessors, then the fourteen controls |
-| `../axioms-report.txt` | The axioms each of those twenty-six depends on, as `#print axioms` writes it |
+| `../theorems.txt` | The six proved theorems, the nine generated field accessors, then the fourteen controls |
+| `../axioms-report.txt` | The axioms for each of the twenty-nine theorems, as reported by `#print axioms` |
 | `../Heald/Examples.lean` | The fourteen kernel controls of design 10.8, as the owner approved them on 2026-12-14 |
 | `controls-required.txt` | The fourteen controls, one fully qualified name per line, each under `Heald.Examples`, in the order of the task's ruling C1 |
 | `../controls.txt` | Each of those fourteen with the SHA-256 of its statement's text, as `bun run proofs` regenerates it |
@@ -289,17 +299,17 @@ variant a source covers, as 10.8 gives it. Entry numbers refer to
 Where 10.8 gives one separating example for a group of theorems, each
 row cites it as the group's and says whether it separates that theorem
 from a weaker or stronger variant. Where it does not, the row says "no
-theorem-specific separating example yet". No example here is new; each
-is quoted from 10.8.
+theorem-specific separating example yet". P-a1 adds examples with
+distinct rule names for G2, G3 and G3c.
 
-| Theorem | Block | Provenance | Nearest published (10.8) | Status | Separating example (10.8) |
+| Theorem | Block | Provenance | Nearest published (10.8) | Status | Separating example |
 | --- | --- | --- | --- | --- | --- |
 | `G1_bridge` | 3 | unresolved | none; Mathlib defines `language` only (Mathlib note) | proposed | G1's: a translation that drops alternative 2 of a 3-way choice fails G1 on a string only alternative 2 derives. It separates this theorem. |
 | `G1_language` | 3 | unresolved | none; Mathlib defines `language` only (Mathlib note) | proposed | 10.8 folds G1L into G1 and cites G1's example, which is about a node in general and does not target the start node; no theorem-specific separating example yet. |
-| `G2_lower` | 3 | unresolved | none | proposed | K10. It separates this theorem. |
-| `G3_lower_wf` | 3 | unresolved | none | proposed | Duplicate rule names break it; H1 refuses them. It separates this theorem from the variant without distinct names. |
+| `G2_lower` | 3 | derived: [`G2_lower_holds`](../Heald/Theorems/Lowering.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 6: `propext`, `Classical.choice`, `Quot.sound` | none | proved | K10 will compare source and lowered derivations in TypeScript. Take the single rule `S = alt [pure 1, pure 1]`. A lowering that drops the second alternative preserves every string and value. It loses the tree `pick 1 unit`. For the single rule `S = pure 1` a lowering to `pure 2` preserves every tree and changes its value. |
+| `G3_lower_wf` | 3 | derived: [`G3_lower_wf_holds`](../Heald/Theorems/Lowering.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 4: `propext`, `Quot.sound` | none | proved | Duplicate rule names break it, and H1 refuses them. Put rule `A` first and rule `S` second. Set the start to `S`. A lowering that starts at the first rule's root can keep every id distinct while giving the wrong start. |
 | `G4_lift` | 3 | unresolved | none | proposed | `T` the unit type, `kind` constant at `a`, a class `{b}`: not realized, and the kind string `b` has no token string (5.3). It separates this theorem from the variant without `Realized`. |
-| `G3c_lower_closed` | 11 | unresolved | none | proposed | Two rules named `A`, the second a reference to an undefined `B`: `shape` shows no reference, and the lowering is not closed. It separates this theorem from the variant without distinct names. |
+| `G3c_lower_closed` | 11 | derived: [`G3c_lower_closed_holds`](../Heald/Theorems/Lowering.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 5: `propext`, `Quot.sound` | none | proved | With two rules named `A`, the second a reference to an undefined `B`, `shape` hides the reference and the lowering fails closure. With distinct names, control R5's grammar is closed. R2's grammar lacks only a referenced rule, and R3's lacks only its start rule. Both fail closure, so dropping either condition breaks the equivalence. |
 | `A1_nullable` | 11 | unresolved | definition in entry 3, section 2; entry 1 | proposed | K4: one round too few. It separates this theorem. |
 | `A2_productive` | 11 | unresolved | none in the notes (provenance rows 2b and 2c) | proposed | The A2 and A2r group's: K4, one round too few, separates this theorem. The group's other evidence, M19, a `reachableTable` mutant that ignores the productions of `ref` nodes (15.3), is reachability evidence for A2r and does not separate this theorem. |
 | `A2r_reachable` | 11 | unresolved | none in the notes (provenance rows 2b and 2c) | proposed | The group's: without `Closed`, the start `star f X` with no node `X` makes `X` reachable in Mathlib's sense while the table has no row for it (K4c). It separates this theorem from the variant without `Closed`. M19, a `reachableTable` mutant that ignores the productions of `ref` nodes (15.3), is the group's reachability evidence for this theorem. |

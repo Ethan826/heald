@@ -17,7 +17,7 @@
 //   which accept a name under a theorem listed in the row's module and
 //   refuse it in any other module, and refuse the theorem itself.
 // - The fixture second_module (owner ruling R18(1)) is the twin, checked
-//   against the real table with a second module appended and a copy of
+//   against the real table with a module appended and a copy of
 //   generated.txt with one row in that module.
 // - The real-mode fixture import_table is the real probe with only the
 //   imports of Heald.Theorems.Laws changed in its table, and without the
@@ -88,10 +88,10 @@ describe("the identity probes (owner ruling R18)", () => {
   })
 
   // Owner ruling R18(1): second_module checks the twin of the first proof
-  // module against the real table with a second module appended, and a
+  // module against the real table with a module appended, and a
   // copy of generated.txt with one row in that module. Its module and
   // theorem are names no real entry has, so the copy declares neither.
-  it("writes second_module as the twin, with a second module appended to the real table and its own generated.txt", () => {
+  it("writes second_module as the twin, with a module appended to the real table and its own generated.txt", () => {
     const text = textOf(fixtureOf(process.cwd(), "second_module"))
     const twin = textOf(fixtureOf(process.cwd(), "twin"))
     const table = tableOverrides.second_module ?? ""

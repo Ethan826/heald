@@ -48,13 +48,13 @@
 #    source directory Heald, axioms file Heald/Axioms.lean, report
 #    axioms-report.txt and theorem list theorems.txt. Before it,
 #    theorems.txt and Heald/Axioms.lean must be
-#    exactly the twenty-six theorems' (ruling C4, as ruling R2 amends it:
+#    exactly the twenty-nine theorems' (ruling C4, as ruling R2 amends it:
 #    the theorems the table of proof modules in test/support/proofs.ts
-#    lists, today the three laws (task P-a0, ruling C1), with no helper
-#    among them, then the nine field accessors of Admissible and
+#    lists, the three laws and three lowering theorems, then the nine
+#    field accessors of Admissible and
 #    NamesSound; then, task T02e's ruling C3, the fourteen controls of
 #    dossier/controls-required.txt). It must exit 0 with the last line `OK:
-#    own modules rebuilt, no placeholders, 26 theorems in an unchanged
+#    own modules rebuilt, no placeholders, 29 theorems in an unchanged
 #    axioms report without sorryAx`. A gate build that fails, or a placeholder the gate
 #    finds, fails with the build stand-ins' messages of step 1.
 # 6. The report (ruling C3, C4): the gate deletes the report it
@@ -72,7 +72,7 @@
 #    task P-a0, rulings C1, C2 and C5): proofs/tools/Identity.lean, through
 #    test/support/identity.ts, checks in Lean, against its own table of
 #    proof modules (the files directly under Heald/Theorems that the table
-#    names, today Heald.Theorems.Laws), that each proof module imports
+#    names, Heald.Theorems.Laws and Heald.Theorems.Lowering), that each proof module imports
 #    what its entry lists, that each listed theorem is in the module its
 #    entry names and its type is its proposition itself, compared as an
 #    expression, that each of the nine accessors is Lean's projection of
@@ -105,7 +105,7 @@
 #    own message; the
 #    copy unchanged, a copy with a private definition, a private
 #    inductive relation and a helper no theorem uses, and the copy
-#    unchanged against the real table with a second module appended and a
+#    unchanged against the real table with a module appended and a
 #    copy of generated.txt with a row in that module (second_module),
 #    pass. Then copies of generated.txt
 #    with an entry that no longer exists, an approved declaration listed
@@ -183,7 +183,7 @@
 #    listed theorem's; for
 #    Heald/Examples.lean (T02e, ruling C1) `namespace Heald.Examples`, its
 #    declarations by keyword and name, and `end Heald.Examples`; for
-#    Heald/Axioms.lean the twenty-six `#print axioms` commands. First three
+#    Heald/Axioms.lean the twenty-nine `#print axioms` commands. First three
 #    fixtures must fail, each naming the kind Lean gives its command: a
 #    syntax-change entry that appends `unif_hint` (a Lean command) to
 #    Grammar.lookup, and one that appends `notation3` (a Mathlib command),
@@ -268,7 +268,7 @@ echo "proofs: gate fixtures OK (gate-clean passes; gate-sorry and gate-extra fai
 build_failed="the build of proofs/heald failed"
 build_sorry="proofs/heald, or something it uses, holds a placeholder (sorry or admit)"
 closure_started="proofs: closure check"
-gate_ok="OK: own modules rebuilt, no placeholders, 26 theorems in an unchanged axioms report without sorryAx"
+gate_ok="OK: own modules rebuilt, no placeholders, 29 theorems in an unchanged axioms report without sorryAx"
 controls_ok="proofs: controls OK: 14 controls, by name, reachability, axioms, kernel and statement digest"
 stale_name="heald-stale-file"
 
@@ -428,7 +428,7 @@ identity_stage() {
     { cat "$TMPDIR/identity-real.log" >&2; echo "proofs: FAIL: the identity comparison with the search did not run: the real probe's log has no line 'modules: OK: identity: '" >&2; return 1; }
   [ "$ran" -eq 0 ] || return 1
   grep '^identity: OK' "$TMPDIR/identity-real.log"
-  echo "proofs: identity fixtures OK (L7 as True or unfolded, a private theorem seval.extra_eq_1 under an approved name, a proof-valued def, a fourth theorem, a missing L9, a hand-written theorem claimed as an accessor, swapped accessor fields, a private inductive deriving DecidableEq, a table that places L7 in another module and a private theorem under L7's name each fail; the copy unchanged, the copy with a private definition, a private inductive and an unused helper, and the copy unchanged with a second proof module listed, pass; a generated.txt entry that is gone, an approved declaration (Shape.rules), unprefixed without an owner, or with an owner it neither refers to nor is referred to by (Item, Shape, seval), or linked only through a constant under another declaration's name (eval), a second row for a constant, and an unsorted list, each fail; the real probe with a table whose imports for Heald.Theorems.Laws differ fails). l8_generated passes with both generated lemmas listed. l8_where, l8_let_rec and built_l7 each fail for a hand-written declaration. prefixed_owner fails for a row with both a proper prefix and an owner."
+  echo "proofs: identity fixtures OK (L7 as True or unfolded, a private theorem seval.extra_eq_1 under an approved name, a proof-valued def, a fourth theorem, a missing L9, a hand-written theorem claimed as an accessor, swapped accessor fields, a private inductive deriving DecidableEq, a table that places L7 in another module and a private theorem under L7's name each fail; the copy unchanged, the copy with a private definition, a private inductive and an unused helper, and the copy unchanged with a proof module appended to the real table, pass; a generated.txt entry that is gone, an approved declaration (Shape.rules), unprefixed without an owner, or with an owner it neither refers to nor is referred to by (Item, Shape, seval), or linked only through a constant under another declaration's name (eval), a second row for a constant, and an unsorted list, each fail; the real probe with a table whose imports for Heald.Theorems.Laws differ fails). l8_generated passes with both generated lemmas listed. l8_where, l8_let_rec and built_l7 each fail for a hand-written declaration. prefixed_owner fails for a row with both a proper prefix and an owner."
 }
 
 # closure_check <file>: elaborates a closure file in proofs/heald. On an
@@ -655,9 +655,9 @@ EOF
 # heald_stage: everything this script runs on proofs/heald, in order.
 heald_stage() {
   (cd .. && bun test/support/axioms.ts --theorems proofs/heald/theorems.txt) ||
-    { echo "proofs: FAIL: proofs/heald/theorems.txt is not exactly the twenty-six theorems of ruling R2 and T02e's ruling C3" >&2; return 1; }
+    { echo "proofs: FAIL: proofs/heald/theorems.txt must list exactly the twenty-nine theorems" >&2; return 1; }
   (cd .. && bun test/support/axioms.ts --axioms-file proofs/heald/Heald/Axioms.lean) ||
-    { echo "proofs: FAIL: proofs/heald/Heald/Axioms.lean is not exactly the twenty-six theorems' commands" >&2; return 1; }
+    { echo "proofs: FAIL: proofs/heald/Heald/Axioms.lean must print the axioms of exactly the twenty-nine theorems" >&2; return 1; }
   # Settle the dependencies first: a dependency's first build can write a
   # file of its own beside its sources (ProofWidgets writes
   # widget/package-lock.json.hash, which CI's cache does not ship), and

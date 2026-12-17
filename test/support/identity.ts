@@ -38,8 +38,8 @@
 //                      R2): a hand-written theorem claimed as a field, and
 //                      two fields swapped. One checks a changed table of
 //                      proof modules (task P-a0, ruling C1) that places L7
-//                      in a second module. One, second_module, checks the
-//                      real table with a second module appended, against
+//                      in a module appended to the table. The fixture
+//                      second_module checks the real table with a module appended, against
 //                      its own copy of generated.txt (owner ruling R18(1)).
 //   --fixture-generated <name>
 //                      prints that fixture's own copy of generated.txt:
@@ -120,7 +120,7 @@ const l8Aux = "aux : Nat := 0"
 const withL8 = (laws: string, proof: ReadonlyArray<string>): Result.Result<string, string> =>
   replaceOnce(laws, end, [l8Statement, ...proof, "", end].join("\n"))
 
-/** The fixture `second_module`'s added proof module and its one theorem, names no real module or theorem has. */
+/** The fixture `second_module`'s appended proof module and its theorem, both with fresh names. */
 export const secondModule = "Heald.Theorems.FixtureSecond"
 export const secondTheorem = "Heald.fixture_second_holds"
 
@@ -188,8 +188,8 @@ const l8Table = `(HealdIdentity.proofModules.map (fun m => if m.module == \`${l8
  * `misplaced` takes L7 out of the module that lists it and places it, with
  * its proposition as the real table gives it, in a module appended after
  * the others, `Heald.Theorems.Other`, while the copy declares it in the
- * first. `second_module` appends a proof module, `secondModule`, after
- * the others, importing the last, with one theorem of its own, which the
+ * first. `second_module` appends `secondModule` after the real modules,
+ * importing the last, with one theorem of its own, which the
  * copy does not declare (owner ruling R18(1)). The L8 fixtures add L8 to
  * its own module. Every other fixture checks the real table.
  */
@@ -208,8 +208,8 @@ const l8WithAux = [...l8Generated, `${l8Module} ${l8Name}.aux`]
 /**
  * The fixtures that read their own copy of generated.txt in place of the
  * committed one, each the committed list with rows added, in sorted
- * position (owner ruling R18(1)). `second_module` adds a row in its second
- * module, under that module's theorem, as Lean would generate for a
+ * position (owner ruling R18(1)). `second_module` adds a row under the
+ * appended module's theorem, as Lean would generate for a
  * `simp` in its proof: a fixture's copy stands for the first proof module
  * alone, so the row is left out, and the twin of the first module still
  * passes. The L8 copies list the lemmas Lean generates for `simp` and,
