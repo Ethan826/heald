@@ -72,6 +72,7 @@ it("unites with the empty set on either side and with itself", () => {
   expect(unionExpected(algebra, empty, value)).toEqual(value)
   expect(unionExpected(algebra, value, empty)).toEqual(value)
   expect(unionExpected(algebra, empty, empty)).toEqual(empty)
+  expect(unionExpected(algebra, value, value)).toEqual(value)
 })
 
 it("freezes a new expected record and item list, leaving inputs writable",

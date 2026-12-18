@@ -411,6 +411,32 @@ identity fixture `unlinked_shape` stopped failing; the owner approved
 moving it to `Heald.Prod` as `unlinked_prod`. A later proof module may do
 the same to another fixture: the trial run of `bun run proofs` finds it.
 
+T03c (`docs/plans/2026-12-17-t03c-data-task.md`) landed on 2026-12-17 as
+`22ad76f`, from session `mxsciyp2-jol36p`, after one correction. Codex
+implemented and Claude reviewed, by the owner's choice. The owner approved
+splitting the rest of T03 into T03c and T03d. T04 and T06 take these with
+them:
+
+- Every index, path element and position is a `Natural`, built only from
+  `zero` by `succ` (`src/domain/Natural.ts`).
+- `Refusal` takes the token type, `Refusal<T, C>`, so that R7 holds the
+  concrete witness of design 6.6 and 6.8. `check`'s result type changes with
+  it.
+- Lowered shapes hold no functions (design 5.4).
+
+For T07, the owner must approve adding these to the correspondence gate's
+exclusion list (design 11.2), since they build or compare data and decide
+nothing: `nodeId`, `childOf`, `nodeIdEquivalence` and the private helpers
+`classSymbol`, `nonterminal`, `production` and `samePath` of
+`src/domain/Lowered.ts`; and `zero`, `succ`, `naturalEquivalence`,
+`enumerate` and the private `natural` of `src/domain/Natural.ts`.
+
+The order toward fourth-out's first use of heald, approved by the owner on
+2026-12-17 after fourth-out's session said no date waits on heald: T03d,
+then T08, T04, T06, T07 and T09, with T05 before fourth-out depends on
+heald. fourth-out needs `parse` with positioned diagnostics first, then
+`expectedNext`, and its input is strings.
+
 Two sessions cannot share the state directory's lock, and both Lean
 tasks rebuild `proofs/heald`, so the sessions run one at a time.
 

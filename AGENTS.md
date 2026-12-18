@@ -25,8 +25,11 @@ listed as generated. T03a wrote the first code in `src/`:
 grammars, rule sets and the derived combinators. P-a1 proved the first
 theorems about the lowering, G2, G3 and G3c, and T03b added the terminal
 algebras, `kinds` and `representatives`. P-a2 proved the bridge to Mathlib,
-G1, G1L and G4. Next is T03c for the other Domain types (section 17 of the
-design).
+G1, G1L and G4. T03c added the lowered form, trees, refusals and
+diagnostics, with natural numbers built from zero. Next is T03d for the
+cursor, the parse stack and the checked grammar, then, in the order the
+owner approved on 2026-12-17, T08, T04, T06, T07 and T09, with T05 before
+fourth-out depends on heald.
 
 ## Principle
 
