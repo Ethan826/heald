@@ -9,8 +9,6 @@ file holds the checking code; it does nothing when elaborated alone.
 `proofModules` is the table of proof modules, in import order: each
 module directly under `Heald.Theorems`, the modules under `Heald` it
 imports, and each theorem it proves with that theorem's proposition.
-`Heald.Theorems.Laws` proves L7, L9 and L13, and
-`Heald.Theorems.Lowering` proves G3, G3c and G2.
 `test/support/proofs.ts` keeps its own table of the same modules, which
 also lists each helper by its head; the two are kept apart so that one
 mistake does not hide in both.
@@ -180,7 +178,11 @@ def proofModules : List ProofModule :=
    { module := `Heald.Theorems.Lowering, imports := [`Heald.Theorems.Laws],
      theorems := [(`Heald.G3_lower_wf_holds, `Heald.G3_lower_wf),
                   (`Heald.G3c_lower_closed_holds, `Heald.G3c_lower_closed),
-                  (`Heald.G2_lower_holds, `Heald.G2_lower)] }]
+                  (`Heald.G2_lower_holds, `Heald.G2_lower)] },
+   { module := `Heald.Theorems.Bridge, imports := [`Heald.Theorems.Lowering],
+     theorems := [(`Heald.G1_bridge_holds, `Heald.G1_bridge),
+                  (`Heald.G1_language_holds, `Heald.G1_language),
+                  (`Heald.G4_lift_holds, `Heald.G4_lift)] }]
 
 /-- Each listed theorem of a table, with its module and the proposition it proves. -/
 def listedTheorems (table : List ProofModule) : List (Name × Name × Name) :=

@@ -2,13 +2,13 @@
 // ruling C4, as amended by ruling R2; task T02e, ruling C3), run directly
 // on fixture texts, so the vendored gate's own diff never takes credit.
 //
-// The twenty-nine theorems start with the six that the proof modules prove, then the nine field
-// accessors of Admissible and NamesSound, in declaration order (ruling
+// The theorem list starts with the theorems the proof modules prove, then the
+// nine field accessors of Admissible and NamesSound, in declaration order (ruling
 // R2), then the fourteen kernel controls of Heald.Examples, in the order
 // of proofs/heald/dossier/controls-required.txt (T02e, ruling C3).
 //
 // Facts:
-// - theorems.txt is exactly the twenty-nine names, in order, one per line.
+// - theorems.txt contains exactly the required names, in order, one per line.
 // - Heald/Axioms.lean is exactly `import Heald` and one `#print axioms`
 //   line per theorem, in order.
 // - A report holds exactly one entry per theorem, in order, each within
@@ -48,7 +48,7 @@ const entry = (name: string, axioms: ReadonlyArray<string>): string =>
   axioms.length === 0 ? `'${name}' does not depend on any axioms\n` : `'${name}' depends on axioms: [${axioms.join(", ")}]\n`
 
 // Owner ruling R18(3): every place, count and name below except the
-// written-out list of the twenty-nine is derived from the table of
+// written-out theorem list is derived from the table of
 // test/support/proofs.ts, so a proof module added to it breaks none.
 
 /** The first two theorems the table lists, and the proposition the second proves. */
@@ -84,8 +84,8 @@ const accessorEntries = projectionNames.map((name) => entry(name, [])).join("")
 /** The controls' report entries, within the agreed axioms. */
 const controlEntries = controls.map((name) => entry(name, agreed)).join("")
 
-describe("the twenty-nine theorems", () => {
-  it("lists the six proved theorems, the nine accessors in declaration order (R2), then the fourteen controls (T02e, C3)", () => {
+describe("the required theorems", () => {
+  it("lists the proof modules' theorems, the nine accessors in declaration order (R2), then the fourteen controls (T02e, C3)", () => {
     expect(controlNames).toEqual(Result.succeed(controls))
     expect(theoremNames).toEqual([
       "Heald.L7_alt_comm_holds",
@@ -94,6 +94,9 @@ describe("the twenty-nine theorems", () => {
       "Heald.G3_lower_wf_holds",
       "Heald.G3c_lower_closed_holds",
       "Heald.G2_lower_holds",
+      "Heald.G1_bridge_holds",
+      "Heald.G1_language_holds",
+      "Heald.G4_lift_holds",
       "Heald.Admissible.sound",
       "Heald.Admissible.productive",
       "Heald.Admissible.reachable",
@@ -122,7 +125,7 @@ describe("the twenty-nine theorems", () => {
 })
 
 describe("theorems.txt", () => {
-  it("passes the committed file with exactly the twenty-nine theorems (the twin)", () => {
+  it("passes the committed file with exactly the required theorems (the twin)", () => {
     expect(committed("proofs/heald/theorems.txt")).toBe(theoremsText)
     expect(theoremsErrors(committed("proofs/heald/theorems.txt"))).toEqual([])
   })

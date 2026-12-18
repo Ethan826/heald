@@ -309,7 +309,7 @@ export const generatedFixtures: Readonly<Record<string, (generated: string) => R
     ),
   unprefixed: (generated) => replaceOnce(generated, ownedEntry, "Heald.Lowered Heald.instDecidableEqNodeId\n"),
   unlinked: (generated) => replaceOnce(generated, ownedEntry, "Heald.Lowered Heald.instDecidableEqNodeId Heald.Item\n"),
-  unlinked_shape: (generated) => replaceOnce(generated, ownedEntry, "Heald.Lowered Heald.instDecidableEqNodeId Heald.Shape\n"),
+  unlinked_prod: (generated) => replaceOnce(generated, ownedEntry, "Heald.Lowered Heald.instDecidableEqNodeId Heald.Prod\n"),
   duplicate: (generated) => replaceOnce(generated, ownedEntry, `${ownedEntry}Heald.Lowered Heald.instDecidableEqNodeId Heald.Shape\n`),
   unrelated_helper: (generated) =>
     replaceOnce(generated, helperEntry, "Heald.Lowered _private.Heald.Lowered.0.PSigma.casesOn._arg_pusher Heald.seval\n"),

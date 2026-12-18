@@ -1602,7 +1602,7 @@ describe("the table of proof modules (task P-a0, rulings C1 and C3)", () => {
     expect(checkProject(lacking, overrides, twoModules)).toEqual([expect.stringContaining("Heald.lean: expected exactly [")])
   })
 
-  it("fails when Heald.lean imports the two proof modules in the other order", () => {
+  it("fails when Heald.lean swaps the last two proof module imports", () => {
     const exchanged = withSource(
       withSource(base, second, () => secondText),
       "Heald.lean",

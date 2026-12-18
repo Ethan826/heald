@@ -4,6 +4,9 @@ Heald.L13_label_holds
 Heald.G3_lower_wf_holds
 Heald.G3c_lower_closed_holds
 Heald.G2_lower_holds
+Heald.G1_bridge_holds
+Heald.G1_language_holds
+Heald.G4_lift_holds
 Heald.Admissible.sound
 Heald.Admissible.productive
 Heald.Admissible.reachable

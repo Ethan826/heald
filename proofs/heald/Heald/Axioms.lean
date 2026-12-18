@@ -5,6 +5,9 @@ import Heald
 #print axioms Heald.G3_lower_wf_holds
 #print axioms Heald.G3c_lower_closed_holds
 #print axioms Heald.G2_lower_holds
+#print axioms Heald.G1_bridge_holds
+#print axioms Heald.G1_language_holds
+#print axioms Heald.G4_lift_holds
 #print axioms Heald.Admissible.sound
 #print axioms Heald.Admissible.productive
 #print axioms Heald.Admissible.reachable
