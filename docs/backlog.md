@@ -436,6 +436,16 @@ adds, for the same approval: the static methods `empty`, `push` and
 the getter `Checked.source` and the private freezing helpers of
 `src/domain/Checked.ts`.
 
+From T03d's gate (`mxtf6apb-l9ty6g`, F1, minor, overruled):
+`test/domain/stack.test.ts` and `test/domain/cursor.test.ts` build the
+unfrozen baseline of their freezing tests with an object spread, which
+for a class instance or prototype gives an unrelated object.
+`test/domain/checked-snapshots.test.ts` copies the target's own property
+descriptors onto its prototype instead. The tests still assert
+`Object.isFrozen`, and every freeze removal was caught, so coverage
+holds. T04's tests should use the descriptor copy, and the next task
+that touches these two files should switch them to it.
+
 For T06 and the owner (T03d's C9): design 7.6 counts each parser step as
 constant work through hash lookups, and 6.9 has a map from FIRST to the
 alternative. The approved Lean tables are lists searched from the front,
@@ -451,6 +461,21 @@ The order toward fourth-out's first use of heald, approved by the owner on
 then T08, T04, T06, T07 and T09, with T05 before fourth-out depends on
 heald. fourth-out needs `parse` with positioned diagnostics first, then
 `expectedNext`, and its input is strings.
+
+T03d (`docs/plans/2026-12-18-t03d-cursor-stack-checked-task.md`) landed
+on 2026-12-18 as `b9784b6`, from session `mxtdyx5f-ri0lte`, after one
+correction. Codex implemented and Claude reviewed, by the owner's choice.
+The coordinator's 72 planted faults were all caught. It used skills
+v2.6.0, which the owner asked for so that the stack keeps the name
+`push`. T04 and T06 take these with them:
+
+- `Checked` holds the terminal algebra as a seventh field, since the
+  public `parse` takes none and `firstOf` needs the empty class.
+- `makeChecked` copies and freezes every container, keeps the rule set,
+  the algebra, classes and epsilon trees by identity, and never freezes
+  Effect's shared `None`. Epsilon trees must be built by `Tree.ts`.
+- The tables are searched from the front, as Lean's are (see the note
+  for T06 below).
 
 Two sessions cannot share the state directory's lock, and both Lean
 tasks rebuild `proofs/heald`, so the sessions run one at a time.
@@ -486,6 +511,32 @@ layer stay with fourth-out. Open:
   19711." Older copies end with the web address instead. Synthetic
   strings would keep heald clear of the notice too; the owner decides,
   under dependency-intake.
+
+## After 1.0: context-sensitive parsing (owner, 2026-12-18)
+
+The owner asked how heald could later parse formats where a value read
+earlier decides how later input is read, and had Codex survey the prior
+art. The brief, report, 23 source notes and search log are in
+`docs/research/context-sensitive/`. Codex wrote them; their wording was
+edited only to pass the prose gate. Their citations are as Codex
+recorded them, each marked verified or unverified, and the design task
+checks each one it relies on. Agreed with the owner: a separate
+`Dynamic` type that `check` refuses, closed upward, entered from a
+namespace or a pipeable function. The report's findings:
+
+- Checking each stage alone is not enough. A stage "optional `a`"
+  followed by a stage "`a`" passes both checks and fails on the valid
+  input `a`; per-stage checks also leave ambiguous splits, endless
+  zero-width stages and exact expected-next unsettled.
+- Recommended order: two passes (parse, then validate) until a consumer
+  needs value-dependent framing; then bounded stages, each an exact-length
+  region parsed by an ordinary checked grammar, a case from a finite
+  table, or a counted repetition of self-delimiting elements; general
+  bind only for a consumer that needs it.
+- Closest proved precedents: EverParse's exact-length truncation (F*),
+  Vest's prefix lemma (Verus), and Sarracino, Tan and Morrisett's
+  dependent regular grammars (Coq). None proves heald's combination, so
+  the Lean statements the report sketches are proposals for the owner.
 
 ## For the design session
 
