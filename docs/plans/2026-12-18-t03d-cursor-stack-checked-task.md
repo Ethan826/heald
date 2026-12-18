@@ -42,7 +42,11 @@ allowlist entry, and a trial test passed. It showed:
 - A record rule set built by `define` is a value of
   `RuleSet<T, C, unknown, A>`, so `Checked<T, C, A>` takes the
   design's three type parameters.
-- An Effect `Option` still works after `Object.freeze`.
+- An Effect `Option` still works after `Object.freeze`: Effect caches
+  hashes in a `WeakMap` (`node_modules/effect/src/Hash.ts`, line 197),
+  never on the value. `Option.none()` is one object shared by the whole
+  program (`node_modules/effect/src/internal/option.ts`, line 91), so
+  nothing here may freeze it (C3, C6).
 - Every reflective write of K20's checked case returns `false` on the
   prototype.
 
@@ -52,6 +56,12 @@ allowlist entry, and a trial test passed. It showed:
   decoding cursor, T09's facade) and tests. Domain records passed in
   (node ids, trees, items, shapes) are values heald built; a test may
   write object literals of the exported types.
+- Every tree in the epsilon table is built entirely by the constructors
+  of `Tree.ts`, every subtree included, as T04's `epsilonStep` builds it.
+  Those constructors freeze each tree they build, so such a tree is
+  frozen all the way down. A tree literal anywhere in the epsilon table
+  is outside the domain, since `Tree.ts`'s constructors keep a child as
+  they are given it (`test/domain/tree.test.ts`, lines 22 to 35).
 - Tokens, classes, the terminal algebra and the rule set are kept by
   identity. Nothing here looks inside a class except through the algebra.
 - Every count, index and position is a `Natural`. Arrays have no holes.
@@ -93,7 +103,7 @@ allowlist entry, and a trial test passed. It showed:
 
 ### C2. The cursor
 
-`fromArray` reads the array once, from the last element back. The end
+`fromArray` reads each element of the array exactly once. The end
 cursor has `bound` `zero` and the step `End`; the cursor before a token
 has `bound` `succ` of the next cursor's and the step `Token` with that
 token and the next cursor. So `bound` is exactly the number of tokens
@@ -114,11 +124,15 @@ counting implementation. `PersistentStack` holds its top in a private
 field, as `Option.none()` when empty or `Option.some([item, rest])`, so
 it exposes no length and no iteration. `push` allocates one instance and
 never changes `rest`, so pushing twice onto one stack gives two stacks
-that share it. `uncons` takes constant time. Every instance and every pair
-is frozen, and the module freezes the class and its prototype when it
-loads (design 5.2), as `Rules.ts` and `Owner.ts` do. The `Option` that
-`uncons` returns is Effect's own; the instance's field is private, so
-nothing can reach it to change it.
+that share it. `uncons` takes constant time and returns the stored
+`Option`, so its pair holds the very `rest` that `push` was given. Every
+instance, every pair and every `Some` that `push` builds is frozen, and
+the module freezes the class and its prototype when it loads (design
+5.2), as `Rules.ts` and `Owner.ts` do. The empty stack holds Effect's
+shared `Option.none()`, which this module never freezes: it holds no
+data, and freezing it would change an object every user of Effect
+shares. A caller that `uncons` hands that `None` could write to it only
+by reflection, which is outside the trust boundary of design 5.2.
 
 ### C4. The checked grammar holds the algebra
 
@@ -154,24 +168,32 @@ what it was given unchanged. It copies and freezes:
   `nodeId`;
 - each of the four tables, each pair, each pair's node id, each item
   array, each item record and a label item's node id;
-- each `Option` of the epsilon table, frozen in place, since an `Option`
-  cannot be rebuilt without reading it;
+- each `Some` of the epsilon table, rebuilt as a new `Some` of the same
+  tree and frozen; a `None` is Effect's shared `Option.none()`, kept as it
+  is and never frozen, for the reason C3 gives;
 - last, the `Checked` instance itself.
 
 It keeps by identity, and does not freeze: the rule set (frozen when
 built, 5.2), the algebra, classes and tokens (the user's data, 5.6),
 and the trees inside the epsilon table. `Tree.ts`'s constructors freeze
-every tree as they build it, and empty trees share subtrees (7.6), so
-copying them could take time exponential in the grammar's size.
-`Checked.ts` freezes the class and its prototype when it loads.
+every tree as they build it (see the input domain), and empty trees
+share subtrees (7.6), so copying them could take time exponential in the
+grammar's size. So nothing passed in is frozen or changed: every input
+stays as writable as it was. `Checked.ts` freezes the class and its
+prototype when it loads.
 
 ### C7. Test first
 
 All three modules are new, so a test that imports one fails first on the
 missing module. After writing a test file, write the module's exports as
 typed placeholders that compile, then show a failing assertion for each
-behavior before writing the code that passes it. The handoff gives, for
-each test file, that failing run and what it reported.
+behavior before writing the code that passes it. `bun run test` runs the
+tests without checking types, and `bun run check` runs `tsc --noEmit`
+over them. So a runtime fact fails first under `bun run test`, and a type
+fact (an `expectTypeOf` line) fails first as a diagnostic of `bun run
+check`. The handoff gives, for each test file, those failing runs and
+what they reported. The coordinator checks each planted type-level fault
+with `tsc`, and each runtime one with the tests.
 
 ### C8. The correspondence gate's exclusions
 
@@ -183,24 +205,41 @@ the getter `Checked.source`, and the private helpers of `Checked.ts`.
 The coordinator records in `docs/backlog.md` that T07's exclusion list
 needs the owner's approval for them.
 
+### C9. Lean's tables govern
+
+Design 6.9 says `check` keeps, for each `alt` and `star` node, a map from
+FIRST to the alternative that begins with it, and 7.6 counts each
+parser step as constant work, through hash lookups. The approved Lean
+`Checked` (design 10, approved by the owner on 2026-12-17) keeps four
+tables and no such map, and `Table.valueAt` searches a list from the
+front. This task follows Lean: `valueAt` is a linear search, so each
+lookup costs up to `L` comparisons of node ids. Parsing stays linear in
+the input's length for a fixed grammar, with a larger factor of the
+grammar's size than 7.6 states. Whether the parser needs an indexed
+lookup proved equal to `valueAt` is for T06 and the owner; the
+coordinator records it in `docs/backlog.md`. The handoff lists the
+departure.
+
 ## Tests
 
 Tests go in `test/domain/`.
 
 | Fact | Counterexample that must not pass |
 | --- | --- |
-| `fromArray` over an empty array is end of input with `bound` zero. Over `[a, b, a]` it gives the tokens in order, the very objects, then end; each `bound` is the number left, 3, 2, 1, 0; `next` on one cursor gives the same step twice; end stays end. | `bound` counted from one or left at the full length; tokens reversed or copied; a step that reads the next token. |
-| A write to the input array after `fromArray` changes nothing read; the tokens stay writable. | The caller's array kept; the caller's array or a token frozen. |
-| K20 cursor case: `Reflect.set` on a cursor's `bound` or `next`, and on a step's `token` or `rest`, returns `false`, each on its own. | M79, and each `Object.freeze` removed one at a time. |
-| `persistentStack`: `uncons(empty)` is none. After `push(push(empty, 1), 2)`, `uncons` gives 2 with the stack holding 1, and that stack gives 1 with `empty`. Two pushes onto one stack change neither each other nor the stack they share. | Last in, last out; a `push` that changes the stack it was given. |
-| `PersistentStack` has no public field: its `keyof` is `never`. The ops record, each instance, each pair, the class and its prototype are frozen. A stack built in a test over arrays meets `StackOps`. | A public field or length; an unfrozen instance or prototype. |
-| `valueAt` gives the first pair's entry for an id equal to `node` (a separately built id), the fallback for an absent id, and the fallback for an id of another rule at the same path or of a longer path; repeated ids give the first. | The last pair; ids compared by identity; the rule ignored. |
-| The four accessors give their table's entry, and for an absent node `false`, a class the algebra calls equal to `empty`, an empty array, and none. | Swapped tables; a wrong default, such as `true` or the first table entry. |
-| K20 checked case, Domain half (M77, M78). Each attempt is on a fresh `makeChecked`, and `Reflect.set` must return `false`: on `source`, with another rule set; on `lowered`; on the node list's element for `x`'s root, with a pair of that id and the shape `pure`; on the FIRST table's element for that root, with a pair of that id and the empty class; on that pair's entry slot. The lookups give the same results after each attempt. | M77 (nothing frozen); M78 (the `Checked` frozen, its parts not). |
-| Every container C6 names is frozen, each on its own: for each, a write that succeeds on the unfrozen input fails on the result. What was passed in stays writable, and a later write to it changes nothing in the result. The rule set, the algebra, each class and each tree returned is the very object passed in. | Each `Object.freeze` removed one at a time; an input frozen in place; a tree copied. |
-| The types: an object holding every public field of a `Checked` is not a `Checked`; a `RecordRules` value fits `source`; `firstOf`'s result has the type `C`; a cursor's `bound` and a `Natural` from a plain number do not compile as each other's. | `Checked` as an interface; `bound` as a number. |
+| `fromArray` over an empty array is end of input with `bound` zero. Over `[a, b, a, c]` it gives the tokens in order, the very objects, then end; each `bound` is the number left, 4, 3, 2, 1, 0; `next` on one cursor gives the same step twice; end stays end. A test that counts reads of the input (through a `Proxy` of the test's own array) sees each index read exactly once. | `bound` counted from one or left at the full length; tokens reversed or copied; an element read twice; a step that reads the next token. |
+| A write to the input array after `fromArray` succeeds and changes nothing read; the tokens stay writable. | The caller's array kept; the caller's array or a token frozen. |
+| K20 cursor case: `Reflect.set` returns `false`, each on its own, on `bound` and `next` of every cursor, the end cursor and the cursor of an empty array included, and on `token` and `rest` of every `Token` step and on the `End` step. | M79, and each `Object.freeze` removed one at a time, the end cursor's and the `End` step's included. |
+| `fromArray` over 100,000 tokens builds without overflowing the call stack, and a walk through all of it gives the tokens in order and `bound` 0 at the end. `persistentStack` takes 100,000 pushes and gives them back by `uncons` in reverse order. | A builder or a stack that recurses once per token. |
+| `persistentStack`: `uncons(empty)` is none. After `push(push(empty, 1), 2)`, `uncons` gives 2 with the very stack holding 1, and that stack gives 1 with the very `empty`. Two pushes onto one stack change neither each other nor the stack they share. | Last in, last out; a `push` that changes or copies the stack it was given. |
+| `PersistentStack` has no public field: its `keyof` is `never`, and an object literal is not a `PersistentStack`. The ops record, each instance, each pair, each `Some` a push builds, the class and its prototype are frozen; `Option.none()` is not frozen after any stack is built. A stack built in a test over arrays meets `StackOps`. | A public field or length; a public constructor; an unfrozen instance, pair, `Some` or prototype; Effect's `None` frozen. |
+| `valueAt` gives the first matching pair's entry for a separately built equal id, also when an unrelated pair comes first; with repeated ids, the first. It gives the fallback for an absent id, an id of another rule at the same path, a longer path, and a path of the same length that differs (`[0, 1]` against `[1, 0]`). A present entry that is `false` or `undefined` wins over a different fallback. | The last pair; ids compared by identity, by rule alone, or by path length; a present falsy entry replaced by the fallback. |
+| The four accessors, on a node whose entries are `true`, a nonempty class, a nonempty item list and `Some` of a tree, give those entries. For an absent node they give `false`, the very `empty` object of the algebra passed in, a frozen empty array, and none. | Swapped tables; a wrong default, such as `true`, the first table entry, or an unfrozen array. |
+| K20 checked case, Domain half (M77, M78). Each attempt is on a fresh `makeChecked`, and `Reflect.set` must return `false`: on each public field, `algebra`, `lowered`, `nullable`, `first`, `items` and `epsilon`; on `source`, with another rule set; on the node list's element for `x`'s root, with a node record of that id and the shape `Pure`; on the FIRST table's element for that root, with a pair of that id and the empty class; on that pair's entry slot. The lookups give the same results after each attempt. | M77 (nothing frozen; `source` alone does not show it, since a getter refuses a write anyway); M78 (the `Checked` frozen, its parts not). |
+| Every container C6 names is frozen, each on its own: for each, a write that succeeds on the unfrozen input fails on the result. That covers each of the eight shapes and the three items, an `Alt`'s array and each id in it, both ids of a `Seq`, the child of `Map`, `Star` and `Label`, a `Ref`'s target, the lowered start id, a label item's node, each id's path, and the `Checked` class and its prototype. What was passed in stays writable, an algebra and classes that were writable included, and a later write to it changes nothing in the result. The rule set, the algebra, each class and each tree returned is the very object passed in, and `Option.none()` stays unfrozen. | Each `Object.freeze` removed one at a time; an input frozen in place; a tree copied; Effect's `None` frozen. |
+| The types: an object holding every public field of a `Checked` is not a `Checked`; a `RecordRules` value fits `source`; `firstOf`'s result has the type `C`; a cursor's `bound` has exactly the type `Natural`, and a plain `number` is not assignable to it; `CursorStep<T, E>` is exactly the union of C1, each case readonly, `Error` holding `error: E`. | `Checked` as an interface; `bound` as a number; a `CursorStep` case missing, mutable or holding the wrong field. |
 
-Type facts use `expectTypeOf` with `.not.toExtend`, since the lint bans
+Type facts use `expectTypeOf`, with `.toEqualTypeOf` for an exact type
+and `.not.toExtend` for a refusal, since the lint bans
 `@ts-expect-error`. A test of freezing tries a write that would succeed
 on the same object unfrozen. The coordinator plants every counterexample
 in an isolated copy after the handoff. In the handoff, name the test that
@@ -212,6 +251,27 @@ The lowering, the analysis and `check` (T04); the decoding cursor
 `fromString` (T08); the parser, K12's counting stack and the `parse` part
 of K20 (T06); the facade, which re-exports none of `fromArray`,
 `makeChecked` or the cursor types (T09, K21).
+
+## Task review
+
+Codex reviewed the first version at `39b03bd` (`mxtdl00j-9vt8td`) and
+asked for changes. The coordinator settled each without a product
+decision:
+
+- F1: C6 rebuilds and freezes each `Some` and never freezes Effect's
+  shared `None`, so no input is changed.
+- F2: the input domain requires epsilon trees built entirely by
+  `Tree.ts`'s constructors.
+- F3: C3 says that `uncons` returns the stored `Option`, and what is
+  frozen.
+- F4: C9 records that Lean's tables govern, and the cost of the linear
+  search goes to T06 and the owner.
+- F5, F6, F8 and F10: the table covers the rows the review listed.
+- F7: the K20 row writes to each public field, since the `source`
+  getter refuses a write whether or not the object is frozen.
+- F9: the table asks for the exact `bound` type and the exact
+  `CursorStep` union.
+- F11: C7 says which command shows each failing run.
 
 ## Rules
 
@@ -238,6 +298,7 @@ of K20 (T06); the facade, which re-exports none of `fromArray`,
   written, pass.
 - The handoff names what catches each counterexample, and lists anything
   in the design or the Lean model that this code departs from: at least
-  the algebra as a seventh field, `bound` as a `Natural`, the cursors
-  built from the end, `makeChecked` copying where the design freezes in
-  place, and the trees kept by identity.
+  the algebra as a seventh field, `bound` as a `Natural`, `makeChecked`
+  copying where the design freezes in place, the trees kept by identity,
+  Effect's `None` left unfrozen, and the tables searched from the front
+  where the design has a predictive map and hash lookups.

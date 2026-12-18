@@ -436,6 +436,16 @@ adds, for the same approval: the static methods `empty`, `push` and
 the getter `Checked.source` and the private freezing helpers of
 `src/domain/Checked.ts`.
 
+For T06 and the owner (T03d's C9): design 7.6 counts each parser step as
+constant work through hash lookups, and 6.9 has a map from FIRST to the
+alternative. The approved Lean tables are lists searched from the front,
+and T03d's `valueAt` mirrors them, so each lookup costs up to `L`
+comparisons. Parsing stays linear in the input for a fixed grammar, but
+with a larger factor of the grammar's size. A character-level Retrosheet
+grammar may have hundreds of nodes, and fourth-out imports 2.4 million
+play lines, so T06 should measure it and, if needed, bring the owner an
+indexed lookup proved or tested equal to `valueAt`.
+
 The order toward fourth-out's first use of heald, approved by the owner on
 2026-12-17 after fourth-out's session said no date waits on heald: T03d,
 then T08, T04, T06, T07 and T09, with T05 before fourth-out depends on
