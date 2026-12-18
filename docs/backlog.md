@@ -402,6 +402,15 @@ these departures from design 5.3 with them:
 The gate asked for the laws in the TSDoc (`mxs4eb0f-mwte0x`, F1), which
 the commit after `0ebbbbc` adds.
 
+P-a2 (`docs/plans/2026-12-17-pa2-bridge-task.md`) landed on 2026-12-17 as
+`c6fda43`, from session `mxs7z3pu-3vtvtg`, after one correction of wording in
+the dossier. Codex implemented and Claude reviewed, by the owner's choice.
+The coordinator wrote the proofs before the task. The new rows of
+`generated.txt` link `instDecidableEqNodeId` to `Heald.Shape`, so the
+identity fixture `unlinked_shape` stopped failing; the owner approved
+moving it to `Heald.Prod` as `unlinked_prod`. A later proof module may do
+the same to another fixture: the trial run of `bun run proofs` finds it.
+
 Two sessions cannot share the state directory's lock, and both Lean
 tasks rebuild `proofs/heald`, so the sessions run one at a time.
 

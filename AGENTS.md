@@ -24,8 +24,9 @@ modules and private helpers, and P-a0b refuses a hand-written declaration
 listed as generated. T03a wrote the first code in `src/`:
 grammars, rule sets and the derived combinators. P-a1 proved the first
 theorems about the lowering, G2, G3 and G3c, and T03b added the terminal
-algebras, `kinds` and `representatives`. Next are P-a2 for G1 and G4, and
-T03c for the other Domain types (section 17 of the design).
+algebras, `kinds` and `representatives`. P-a2 proved the bridge to Mathlib,
+G1, G1L and G4. Next is T03c for the other Domain types (section 17 of the
+design).
 
 ## Principle
 
