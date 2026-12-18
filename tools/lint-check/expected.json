@@ -31,7 +31,7 @@
     "src/domain/loop.ts": [
       ["functional/no-loop-statements", "loop"],
       ["no-restricted-syntax", "not for...of"],
-      ["no-restricted-syntax", "instead of .push()"],
+      ["functional/immutable-data", "Modifying an array is not allowed"],
       ["no-restricted-syntax", "Array.isReadonlyArrayEmpty"]
     ],
     "src/domain/while.ts": [
@@ -41,6 +41,7 @@
     "src/domain/magic-numbers.ts": [["@typescript-eslint/no-magic-numbers", "No magic number: 3"], ["@typescript-eslint/no-magic-numbers", "No magic number: 10"], ["@typescript-eslint/no-magic-numbers", "No magic number: 60_000"]],
     "src/domain/let.ts": [["functional/no-let", "let"]],
     "src/domain/mutate.ts": [["functional/immutable-data", "Modifying an array is not allowed"]],
+    "src/domain/class-push.ts": [["functional/immutable-data", "Modifying an array is not allowed"]],
     "src/domain/parse.ts": [["no-restricted-syntax", "JSON.parse and JSON.stringify throw"]],
     "src/features/async.ts": [
       ["no-restricted-syntax", "No async function"],
@@ -97,6 +98,7 @@
     "src/domain/channels.ts",
     "src/domain/priorities.ts",
     "src/domain/object-freeze.ts",
+    "src/domain/pure-push.ts",
     "src/domain/effect-modules.ts",
     "src/features/names-ok.ts",
     "src/format/kinds.ts",

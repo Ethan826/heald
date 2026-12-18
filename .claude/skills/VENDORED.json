@@ -1,7 +1,7 @@
 {
   "source": "https://github.com/Ethan826/skills",
-  "tag": "v2.5.0",
-  "commit": "2838cfcaa05efe2639135009df3ca2f2008013ea",
+  "tag": "v2.6.0",
+  "commit": "816d7a2b2afcb62dada0b9f628a79c4c79a850bb",
   "path": "skills/",
   "files": {
     "LICENSE": "76e5143c7e30f9b135c74ac1a970ff9854ec7678e5e48bb55d3bcb5141a2e316",
@@ -17,9 +17,9 @@
     "decision-core-architecture/diagram/onion.ts": "a1521687711810980746c47d6d612546eaa44111b7205804df8f9e8e12049445",
     "decision-core-architecture/prose.keep.json": "116e60fe540cba94eaa7e69edba3d4de6ee81cb9dfda0be11e820b41146a5bc3",
     "dependency-intake/SKILL.md": "1e4f8fa350daf3a8adad533608cfc737c1ae39da81ebc5626351ef64452ef3a6",
-    "effect-v4/SKILL.md": "a19050e6d1aa2dcdfbfbc5216fc5ff8618df94fb3bafda93e033885fadc9dc03",
-    "effect-v4/lint/README.md": "f377941458d0a0f7c47abd96c217c3c941b1950f2894320d6aa788d651d8a556",
-    "effect-v4/lint/eslint.rules.js": "c27e062c2ef261f8b28a2943566012d4eb5db7a46c996ae4100532b786192949",
+    "effect-v4/SKILL.md": "faa5d5efdf8f4817227a30678cd6577c369e2bb05b5dc71e55bfe8970f6f0a76",
+    "effect-v4/lint/README.md": "b89f153813a6735164dc97c387b66997f08bda455dd640daaea04d4d48eb55d8",
+    "effect-v4/lint/eslint.rules.js": "d539eb4c8951ea36f93cf3473f659321e54bb8b371a42653a104d655f8c8703d",
     "exact-and-total/SKILL.md": "7f6c83604640968527b70a2f8af0a33cb35e8caca747573a5c6ab3c8678276cb",
     "exact-and-total/references/sources.md": "088b2cab7620e427cabc0cb6970a4194736eef27901f8146d012e148f3932de4",
     "gate-integrity/SKILL.md": "90501df6ad1ddc05cd9842b7b161d3d7a8d1240eedadcba2f99e91b473189c01",

@@ -287,7 +287,7 @@ syntax, and the exception says how to gate it:
   cannot see a tag. Convert a library's thrown error into a tagged
   domain error at the boundary.
 - non-null assertions (`x!`) and type assertions other than `as const`.
-- loops, `.push`, `.length`, `array[0]`, `throw`, `try`, and `async`
+- loops, `.push` on an array, `.length`, `array[0]`, `throw`, `try`, and `async`
   away from a boundary. The table in "Reach for the combinator" gives
   the replacement for each.
 
@@ -770,7 +770,16 @@ that a machine can check, add a test that fails the build:
   native `Object` functions, with one exception: effect 4.2.1 has no
   function that freezes a value, so core code may call `Object.freeze` on
   a value it has just built. `no-restricted-syntax`
-  does the second. A lint config copied from another project must be
+  does the second.
+- Mutation: an assignment to a field or an element, and a mutating array
+  method such as `push` or `splice` on a value whose type is an array.
+  eslint-plugin-functional's `immutable-data` rule does this from the
+  receiver's type, so a pure operation that happens to share the name,
+  such as a persistent stack's `push`, which returns a new stack, is
+  allowed. Set `ignoreClasses: "fieldsOnly"`, so that a class may assign
+  its own fields but not mutate an array. A ban on the name `.push`
+  would refuse the pure operation too. The rule tests for the name
+  `Array`, so a mutable tuple type escapes. A lint config copied from another project must be
   checked against the table in "Reach for the combinator" row by row. One
   that bans only `array[0]`, `.push` and `.length` lets every native
   `.filter` and `.map` through.

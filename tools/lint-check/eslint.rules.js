@@ -46,6 +46,15 @@
 //   under an alias not passed in `aliases` is flagged (a false positive: add
 //   the alias); a method reached without naming it (`Reflect.apply`, a
 //   helper outside core) escapes; methods not in the lists below escape.
+// - Mutation: functional/immutable-data, which is type-aware. It flags a
+//   mutating array method (`push`, `splice`, `sort` and the rest) only when
+//   the receiver's type is an array, so a pure operation of the same name on
+//   another type, such as a persistent stack's `push`, is allowed. With
+//   `ignoreClasses: "fieldsOnly"` a class may assign its own fields, but a
+//   mutating call inside a class is flagged. eslint-plugin-functional 10.0.1
+//   tests for the name `Array`, so a mutable tuple type (`[number, number]`)
+//   escapes, and so does an array reached through `any`, which the
+//   no-unsafe rules of strictTypeChecked report instead.
 // - Named numbers in source (effect-v4, "Durations and named numbers"):
 //   typescript-eslint no-magic-numbers with 0 and 1 allowed, object property
 //   values checked and a literal allowed only as the whole initializer of a
@@ -143,10 +152,6 @@ const collections = [
   message(
     "MemberExpression[computed=true][property.type='Literal'][property.value=0]",
     "Use Array.head (returns Option) instead of array[0].",
-  ),
-  message(
-    "CallExpression[callee.property.name='push']",
-    "Use Array.append / Array.appendAll instead of .push().",
   ),
   message(
     "MemberExpression[property.name='length']:not(CallExpression > .callee)",
@@ -400,7 +405,7 @@ export const buildConfig = ({
         "functional/no-loop-statements": "error",
         "functional/no-throw-statements": "error",
         "functional/no-let": "error",
-        "functional/immutable-data": ["error", { ignoreClasses: true }],
+        "functional/immutable-data": ["error", { ignoreClasses: "fieldsOnly" }],
       },
     },
     {

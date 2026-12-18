@@ -2,7 +2,8 @@
 
 `eslint.rules.js` is an ESLint flat config for TypeScript with Effect v4 in
 a decision-core application. It bans the patterns the effect-v4 skill
-replaces (loops, `throw`, `try`, casts, `!`, `let`, mutation, throwing Schema
+replaces (loops, `throw`, `try`, casts, `!`, `let`, mutation, judged by
+the receiver's type, throwing Schema
 calls, `Effect.run*` outside Program, `JSON`, `Promise` and `async`), the
 native array, string and `Object` methods (except `Object.freeze`, which
 no Effect module replaces) and the null checks in core

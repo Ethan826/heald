@@ -1,18 +1,19 @@
 {
   "source": "https://github.com/Ethan826/skills",
-  "tag": "v2.5.0",
-  "commit": "2838cfcaa05efe2639135009df3ca2f2008013ea",
+  "tag": "v2.6.0",
+  "commit": "816d7a2b2afcb62dada0b9f628a79c4c79a850bb",
   "path": "checks/effect-v4-lint/ (eslint.rules.js from skills/effect-v4/lint/, LICENSE from the root)",
   "own": [
     "check.sh"
   ],
   "files": {
     "LICENSE": "76e5143c7e30f9b135c74ac1a970ff9854ec7678e5e48bb55d3bcb5141a2e316",
-    "eslint.rules.js": "c27e062c2ef261f8b28a2943566012d4eb5db7a46c996ae4100532b786192949",
-    "expected.json": "bc55be543cf157501cc83d32e121242e6eab1b6bae8b4e2f282a08236f892daa",
+    "eslint.rules.js": "d539eb4c8951ea36f93cf3473f659321e54bb8b371a42653a104d655f8c8703d",
+    "expected.json": "4f8dd8ee1b174d28c6687d49962bb8cfcf88ee49ae088186ffa7d3fe22198fd3",
     "fixtures/eslint.config.js": "b9094be01c76f2fe5aaa4f565773c7f236bd1f42985bb9c7af8025890853af02",
     "fixtures/src/domain/cast.ts": "afe955d6ff6a6988ebf1a02ef76ae70abfd8ebad502e88a775bb3912d313dbaf",
     "fixtures/src/domain/channels.ts": "57469423e4d5f46b2ec70ac4d984b8c34e598cb724db2631707d93a768d7eeec",
+    "fixtures/src/domain/class-push.ts": "4676e32c4cb2653eb6c7ab88a7e75fa3abfb4d46e90299acc8ea590a4c5d542e",
     "fixtures/src/domain/control.ts": "86d6d9b53fb7f73a4514f03a3af780e4c42272298b576abcc85a5d8d82e46833",
     "fixtures/src/domain/directive-disable-file.ts": "0c0ae06a8b4b17955e8a1713f502891e28ed61906aa9362a1ce43f0d025222ab",
     "fixtures/src/domain/directive-disable-line.ts": "c963e605b78b6d15fab8c54060150f21966c0045f2f9c587259e31e5b9852051",
@@ -46,6 +47,7 @@
     "fixtures/src/domain/ok.ts": "5f16d132826b3e5df73f92846327376d3e08969762a3823ef534fbd8ee78944c",
     "fixtures/src/domain/parse.ts": "bd6e214dd16fc643d7d4e89bc42b34ee431700d48ba8211f4ad5d6bcc2409c6a",
     "fixtures/src/domain/priorities.ts": "fa30b9420f0e7f360561c5ae881070312c4ea4fca4ee692aaab5602b8a0fa2c2",
+    "fixtures/src/domain/pure-push.ts": "6a66686d0b08740657e0c6de033a480d9b8de058af1a3c5e457fd5ebe05adddc",
     "fixtures/src/domain/throw.ts": "a1281256fa08cf52a9b7068cb18024ff93e515bc54cf11908247f7fdf52575ba",
     "fixtures/src/domain/try.ts": "afc215d93b5c36db95bd48f9708a691bda26b80fa136c15940c11687ace0d668",
     "fixtures/src/domain/ts-expect-error-bare.ts": "9573120489181983b0921ddf82fcb0b57fd9bb264ee462211da3cf41d02b4fa0",

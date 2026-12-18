@@ -78,15 +78,15 @@ reference config was checked against
 - Pinning: exact; `tools/tsdoc/check.sh` fails if the installed version
   differs from the pin.
 
-## Vendored code (github.com/Ethan826/skills, tag v2.5.0)
+## Vendored code (github.com/Ethan826/skills, tag v2.6.0)
 
 - Why: Claude Code launched by tarlatan reads only project and local
   settings, and Codex reads `.agents/skills`, so the house skills reach
   a supervised agent only as copies in the repository. The gates' fixtures
   and runners come from the same commit, so the gates test what the skills
   repository tested.
-- What, from commit `2838cfcaa05efe2639135009df3ca2f2008013ea` (tag
-  v2.5.0), unmodified:
+- What, from commit `816d7a2b2afcb62dada0b9f628a79c4c79a850bb` (tag
+  v2.6.0), unmodified:
   - `.claude/skills/`: `agent-baseline`, `decision-core-architecture`,
     `effect-v4`,
     `readable-functional-code`, `proof-dossier`,
@@ -131,6 +131,15 @@ reference config was checked against
   uses `Schema.Literals` over named constants, which the new rules still
   allow, so it stays as it is. `tools/prose/` and
   `tools/tsdoc/` are byte-identical.
+  Moved to v2.6.0 on 2026-12-18, at the owner's request, so that the
+  parse stack's operation can keep the idiomatic name `push`. The lint
+  banned every call of a method named `push`; it now judges array
+  mutation by the receiver's type, through `functional/immutable-data`,
+  with `ignoreClasses: "fieldsOnly"` so that a mutating call inside a
+  class is still flagged. A mutable tuple type escapes the rule, which the
+  config names as a blind spot. Only `effect-v4` and the lint fixtures
+  changed, with two new fixture files; `tools/prose/` and `tools/tsdoc/`
+  are byte-identical.
 - License: MIT. A copy of the skills repository's `LICENSE` sits in each
   vendored directory, listed in its manifest.
 
