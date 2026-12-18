@@ -430,6 +430,11 @@ nothing: `nodeId`, `childOf`, `nodeIdEquivalence` and the private helpers
 `classSymbol`, `nonterminal`, `production` and `samePath` of
 `src/domain/Lowered.ts`; and `zero`, `succ`, `naturalEquivalence`,
 `enumerate` and the private `natural` of `src/domain/Natural.ts`.
+T03d (`docs/plans/2026-12-18-t03d-cursor-stack-checked-task.md`, C8)
+adds, for the same approval: the static methods `empty`, `push` and
+`uncons` of `PersistentStack` in `src/domain/Stack.ts`; `Checked.make`,
+the getter `Checked.source` and the private freezing helpers of
+`src/domain/Checked.ts`.
 
 The order toward fourth-out's first use of heald, approved by the owner on
 2026-12-17 after fourth-out's session said no date waits on heald: T03d,
@@ -444,6 +449,33 @@ The detail of the second review is in
 `~/Desktop/projects/heald-state/task-review.mxmoomel-fya5ns.last-message.txt`;
 each task quotes what it needs, since that file is outside the
 repository.
+
+## fourth-out's Retrosheet grammar reference (2026-12-18)
+
+fourth-out's coordinator sent `docs/references/retrosheet-grammar.md` in
+its repository for alignment, on the owner's instruction. heald's answer:
+every form it lists can be written for heald once its shared prefixes are
+factored by hand, and pitch matching across lines and the game-state
+layer stay with fourth-out. Open:
+
+- Settled the same day: a location always starts with a digit, over all
+  2,402,116 play lines, so `/FL` is always the foul modifier and `/FDP`
+  the double play. After the first digit a location holds digits and the
+  letters D F L M R S W X, then an optional + or -. A type with no
+  location may still end in + or -; `P!5F` occurs once.
+- For T10, heald asked for the event field as productions, the full list
+  of forms with counts, must-accept and must-reject lines by layer with the
+  expected error position, and the Retrosheet notice requirement. fourth-out
+  recorded the request; whether it produces them is its owner's decision.
+  Retrosheet asks for its notice wherever its data is distributed, and
+  fourth-out commits only synthetic fixtures for that reason. The
+  current wording, which fourth-out confirmed from
+  retrosheet.org/game.htm on 2026-12-18: "The information used here was
+  obtained free of charge from and is copyrighted by Retrosheet.
+  Interested parties may contact Retrosheet at 20 Sunset Rd., Newark, DE
+  19711." Older copies end with the web address instead. Synthetic
+  strings would keep heald clear of the notice too; the owner decides,
+  under dependency-intake.
 
 ## For the design session
 
