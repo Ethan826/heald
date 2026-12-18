@@ -477,6 +477,18 @@ v2.6.0, which the owner asked for so that the stack keeps the name
 - The tables are searched from the front, as Lean's are (see the note
   for T06 below).
 
+On 2026-12-18 the owner approved splitting T08 in three: T08a (code
+points, classes and the character helpers), T08b (the string cursor and
+positions), and rendering diagnostics as text after T06, since rendering
+reads the checked grammar's tables and the refusals `check` produces. The
+order toward fourth-out is now T08a, T08b, T04, T06, rendering, T07 and
+T09, with T05 before fourth-out depends on heald. The parser-level half
+of check F4 (which problem comes first in reading order) moves to T06.
+The same day the owner ruled that a character helper that can refuse its
+argument returns a `Result`, composed with Effect's `Result.all` and
+`Result.gen`: explicit over implicit, with ergonomics through well-known
+ADTs and their instances, never a combinator or overload of heald's own.
+
 Two sessions cannot share the state directory's lock, and both Lean
 tasks rebuild `proofs/heald`, so the sessions run one at a time.
 
