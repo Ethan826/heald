@@ -136,4 +136,3 @@ const nonterminal = <C>(node: NodeId): ProductionSymbol<C> =>
 const production = <C>(
   node: NodeId, index: Natural, rhs: ReadonlyArray<ProductionSymbol<C>>,
 ): Production<C> => Object.freeze({ node, index, rhs: Object.freeze([...rhs]) })
-

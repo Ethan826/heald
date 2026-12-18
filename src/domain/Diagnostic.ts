@@ -51,4 +51,3 @@ export const unionExpected = <T, C>(
     endOfInput: left.endOfInput || right.endOfInput,
   })
 }
-
