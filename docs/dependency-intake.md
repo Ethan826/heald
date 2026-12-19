@@ -78,15 +78,15 @@ reference config was checked against
 - Pinning: exact; `tools/tsdoc/check.sh` fails if the installed version
   differs from the pin.
 
-## Vendored code (github.com/Ethan826/skills, tag v2.6.0)
+## Vendored code (github.com/Ethan826/skills, tag v3.0.0)
 
 - Why: Claude Code launched by tarlatan reads only project and local
   settings, and Codex reads `.agents/skills`, so the house skills reach
   a supervised agent only as copies in the repository. The gates' fixtures
   and runners come from the same commit, so the gates test what the skills
   repository tested.
-- What, from commit `816d7a2b2afcb62dada0b9f628a79c4c79a850bb` (tag
-  v2.6.0), unmodified:
+- What, from commit `b2de7fbf1ca97975361b148814604c1d75eb8ee2` (tag
+  v3.0.0), unmodified:
   - `.claude/skills/`: `agent-baseline`, `decision-core-architecture`,
     `effect-v4`,
     `readable-functional-code`, `proof-dossier`,
@@ -140,6 +140,16 @@ reference config was checked against
   config names as a blind spot. Only `effect-v4` and the lint fixtures
   changed, with two new fixture files; `tools/prose/` and `tools/tsdoc/`
   are byte-identical.
+  Moved to v3.0.0 on 2026-12-18, at the owner's request, for its
+  TypeScript guidance; v2.7.0 came with it. Three skill documents changed.
+  `effect-v4` and `readable-functional-code` treat a bare identity value
+  (`""`, `[]`, a sum from `0`) as a magic constant, to be taken by name
+  from Effect (`String.empty`, `Arr.empty()`, a `Reducer`'s
+  `combineAll`). `agent-baseline` asks, for every defect found, which rule
+  or gate should have caught it; its block moved from v3 to v4, and
+  AGENTS.md has it reinstalled with `baseline.sh install`. No lint rule or
+  fixture changed, and `tools/prose/` and `tools/tsdoc/` are
+  byte-identical.
 - License: MIT. A copy of the skills repository's `LICENSE` sits in each
   vendored directory, listed in its manifest.
 

@@ -1,6 +1,6 @@
 ---
 name: readable-functional-code
-description: Rules for writing functional code that reads top-down and can be tested a piece at a time, in PureScript, Haskell or TypeScript (including TypeScript with Effect). Covers where over let-in, named transformations and named lambdas, branches that call named functions, maybe and either over two-arm matches, lmap and bimap over an either that rebuilds the Either, named numbers, per-declaration complexity budgets, file length and line width, module order, a denylist of abbreviations, tail recursion, range bounds, how docstrings and comments are written, and TSDoc on TypeScript exports with a syntax-tree gate. Use it whenever writing, refactoring or reviewing PureScript, Haskell or TypeScript, including Effect code, when a function grows past one screen or a branch holds a formula, when briefing an agent to write functional code, and when building a lint for any of these rules. For TypeScript, its typescript.md applies the house style (budgets, file length and width, named steps, arrow functions, TSDoc, no lint-disable comments) in a project that has adopted it; For a project on effect 4, Effect API names and practice are in effect-v4. These are a house style. In a project with its own conventions, apply them only where the project has adopted them or the user asks.
+description: Rules for writing functional code that reads top-down and can be tested a piece at a time, in PureScript, Haskell or TypeScript (including TypeScript with Effect). Covers where over let-in, named transformations and named lambdas, branches that call named functions, maybe and either over two-arm matches, lmap and bimap over an either that rebuilds the Either, named numbers and named identity values (mempty, never a bare empty string or a sum from 0), per-declaration complexity budgets, file length and line width, module order, a denylist of abbreviations, tail recursion, range bounds, how docstrings and comments are written, and TSDoc on TypeScript exports with a syntax-tree gate. Use it whenever writing, refactoring or reviewing PureScript, Haskell or TypeScript, including Effect code, when a function grows past one screen or a branch holds a formula, when briefing an agent to write functional code, and when building a lint for any of these rules. For TypeScript, its typescript.md applies the house style (budgets, file length and width, named steps, arrow functions, TSDoc, no lint-disable comments) in a project that has adopted it; For a project on effect 4, Effect API names and practice are in effect-v4. These are a house style. In a project with its own conventions, apply them only where the project has adopted them or the user asks.
 license: MIT
 ---
 
@@ -188,7 +188,7 @@ Haskell they are `first` and `bimap` from `Data.Bifunctor`.
 Treat the rule as a default. Where a match genuinely reads better, or
 both arms do real work, the shapes above already leave it alone.
 
-## 5. Name every number except 0, 1 and 2
+## 5. Name every number except 0, 1 and 2, and every identity
 
 A number literal belongs in a named top-level constant: a value with no
 arguments, or a field of a settings record, where the field names it.
@@ -210,6 +210,27 @@ hoursFor seconds = seconds / secondsPerHour
 A published coefficient is named with its source, in the constant's
 docstring. Unit conversions live in one module, so each is written once.
 Test modules are exempt, because a test's inputs are data.
+
+An identity value is not one of those exempt numbers: written bare, it is
+a magic constant. `""`, `[]`, `0` at the start of a sum, `1` at the start
+of a product, and `true` or `false` at the start of an all or an any are
+each the identity of an operation, and the language names it. Write
+`mempty`, and fold with `foldMap`, `fold` or `mconcat` rather than a fold
+from a bare start. A piece that a flag decides is `guard flag piece` in
+PureScript (`Data.Monoid`) and `bool mempty piece flag` in Haskell
+(`Data.Bool`), never `if flag then piece else ""`. An optional piece is a
+`Maybe` folded with `foldMap`. A 0, 1 or 2 that is a count, an index or a
+bound stays bare, as above. In TypeScript with Effect, the names are in
+effect-v4, "Identity values have names"; without Effect, name each identity
+once, as a constant beside the operation it belongs to.
+
+```purescript
+marked :: Pitch -> String
+marked pitch = guard pitch.blocked "*" <> pitch.letter
+
+runMarks :: Array (Maybe String) -> String
+runMarks = foldMap fold
+```
 
 ## 6. Budgets per declaration
 

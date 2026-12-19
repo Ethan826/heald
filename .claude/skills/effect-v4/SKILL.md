@@ -1,6 +1,6 @@
 ---
 name: effect-v4
-description: "How to write TypeScript with Effect v4 (the effect package, 4.x): the v3 names that no longer exist or changed meaning (Either, Context.Tag, Effect.catchAll, Schema.decode, Option.fromNullable and others), the combinator to use in place of each imperative pattern, tagged errors and no throwing in core code, lifting Option and Result into Effect, Schema decoding instead of type assertions, Match on tags, Combiner and Reducer instead of hand-written merges, the dual data-first and data-last convention, services as Context.Service behind Layers built once in a ManagedRuntime, tests that substitute a Layer rather than a global, and tests that enforce these rules. Use it in a project whose effect dependency is version 4: whenever you write, review or plan TypeScript there, when an Effect API name comes from memory, and when you add a service, a Layer, a runtime or a test double. Not for a project on effect 3, where its names are wrong. Checked against effect 4.2.1."
+description: "How to write TypeScript with Effect v4 (the effect package, 4.x): the v3 names that no longer exist or changed meaning (Either, Context.Tag, Effect.catchAll, Schema.decode, Option.fromNullable and others), the combinator to use in place of each imperative pattern, tagged errors and no throwing in core code, lifting Option and Result into Effect, Schema decoding instead of type assertions, Match on tags, Combiner and Reducer instead of hand-written merges, named identity values (String.empty, a Reducer's combineAll) instead of a bare empty string or a sum from 0, the dual data-first and data-last convention, services as Context.Service behind Layers built once in a ManagedRuntime, tests that substitute a Layer rather than a global, and tests that enforce these rules. Use it in a project whose effect dependency is version 4: whenever you write, review or plan TypeScript there, when an Effect API name comes from memory, and when you add a service, a Layer, a runtime or a test double. Not for a project on effect 3, where its names are wrong. Checked against effect 4.2.1."
 license: MIT
 ---
 
@@ -511,6 +511,54 @@ the global `Number` in that file.
 `Option.makeReducer` skips `None` and combines the `Some` values.
 `Option.makeReducerFailFast` returns `None` as soon as one input is
 `None`. Pick the one whose rule you mean, and say which in the name.
+
+### Identity values have names
+
+An identity value written bare is a magic constant, like any other
+unnamed number: `""`, `[]`, `{}`, `0` at the start of a sum, `1` at the
+start of a product, and `true` or `false` at the start of an all or an
+any. Each is a `Reducer`'s `initialValue`, and `effect` names it:
+`String.empty`, `Arr.empty()`, `Record.empty()`, and the reducers
+`String.ReducerConcat`, `Number.ReducerSum`, `Number.ReducerMultiply`,
+`Boolean.ReducerAnd` and `Boolean.ReducerOr`.
+
+- A concatenation is `String.ReducerConcat.combineAll` over its pieces.
+  A chain of `+` that starts from `""` hides the identity.
+- An optional piece is an `Option`; drop the `None`s with `Arr.getSomes`
+  and fold what is left.
+- A piece a flag decides is `Boolean.match` with `String.empty` for the
+  false case, never `flag ? "*" : ""`.
+- A sum, product, all or any over a list is its reducer's `combineAll`,
+  never a reduce from a bare start.
+
+```ts
+import { Array as Arr, Boolean, Option, String } from "effect"
+
+interface Pitch {
+  readonly blocked: boolean
+  readonly letter: string
+}
+
+/** The marker when the flag is set, else nothing. */
+const markedIf = (flag: boolean, marker: string): string =>
+  Boolean.match(flag, { onFalse: () => String.empty, onTrue: () => marker })
+
+const writePitch = (pitch: Pitch): string =>
+  String.ReducerConcat.combineAll([markedIf(pitch.blocked, "*"), pitch.letter])
+
+const writeMarks = (marks: ReadonlyArray<Option.Option<string>>): string =>
+  String.ReducerConcat.combineAll(Arr.getSomes(marks))
+
+const noPitches: ReadonlyArray<Pitch> = Arr.empty()
+```
+
+`Boolean` and `String` here are Effect's modules, and they shadow the
+globals in that file; a file that also calls the global `String(...)`
+imports the module under another name (`String as Str`).
+
+A join with a real separator, such as `Arr.join(parts, ";")`, is not a
+concatenation and stays as it is. A `0` or `1` that is a count, an index
+or a bound is a number, which "Durations and named numbers" covers.
 
 ## Write effectful functions with Effect.fn
 

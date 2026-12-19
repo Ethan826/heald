@@ -75,6 +75,14 @@ TSDoc gate requires `src/` and at least one documented export.
   and keeps the reader independent of `resolve`. The reader invokes
   stored actions with values the compiler has not checked against their
   parameters. This choice is confined to the test file.
+- Skills v3.0.0 (re-vendored 2026-12-18) names identity values: a bare
+  `[]` is a magic constant, written `Arr.empty()`. Landed code has nine:
+  `src/format/codePoints.ts:29`, `src/domain/Derived.ts:89`,
+  `src/domain/TerminalAlgebra.ts:171` and `:216`,
+  `src/domain/Checked.ts:99`, `src/domain/Lowered.ts:101` and `:106`,
+  `src/domain/Rules.ts:60` and `:76`. No lint rule enforces this yet, so
+  nothing failed. Fix them in one small task, and ask the skills
+  repository for a rule, so that review is not the only check.
 
 ## Waiting on the skills repository
 
