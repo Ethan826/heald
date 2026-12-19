@@ -19,7 +19,7 @@ export const spec: OnionSpec = {
         dir: "format", name: "Format", note: "text",
         planned: false, imports: ["Domain", "Features"],
       },
-      { dir: "features", name: "Features", note: "decisions", planned: true, imports: ["Domain"] },
+      { dir: "features", name: "Features", note: "decisions", planned: false, imports: ["Domain"] },
     ],
     [{ dir: "facade", name: "Facade", note: "public API", planned: true, imports: ["Domain", "Features", "Format"] }],
   ],
