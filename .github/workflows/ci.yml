@@ -27,6 +27,18 @@ jobs:
           ./elan-init -y --default-toolchain none --no-modify-path
           rm elan.tar.gz elan-init
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      # The Lean dependencies' git checkouts, for exactly the commits
+      # lake-manifest.json pins, so that CI does not clone them from GitHub
+      # on every run: two runs failed when those clones timed out. Lake
+      # still checks each checkout against the manifest. The build folders
+      # are left out; the next step downloads Mathlib's compiled files.
+      - name: Restore the Lean dependency checkouts
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            proofs/heald/.lake/packages
+            !proofs/heald/.lake/packages/*/.lake
+          key: lake-packages-${{ hashFiles('proofs/heald/lake-manifest.json', 'proofs/heald/lean-toolchain') }}
       # Mathlib's compiled files, for the commit lake-manifest.json pins, so
       # that the build of proofs/heald does not compile Mathlib (design
       # 11.4, step 4). elan installs the pinned toolchain on this first call.
