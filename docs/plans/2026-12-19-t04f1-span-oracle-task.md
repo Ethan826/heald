@@ -17,9 +17,8 @@ Compare both interpreters on the O1 subset of family E and on the
 hand-written catalog. In particular, neither interpreter requires the
 grammar to be admissible or free of left recursion.
 
-The owner approved this slice in `docs/backlog.md`, lines 49–80.
-The planning record, `../heald-checks/T04/phase1-answer.md`, lines
-560–562, assigns O1 and the span oracle to this task.
+The owner approved this slice in `docs/backlog.md`, "T04 split and
+decisions", which assigns O1 and the span oracle to this task.
 
 Read AGENTS.md and the following:
 
@@ -290,7 +289,7 @@ Every expansion obtained this way can be extended to a finite
 derivation by substituting the retained witnesses for its children.
 Conversely, every actual derivation uses immediate expansions whose
 children are in the completed table. This supplies the evidence
-required by the planning record, lines 234–240.
+required by the T04 planning, which K6 relies on.
 
 Enumerating all successful immediate expansions of one fact costs
 at most `O(P · (m + 1))` checks. Compute them when requested, using
@@ -402,7 +401,7 @@ The input groups are:
 
 Keep both groups. Their overlap is permitted.
 
-The planning record, lines 153–177, calculates 410 expressions
+The T04 planning calculated 410 expressions
 through size three and 168,510 grammars with one or two rules.
 T04g supplies the actual count and verifies it independently.
 O1 includes foreign references, undefined targets, recursive
@@ -471,6 +470,69 @@ exhaustive family.
   nonmembers written by hand from the design. Later slices reuse them.
 - Catalog inputs. Turn each catalog text into code points with
   `codePointsOf`, asserting success, and query the start rule's root.
+
+### C9. Coordinator rulings from the task review (2026-12-19)
+
+Codex reviewed the task at `d705da1` (`mxusmosk-47wo6k`) and asked for
+changes. None needed a product decision.
+
+- Sources (F1). The planning record sits outside the worktree; every
+  fact this task takes from it is stated here. The owner's approval of
+  the split is in `docs/backlog.md`, "T04 split and decisions".
+- Test runs (F2). Every run uses `bun run test` exactly as
+  written, and so does every failing run; no file arguments and no configuration
+  change. Write the full O1 comparison last, after the direct tests and
+  the rehearsal pass, so earlier runs stay short. The rehearsal is a
+  test that stays in the suite and prints its measured time.
+- Stable inputs (F3). `derive` and `search` each copy the input array
+  and index the lowered grammar when called; later queries read only
+  those copies. Changing a token object, a terminal class, the algebra
+  or the lowered form while a returned interface is in use is outside
+  the domain, as a cast is.
+- Cost (F4). The cost accounts include empty-choice rows. A query on an
+  absent node, a reversed span or an endpoint past the input is
+  answered without a memo entry, so each memo entry is for a defined
+  node, a span and a height, at most one for each.
+- Duplicate rows (F5). When rows share a node id and an alternative
+  index but differ in right-hand side, `expansions` returns every
+  successful one, in production order. A test has two such rows.
+- Factoring fixture (F6). Put design 14.1's two drafts in
+  `test/catalog/factoring.ts`, as written there, with `kEvent` as
+  design 14.3 defines it, and the members `K`, `K+WP`, `K+SB2` and `S8`
+  that design 14.1 names (lines 4118 to 4121), each checked in both
+  oracles.
+- Evidence (F7). Tests assert the exact first-establishment round of
+  chosen facts, a successful immediate expansion that leads back to its
+  own fact through a cycle, the order of expansions (production, then
+  split), repeated occurrences kept, and exactly 61 distinct node
+  witnesses reachable from `A20`'s empty-input root in the sharing
+  fixture.
+- Search heights (F8). Add a repetition whose child needs more height
+  than the repetition's own continuation, so reversed repeat symbols
+  fail; query heights in both orders (smaller then larger, larger then
+  smaller); and add queries that differ in only one memo key component
+  each (node, start, end, height).
+- Stack depth (F9). Bun's stack held a non-tail recursive countdown of
+  10,000 frames and failed at 100,000 (task review). The stack test
+  runs a height-100,000 query on a self-reference with no base, over
+  an empty input, inside `expect(...).not.toThrow()`, with an explicit
+  timeout. The coordinator plants a recursive search to confirm it
+  fails.
+- Consistency and ownership (F10). On every catalog grammar, `has`,
+  `witness`, `expansions` and `derives` agree for each query. Add an
+  empty lowered grammar and two ids that differ only in a path step.
+  Freezing tests start from caller-owned inputs that are writable,
+  including a terminal class and a node id, and check that they stay
+  writable.
+- Batches (F11). Each O1 batch asserts its exact range of case ids and
+  its own counts, so a skipped case cannot be hidden by a duplicate. One
+  test feeds the comparison a deliberately wrong answer and checks that
+  it fails with the diagnostic of C7.
+- Rehearsal (F12). The rehearsal runs the first 100 one-rule grammars
+  and 100 two-rule grammars taken at a fixed stride across the two-rule
+  part of family E, which reaches binary and recursive cases, all with
+  the 36 inputs; the projection for the full run and the batch
+  timeouts come from both samples.
 
 ## Tests
 
