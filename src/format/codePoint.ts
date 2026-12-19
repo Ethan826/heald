@@ -27,11 +27,17 @@ export const toCodePoint = (value: number): Option.Option<CodePoint> =>
     ? Option.some(scalar(value))
     : Option.none()
 
-/** The following scalar, skipping surrogates (design 9.1). */
+/**
+ * The next scalar value in scalar order, which skips the surrogates, so
+ * U+E000 follows U+D7FF; none after U+10FFFF (design 9.1).
+ */
 export const successor = (value: CodePoint): Option.Option<CodePoint> =>
   toCodePoint(value + 1 === highFirst ? surrogateLast + 1 : value + 1)
 
-/** The preceding scalar, skipping surrogates (design 9.1). */
+/**
+ * The previous scalar value in scalar order, which skips the surrogates,
+ * so U+D7FF precedes U+E000; none before U+0000 (design 9.1).
+ */
 export const predecessor = (value: CodePoint): Option.Option<CodePoint> =>
   toCodePoint(value - 1 === surrogateLast ? highFirst - 1 : value - 1)
 
@@ -63,7 +69,12 @@ export interface UnpairedSurrogate {
   readonly unit: number
   readonly index: Natural
 }
-/** Decode at a UTF-16 index, refusing lone surrogates (design 9.3). */
+/**
+ * Decode the code point that starts at a UTF-16 index (design 9.3). A
+ * lone surrogate gives an `Unpaired` step with its unit, never U+FFFD;
+ * an index at or past the end gives `End`. A `Scalar` step's `next` is
+ * the index after it: one unit on, or two for a surrogate pair.
+ */
 export const decodeAt = (text: string, index: Natural): DecodeStep => {
   const readUnit = (unit: number): DecodeStep =>
     isSurrogate(unit)
@@ -75,7 +86,11 @@ export const decodeAt = (text: string, index: Natural): DecodeStep => {
   })
 }
 
-/** Decode all scalars or report the first malformed unit (design 9.3). */
+/**
+ * Decode every code point of the text in order, or report the first lone
+ * surrogate with its unit and its UTF-16 index, which counts units and
+ * not code points (design 9.3).
+ */
 export const codePointsOf = (text: string):
   Result.Result<ReadonlyArray<CodePoint>, UnpairedSurrogate> => {
   const steps = Iterable.unfold(zero, decodeNext(text))

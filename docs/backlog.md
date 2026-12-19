@@ -489,6 +489,18 @@ argument returns a `Result`, composed with Effect's `Result.all` and
 `Result.gen`: explicit over implicit, with ergonomics through well-known
 ADTs and their instances, never a combinator or overload of heald's own.
 
+T08a (`docs/plans/2026-12-18-t08a-code-points-task.md`) landed on
+2026-12-18 as `68a96a6`, from session `mxtjen9b-yj3bhg`, after one correction.
+Codex implemented and Claude reviewed, by the owner's choice. All 58 of the
+coordinator's planted faults were caught. The gate's two minor findings
+were overruled under the owner's rule: the records commit corrects four
+doc comments in `src/format/codePoint.ts`, and this note records the other.
+`string(text)` nests one `zipLeft` per code point, so a long literal makes
+a grammar as deep as it is long. T04's lowering and T06's passes must not
+recurse once per code point of such a grammar, or `string` must build a
+balanced sequence; T04's task decides which. T08b builds the lazy string
+cursor on `decodeAt` in `src/format/codePoint.ts`.
+
 Two sessions cannot share the state directory's lock, and both Lean
 tasks rebuild `proofs/heald`, so the sessions run one at a time.
 
