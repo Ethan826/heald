@@ -34,4 +34,3 @@ export const rAlgebra: AlphabetResult<RKind> = kinds({
     a: sample("a"), b: sample("b"), c: sample("c"), d: sample("d"),
   }),
 })
-

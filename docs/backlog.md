@@ -242,9 +242,15 @@ TSDoc gate requires `src/` and at least one documented export.
 - Two files T04g landed end with a blank line (`test/oracle/alphabet.ts`,
   `test/oracle/build.test.ts`); `git apply` warned at the landing. No
   gate refuses it: the lint has no rule for blank lines at the end of a
-  file. Remove the two lines in the next records commit, and ask the
-  skills repository for the rule (ESLint's `no-multiple-empty-lines`
+  file. The two lines were removed with the Bun 1.5.0 intake commit
+  (2026-12-19). Still owed: ask the skills repository for the rule (ESLint's `no-multiple-empty-lines`
   with `maxEOF: 0`, or `eol-last`), so the gate catches it.
+
+- Bun 1.5.0: done on 2026-12-19, before T04f1 landed, because the
+  machine's `bun` was upgraded during T04f1's session to escape 1.4.5's
+  JIT miscompile of Effect code (`docs/dependency-intake.md`). CI pins
+  1.5.0. T04f1's recursive-search fault is planted again on 1.5.0 as
+  part of that session's own planted-fault run.
 
 ## Waiting on the skills repository
 

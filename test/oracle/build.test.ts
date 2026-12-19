@@ -246,4 +246,3 @@ it("keeps the seven exceptional descriptions and their structure", () => {
   expect(reference.owner).not.toBe(sets[6]?.owner)
   expect(sets[6]?.lookup("T")).toEqual(Option.some(second))
 })
-

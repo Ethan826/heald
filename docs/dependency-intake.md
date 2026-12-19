@@ -6,6 +6,30 @@ committed lockfiles. The lint toolchain is the one the vendored
 reference config was checked against
 (`.claude/skills/effect-v4/lint/README.md`, skills v2.0.0).
 
+## Bun 1.5.0 (runtime and package manager)
+
+- Why: Bun runs vitest, the scripts and the lint toolchain, and installs
+  from the committed lockfiles. heald moved from 1.4.5 to 1.5.0 on
+  2026-12-19, with the owner's OK. The tarlatan coordinator had already
+  upgraded the machine's `bun`, after finding that 1.4.5's FTL JIT
+  intermittently miscompiles Effect's `pipeArguments`
+  (oven-sh/bun#50400, the owner's report), which shows as random
+  `TypeError`s or "Schema validation failed" in Effect code. On 1.5.0
+  that report's repro harness had no failures in 240 runs (Tarlatan's
+  report). heald had seen no such failure, but it runs Effect under
+  Bun.
+- Breaking changes in 1.5 that were checked against heald: the changes
+  to `bun test` do not apply, since heald runs vitest through Bun;
+  `--frozen-lockfile` now refuses a direct dependency locked outside
+  its range, and `bun run setup` passed on 1.5.0 with no change to
+  either lockfile; `bun build`, `Bun.serve()`, `bun:sqlite` and
+  `Bun.write` are not used.
+- Stack depth: heald's stack-safety tests were sized on 1.4.5. On
+  1.5.0, T04a1's recursive lowering walk, planted again, still fails
+  the 100,000-alternative test with `RangeError`.
+- Pinning: exact, in CI's `setup-bun` step (`bun-version: 1.5.0`), and
+  the machine's `bun` is 1.5.0.
+
 ## effect 4.2.1
 
 - Why: heald is a parser library on Effect v4 (`vision.md`). Its data
