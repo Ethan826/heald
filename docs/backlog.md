@@ -40,7 +40,10 @@ Draws resume (owner, 2026-12-19): the measurement study's live draws
 resumed in period 2 with Codex's share at one half. T04g finishes with
 the roles it opened with (Codex implements, Claude reviews); draws
 start with T04f1. heald's tarlatan wrapper moves from v0.3.12 to v0.3.13
-after T04g lands.
+after T04g lands. Before heald's first draw (owner, 2026-12-19): heald's code
+tasks are enrolled in wave 1, and the study may push T04f1's draw,
+outcome and any deviations to the `measurement-anchors` branch of
+tarlatan's repository.
 
 Records commits (owner, 2026-12-18): a records commit that changes only
 Markdown runs `bun run check` and `bun run test`, not `bun run proofs`,
@@ -235,6 +238,13 @@ TSDoc gate requires `src/` and at least one documented export.
   the context-free part into checked rules and leave those holes to
   hand-written `Dynamic` stages, so the import belongs after the
   bounded stages.
+
+- Two files T04g landed end with a blank line (`test/oracle/alphabet.ts`,
+  `test/oracle/build.test.ts`); `git apply` warned at the landing. No
+  gate refuses it: the lint has no rule for blank lines at the end of a
+  file. Remove the two lines in the next records commit, and ask the
+  skills repository for the rule (ESLint's `no-multiple-empty-lines`
+  with `maxEOF: 0`, or `eol-last`), so the gate catches it.
 
 ## Waiting on the skills repository
 
