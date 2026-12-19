@@ -36,6 +36,49 @@ session's draw, outcome and deviations make to the `measurement-anchors`
 branch of tarlatan's repository. Pushes of heald's commits still need the
 owner each time.
 
+Records commits (owner, 2026-12-18): a records commit that changes only
+Markdown runs `bun run check` and `bun run test`, not `bun run proofs`,
+and its message says so. Code commits still run the full verify, and CI
+runs it after each push.
+
+Task drafting (owner, 2026-12-18): split tasks may be drafted by Codex,
+run read-only with `codex exec --sandbox read-only` on the main checkout,
+outside tarlatan. The coordinator checks each draft before its task
+review.
+
+## T04 split and decisions (owner, 2026-12-18)
+
+The owner approved splitting design tranche T04 into ten slices, run in
+this order: T04a1 lowering, the first Features code and the layer
+drawing; T04g the generators for families E and R; T04f1 the span oracle
+with a bounded top-down search (O1); T04a2 the source interpreter (K10);
+T04f2 productivity and viability (O2, O3); T04b nullable, productive and
+reachable; T04c FIRST and FOLLOW; T04d1 left cycles and items; T04d2
+factoring hints and empty-tree tables; T04e `check`. The planning record
+is in the coordinator's checks folder (`T04/phase1-answer.md`). Decisions:
+
+1. The generators for families E and R move from T05 to T04 (T04g). T05
+   keeps the wire format, the Lean runner and the comparison. Design
+   11.5's size rule applies as written: family E's count is reported
+   before the first run, and above 200,000 grammars the expression size
+   drops to three, recorded before running.
+2. K7's confirmation of each shared lookahead gets an exact, independent
+   context oracle (does `start` derive `u n t z` for the node `n` and
+   lookahead `t`), specified and run through
+   `adversarial-procedure-review` before it is built, in its own slice
+   T04f3 before T04e.
+3. Three parts of checks that need code T04 does not write move: K8's
+   "accepted grammars never exhaust fuel" and K10's comparison against
+   the real evaluator to T06, and the factoring-hint message wording of
+   K9 and K15 to the rendering tranche.
+4. The generated families use a typed, uniform test representation; the
+   few mixed-type catalog grammars are settled case by case. Untyped
+   action calls stay confined to test code, as in
+   `test/support/source.ts`.
+5. `string` keeps its structure; lowering is written as a loop with an
+   explicit work list, so a long literal cannot overflow the stack. A
+   long literal is measured before balancing `string` is reconsidered.
+
 ## Bootstrap exceptions
 
 None remain. The axioms gate checks `proofs/heald` on every run, and the
