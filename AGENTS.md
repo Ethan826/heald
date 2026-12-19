@@ -33,7 +33,9 @@ helpers, which return a `Result`. T08b added the lazy string cursor,
 which refuses malformed text where it is reached, and positions in text.
 T04 is split in eleven slices (`docs/backlog.md`); T04a1 added the first
 Features code, the lowering, as a loop over an explicit work list, and
-T04g the generated grammar families E and R that the oracles test on.
+T04g the generated grammar families E and R that the oracles test on,
+and T04f1 the span oracle and the bounded search that check each other
+on family E (O1).
 Next come the other T04 slices in the backlog's order, then T06, rendering,
 T07 and T09, with T05 before fourth-out depends on heald.
 

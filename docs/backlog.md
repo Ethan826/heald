@@ -139,6 +139,20 @@ with measurements (R15): 9.5 seconds alone against a 60-second limit.
 The gate found nothing. T04f1 is next, the first slice under the
 resumed role draws.
 
+T04f1 (`docs/plans/2026-12-19-t04f1-span-oracle-task.md`) landed on
+2026-12-19 as `3fc696b`, from session `mxusvs22-3bqd9x`, heald's first
+session under live role draws: Claude implemented and corrected, Codex
+reviewed (receipts beside the task file). The study recorded both the
+first attempt and the first correction as successes. Three corrections:
+the second finished minor test and cost items, and the third, granted by
+the owner, made every cell and memo index in both oracles exact, after
+Codex found two numeric keys that pass 2^53 inside the task's domain.
+The coordinator's planted faults caught 34 of 39 at first; the rest
+were fixed or shown unobservable, and each exact-index regression fails
+against its restored flat key. The coordinator misread one line in its
+first planted-fault ruling and corrected it (R17, R18). The full O1 run
+adds about a minute to `bun run test`. T04a2 is next.
+
 ## Bootstrap exceptions
 
 None remain. The axioms gate checks `proofs/heald` on every run, and the
