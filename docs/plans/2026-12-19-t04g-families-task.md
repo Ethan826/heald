@@ -579,6 +579,77 @@ The later semantic runs use the reduced E family, whose 84 inputs
 account for 14,154,840 grammar/input entries. Those runs have their
 own tranches and runtime decisions.
 
+### G12. Coordinator rulings from the task review (2026-12-19)
+
+Codex reviewed the task at `b9aa996` (`mxukoq6g-xqv8td`) and asked for
+changes. None needed a product decision.
+
+- Wide choices (F1). `oneOf` takes its alternatives as rest arguments,
+  and a call with a million arguments overflows Bun's stack, so the
+  builder builds every choice with a typed test adapter: a frozen
+  `OneOfNode` (`_tag: "OneOf"`, a frozen copy of the alternatives
+  array), the same structural interface `oneOf` returns, with no cast.
+  Add two builder tests, each with an explicit 30,000 ms timeout: a
+  choice of 1,000,000 pure alternatives and a chain of 100,000 nested
+  `map` nodes. Each wraps the build in `expect(...).not.toThrow()` and
+  then checks the node count and the last node.
+- Budgets and draws (F2). An R body's budget is its exact constructor
+  count: draw it uniformly from 1 to 10, and generate an expression
+  with exactly that many constructors. Each random input draws its
+  length uniformly from 0 to 12, then each position's kind and payload
+  independently and uniformly.
+- Exceptional descriptions (F3). `test/oracle/exceptional.ts` exports
+  `exceptionalDescriptions: ReadonlyArray<{ readonly name: string;
+  readonly description: GrammarDescription<EKind> }>`. It is frozen and
+  holds the seven cases of G9 in that order.
+- Builder actions (F4). Through the typed `open` visitors, over
+  hand-written `Pure` children with distinguishable values, assert the
+  exact value each built `Map` and `Zip` node's action gives, for every
+  unary and binary named action, each `Pure` node's value, and both
+  repetition actions.
+- Random support (F5). Replace Effect's `Random` service with a
+  controlled one in tests to force boundary choices: every constructor
+  feasible at each budget from 1 to 10, every choice arity, every
+  positive split of a sequence's or a choice's budget, all sixteen class
+  subsets, every palette value, an absent reference target, each start
+  rule, and the owner selector's foreign ticket reaching a real
+  reference. Assert all 341 R prefixes as ordered words with payload
+  zero.
+- Sampling policy (F6). Exactly 50 attempts per R grammar. Each
+  successful attempt appends its input, including the empty input and
+  repeats; `memberInputs` equals the suffix of `inputs` after the 200
+  random entries. Add sampler cases, forced through the controlled
+  `Random`: a repetition stopped at once, run once and run several
+  times; both alternatives of a choice; both payloads; `map` and
+  `label` passed through; a foreign reference whose name is defined
+  locally (followed by name, as `SValid` does); duplicate rule names
+  with different languages (the first wins); a start other than the
+  first rule, and an undefined start (none); and a 16-token member
+  within twelve levels (rule `"0"` a sequence of four references to
+  `"1"`, `"1"` a sequence of four references to `"2"`, `"2"` the
+  terminal `a`).
+- Replay and IDs (F7). Run several R case effects in a different
+  order, and one effect twice; contents are equal each time. R IDs are
+  unique; each holds its seed and index components, and seeds that
+  contain the delimiter, are empty, or end in digits give distinct IDs.
+  Each E ID gives its rule count and ordered expression indices. An
+  early-stopping consumer of `familyE()` takes its first case without
+  the rest being built.
+- Caller ownership (F8). Pass a mutable list to the `list` action and
+  keep an alias: the alias stays writable, later edits leave the
+  returned value unchanged, and its elements keep identity and order.
+  A token keeps its identity, and a caller-built description's own
+  containers stay writable after `buildGrammar`. Freezing covers what
+  the generators create and the containers they own; values a caller
+  supplies inside a token or value fall under design 5.6's purity
+  assumption.
+- Failing first (F9). Each runtime test fails first on an assertion
+  against a callable placeholder; a missing module does not count. Each type
+  fact fails first under `bun run check` with the export present and a
+  deliberately wrong type. Extend the exact type checks to
+  `GeneratedCase`, `familyE`, `familyR`, `wordsThrough`,
+  `sampleMember` and `exceptionalDescriptions`.
+
 ## Tests
 
 Write the tests before their implementations. Expectations for the
