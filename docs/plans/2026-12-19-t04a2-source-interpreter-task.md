@@ -443,6 +443,67 @@ to the coordinator for a coverage ruling before reducing any bound.
 - C4's argument about cycles of successful spans goes to the task
   review, as written.
 
+### C10. Coordinator rulings from the task review (2026-12-19)
+
+Codex reviewed the task at `c258943` (`mxv1sucw-b7riz5`) and asked for
+changes. None needed a product decision.
+
+- Large finite tree sets (F1). A finite tree set can be too large for
+  one array: `A0 = oneOf(pure(0), pure(1))`, `Ai = zip(ref(Ai-1),
+  ref(Ai-1))` up to `A5` has 2^32 trees on empty input. Both
+  enumerators (`trees` in `source.ts` and the lowered one of C9) first
+  count the trees exactly, as a `bigint`, over the finite graph of
+  facts, and list them only when the count is at most 10,000. So each
+  answers one of three ways: `Finite` with every tree, `TooMany` with
+  the exact count, or `Infinite`. Replace C1's `Option` result for
+  `trees` with that three-way type. K10 compares the outcome, and the
+  exact counts whenever both sides are `TooMany`. No input is outside
+  the domain because of size; A0 to A5 is a test.
+- Effects in tests (F2). The lint forbids `Effect.runSync` in tests.
+  Run family R's cases with `it.effect` and `Effect.gen`, as
+  `test/oracle/families.test.ts` does; C9's sentence on `runSync` is
+  withdrawn.
+- M1 (F3). The walk inside `lowerExpr` schedules alternatives without
+  calling `lowerAlts` (T04a1's C12), so this task's planted defect is
+  M1b: the walk drops the last alternative. M1a keeps its
+  direct test in `test/catalog/lowering.test.ts`.
+- Distinct ids (F4). `derive` unions the productions of rows that share
+  an id, while `Lowered.shape` takes the first. Lowered tree
+  enumeration assumes distinct node ids; a K10 tree comparison first
+  asserts that the lowered form's ids are distinct, and grammars whose
+  ids repeat (duplicate rule names) compare membership only.
+- Exact keys (F5). Every table in the new modules is keyed exactly, by
+  node, then start, then end, as T04f1 made `span-store.ts`; reuse
+  `spanStore` where it fits. Add an isolated regression like T04f1's
+  `exact-keys.test.ts` for each new table.
+- The numbers fixture (F6). Use the landed `numbers()` with the real
+  `codePoints` algebra for its exhaustive inputs.
+- More source controls (F7). Add: a nullable repetition such as
+  `many(pure(0))` on a nonempty input; a productive cycle elsewhere
+  that leaves the query finite; a terminal whose matched token is
+  `undefined`; `value` refusing a tree that does not fit the
+  expression, whatever the input; custom terminal and repetition
+  actions, as `test/oracle/build.ts`'s adapters make them; one shared
+  tree object evaluated at each occurrence; and a stack test of
+  100,000 nested `map` nodes inside `not.toThrow`.
+- What K10 compares (F8). On every eligible query, assert that both
+  sides agree on the outcome (`Finite`, `TooMany` or `Infinite`), that
+  membership agrees with a nonempty outcome, that finite sets are
+  equal as sets of structural trees with matching cardinality and no
+  duplicates, and that every `Tok` holds the input token itself. Add
+  the separating case `S = oneOf(pure(0), pure(1), ref(S))`: a lowering
+  that dropped `ref(S)` keeps membership but turns `Infinite` into two
+  trees.
+- Denominators (F9). Assert the case-id ranges and counts, and report
+  them too: 14,154,840 family E entries (168,510 grammars, 84 inputs
+  each) and 455,676 family R entries at the fixed seed (2,000
+  grammars, `inputs` already holding the 55,676 sampled members). Each
+  sampled member must be accepted on both sides. Each batch asserts its
+  own case-id range, and the batches together cover every case.
+- The catalog (F10). Run K10 on the six landed catalog entries
+  (`recursive`, `optionalTail`, `numbers`, the two factoring drafts and
+  `sharing`) on every member and nonmember they list.
+
 ## Tests
 
 Put the oracle's own tests in `test/oracle/source.test.ts` and K10 in
