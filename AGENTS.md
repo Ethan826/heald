@@ -29,9 +29,10 @@ G1, G1L and G4. T03c added the lowered form, trees, refusals and
 diagnostics, with natural numbers built from zero, and T03d the cursor,
 the parse stack and the checked grammar, which completes T03. T08a added
 the first Format code: code points, code point classes and the character
-helpers, which return a `Result`. Next, in the order the owner approved on
-2026-12-18, come T08b, T04, T06, rendering, T07 and T09, with T05 before
-fourth-out depends on heald.
+helpers, which return a `Result`. T08b added the lazy string cursor,
+which refuses malformed text where it is reached, and positions in text.
+Next, in the order the owner approved on 2026-12-18, come T04, T06,
+rendering, T07 and T09, with T05 before fourth-out depends on heald.
 
 ## Principle
 

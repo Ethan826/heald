@@ -83,6 +83,17 @@ TSDoc gate requires `src/` and at least one documented export.
   `src/domain/Rules.ts:60` and `:76`. No lint rule enforces this yet, so
   nothing failed. Fix them in one small task, and ask the skills
   repository for a rule, so that review is not the only check.
+- Stack-safety tests run only under Bun, whose JavaScriptCore performs
+  proper tail calls, so a function that recurses once per element in
+  tail position passes them; under Node's V8 it overflows. Found
+  2026-12-18 by T08b's planted faults (ruling R11): a tail-recursive
+  `positionAt` walk passed the 100,000-line test, while the non-tail
+  form failed with RangeError. Every stack-safety test in heald shares
+  the blind spot. Options: run those tests under Node as well, which
+  needs Node in CI, or a lint rule against self-recursion in `src/`.
+  The owner chose running them under Node as well (2026-12-18), as a
+  small task after T08b, and asked whether to require trampolining; see
+  the coordinator's answer in that task.
 
 ## Waiting on the skills repository
 
@@ -508,6 +519,18 @@ a grammar as deep as it is long. T04's lowering and T06's passes must not
 recurse once per code point of such a grammar, or `string` must build a
 balanced sequence; T04's task decides which. T08b builds the lazy string
 cursor on `decodeAt` in `src/format/codePoint.ts`.
+
+T08b (`docs/plans/2026-12-18-t08b-cursor-positions-task.md`) landed on
+2026-12-18 as `e13be2f`, from session `mxtp56k1-f3b2p4`, after one correction.
+Codex implemented and Claude reviewed, by the owner's choice. The
+coordinator planted 35 faults and 34 were caught; the miss, a
+tail-recursive walk that Bun's tail calls let pass, is recorded under "For
+the owner". The first review could not run commands, because no ruling yet
+recorded the owner's check. Its finding about TSDoc was corrected, and its
+finding about the handoff's failing runs was settled by ruling R13, since
+those runs cannot be reproduced now. The gate found nothing. `positionAt`
+returns none past the end of the text and past a lone surrogate, which is
+this task's reading of design 9.2. The parser half of check F4 is T06's.
 
 Two sessions cannot share the state directory's lock, and both Lean
 tasks rebuild `proofs/heald`, so the sessions run one at a time.
