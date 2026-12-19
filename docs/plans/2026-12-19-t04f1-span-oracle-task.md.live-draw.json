@@ -1,0 +1,51 @@
+{
+  "implementer": {
+    "version": 1,
+    "type": "draw",
+    "time": "2026-12-19T19:18:41.949568+00:00",
+    "previous": "aa4ab8cea6a187930b06da97d6f766ef5a84ed228459cf6f9c93ae987582243e",
+    "role": "implementer",
+    "wave": "w1",
+    "task_id": "a66f16ca2473efb226ff0abb4966fccdc693f8c7c96ee2aa5a6ea633b1631581",
+    "family": "software and tooling",
+    "period": 2,
+    "p": "1/2",
+    "index": 4,
+    "client": "claude",
+    "reviewer": "codex",
+    "self_review": false,
+    "hash": "4994044ec169ab4f6e62912e44e7e7d1df8ab4dca89a2b049e49dd93df3d0ed1"
+  },
+  "corrector": {
+    "version": 1,
+    "type": "draw",
+    "time": "2026-12-19T21:18:35.650298+00:00",
+    "previous": "b07e40b3740f5ba1d2656dcd9f45dacffccaa853ca549181cb753c327c182895",
+    "role": "corrector",
+    "wave": "w1",
+    "task_id": "a66f16ca2473efb226ff0abb4966fccdc693f8c7c96ee2aa5a6ea633b1631581",
+    "family": "software and tooling",
+    "period": 2,
+    "p": "1/2",
+    "index": 5,
+    "client": "claude",
+    "reviewer": "codex",
+    "self_review": false,
+    "hash": "f37ff701553de28919cd5935777691d3495663a9e33c546cbbbf16c91e820611"
+  },
+  "correctorFrozen": {
+    "gitTree": "9ca280af8469f77bf73faaa555573c67adf8358c",
+    "frozen": {
+      "task": "a66f16ca2473efb226ff0abb4966fccdc693f8c7c96ee2aa5a6ea633b1631581",
+      "checks": "d6966bfa9139097ec313964e3e7d54b39488bd4943cc214fdfb5efac5c6d1e7e",
+      "tree": "b24f0c00315fc986bc1ccb1c42cab4728a172f2f8cae413a2af7f41bd5133b05",
+      "packet": "959c0b0f47ec3875d58922af7586fc632143e9ba6bfc7de3558edc44606c573f",
+      "witnesses": "367ae9bedbe0856a4f15f6b5f8d2d2013bbf24f039ac0becf56dae26352a151c",
+      "roundAllowance": "fc17a3aa998a1699546621700c2865e97447fcb3b3e69161b26ee19d1c3f0bed"
+    },
+    "roundAllowance": {
+      "allowed": 2,
+      "used": 0
+    }
+  }
+}
