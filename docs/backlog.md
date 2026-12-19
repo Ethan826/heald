@@ -36,6 +36,12 @@ session's draw, outcome and deviations make to the `measurement-anchors`
 branch of tarlatan's repository. Pushes of heald's commits still need the
 owner each time.
 
+Draws resume (owner, 2026-12-19): the measurement study's live draws
+resumed in period 2 with Codex's share at one half. T04g finishes with
+the roles it opened with (Codex implements, Claude reviews); draws
+start with T04f1. heald's tarlatan wrapper moves from v0.3.12 to v0.3.13
+after T04g lands.
+
 Records commits (owner, 2026-12-18): a records commit that changes only
 Markdown runs `bun run check` and `bun run test`, not `bun run proofs`,
 and its message says so. Code commits still run the full verify, and CI
@@ -103,6 +109,33 @@ other ten T04 drafts are in the coordinator's checks folder
 its own task review, and T04f3's procedure goes through
 `adversarial-procedure-review` before its session. T04g is next.
 
+Family E's size (design 11.5; coordinator record, 2026-12-19, from
+T04g's handoff, session `mxukwcu9-hhea33`): the generator, run at the
+design's bound of four constructors per rule body, yielded 3,450
+expressions (10, 40, 360 and 3,040 by exact size) and 11,905,950
+grammars (3,450 with one rule and 11,902,500 with two). That exceeds
+200,000, so as design 11.5 directs and the owner's decision 1 confirms,
+family E uses expressions of at most three constructors: 410
+expressions and 168,510 grammars (410 and 168,100), each with 84 input
+entries (77 distinct inputs) and 31 prefixes. Recorded before any
+semantic run on family E. Family R at seed `heald-T04g` gave 2,000
+grammars, 400,000 random inputs, 55,676 sampled members, and 127
+foreign references among 2,276.
+
+T04g (`docs/plans/2026-12-19-t04g-families-task.md`) landed on
+2026-12-19 as `e5a6cbe`, from session `mxukwcu9-hhea33`, after one
+correction; test code only, under `test/oracle/`. Codex implemented and
+Claude reviewed. The coordinator planted 150 faults; 137 were caught at
+first. Of the 13 misses, 8 a caller could observe: a `list` action that
+reversed its elements (the test used a palindrome) and seven freezes on
+returned values, the choice node and the sample tokens. The correction's
+tests catch all eight (R14). The other 5 freeze module-private
+containers no caller sees (R12). A minor finding about timeouts was
+traced to concurrent planted-fault runs under machine load and settled
+with measurements (R15): 9.5 seconds alone against a 60-second limit.
+The gate found nothing. T04f1 is next, the first slice under the
+resumed role draws.
+
 ## Bootstrap exceptions
 
 None remain. The axioms gate checks `proofs/heald` on every run, and the
@@ -164,6 +197,44 @@ TSDoc gate requires `src/` and at least one documented export.
   test builds its choice with `oneOf(...alternatives)`, a call with
   100,000 arguments; under Node, check that V8 accepts it, or build the
   test's choice another way.
+
+- ABNF export (asked through fourth-out, 2026-12-19): should heald emit
+  RFC 5234 ABNF from a grammar, so fourth-out's Retrosheet event-field
+  grammar (its roadmap item 8) comes from the heald grammar instead of
+  a second hand-written one? The coordinator's reading: heald's choice
+  is context-free alternation, as in ABNF; PEG's ordered choice is a
+  different reading. So the exported language would be the same language. Actions, values and
+  labels have no ABNF form and would be dropped, the labels perhaps as
+  comments. Only grammars over code points fit. Points needing care:
+  case-insensitive ABNF strings (write %x, or %s per RFC 7405), the
+  restricted ABNF rule names, and references across rule sets. To
+  verify before relying on it: that PEG and CFG readings agree on LL(1)
+  grammars, which the coordinator knows only from memory. If added, it
+  fits after T04e and T09, perhaps in rendering, with a tested claim
+  that the export's language equals heald's. Owner, 2026-12-19: after
+  1.0. The owner also asked about the reverse, ABNF to heald. The
+  coordinator's reading: it is feasible, since every ABNF form except
+  `<prose>` has a heald counterpart. Counted repetition becomes copies
+  followed by nested optionals, and a quoted string becomes a sequence
+  of {lower, upper} classes. The main limit is that much real ABNF is
+  not LL(1) and `check` would refuse it with its reasons. Automatic
+  rewriting, such as left-factoring or the removal of left recursion,
+  would be an invented algorithm needing review, so not in a first version.
+  Imported grammars yield a parse tree or the matched text, since ABNF
+  has no actions. Suggested as a companion to the export, after 1.0, with a
+  round-trip test between the two that keeps the language. Not
+  decided. Asked whether the post-1.0 context-sensitive work (the
+  `Dynamic` stages) would help: not with non-LL(1) ABNF, which is a
+  context-free problem. A monadic or backtracking parser reads `/` as
+  ordered choice, which changes the language. Accepting any ABNF needs a
+  general CFG algorithm such as Earley, GLL or GLR, which would be a
+  separate design question. (The T04f1 span oracle is such a recognizer,
+  but as test code: roughly cubic, with no trees.) The stages do fit
+  the parts RFC grammars leave to `<prose>` because ABNF cannot express
+  them, such as HTTP's chunk-size then chunk-data. An import could turn
+  the context-free part into checked rules and leave those holes to
+  hand-written `Dynamic` stages, so the import belongs after the
+  bounded stages.
 
 ## Waiting on the skills repository
 
@@ -662,6 +733,70 @@ namespace or a pipeable function. The report's findings:
   Vest's prefix lemma (Verus), and Sarracino, Tan and Morrisett's
   dependent regular grammars (Coq). None proves heald's combination, so
   the Lean statements the report sketches are proposals for the owner.
+
+## After 1.0: what heald would still lack (2026-12-19, no decisions)
+
+The owner asked whether two-way ABNF would make heald do everything a
+modern parser library does. The coordinator's answer: no. heald is
+ahead of most libraries on analysis before input, exact expected-next,
+positioned diagnostics and proof-backed correctness. It would still
+lack the following, roughly in the order a typical user would feel the
+lack. The comparisons with other libraries are from memory unless
+`docs/prior-art.md` checked them.
+
+1. Lexing and longest match: telling the keyword `if` from the
+   identifier `iffy` needs a lexer or more than one character of
+   lookahead. Libraries offer a token layer, or whitespace and word
+   helpers (megaparsec's `lexeme`, parser-ts's `char` and `string`
+   modules).
+2. Operator precedence: an expression builder, Pratt parsing, or
+   precedence declarations (Menhir, bison). In heald, chains of rules
+   are written by hand.
+3. Error recovery: several errors and a partial tree after the first
+   error (tree-sitter, Lezer, Roslyn, Chevrotain). The parser and the
+   analysis would have to agree on what recovery means.
+4. Grammars beyond LL(1): LR and LALR (bison, Menhir), general
+   context-free parsing (GLR, Earley), adaptive lookahead (ANTLR).
+5. Incremental reparsing after an edit.
+6. Lossless syntax trees that keep whitespace and comments.
+7. Printing back: grammars that both parse and print, with a
+   guaranteed round trip.
+8. Layout sensitivity, such as indentation rules (perhaps in part
+   through the `Dynamic` stages).
+9. Speed through generated or table-driven parsers, and streaming
+   input.
+10. Other grammar formats: W3C and ISO EBNF, ANTLR `.g4`, tree-sitter.
+
+Items 1 and 2 fit heald's LL(1), analysis-first design without
+changing its foundations. Item 3 is harder, and the rest are larger
+design questions. Against parser-ts (`docs/prior-art.md`), heald
+already matches the error shape and positions. It lacks the
+convenience layer (numbers, quoted strings, whitespace and word
+helpers) and `chain`, which arrives as `Dynamic`. Chevrotain,
+recorded there as the main competitor, covers items 1 and 3 and sets
+the bar. The owner ranks these later.
+
+Phasing (owner, 2026-12-19: "Do the pragmatic ordering, but never
+losing rigor"). Every item carries 1.0's full rigor: a design, Lean
+statements the owner approves, proofs, independent oracles and planted
+faults. No release trades any of these for scope. Sizes are the
+coordinator's judgment, as shares of 1.0, give or take half.
+
+- 2.0, everyday grammars and exchange (about 60%): lexing and longest
+  match, the precedence builder, error recovery, and ABNF export. Each
+  extends the LL(1) model that 1.0 proves; none adds a second model.
+- 3.0, formats where earlier values decide later framing (about 55%):
+  the `Dynamic` bounded stages, ABNF import (its `<prose>` holes need
+  the stages) and layout sensitivity.
+- Later, only for a named consumer that needs it (about 190%):
+  grammars beyond LL(1); incremental reparsing; printing with a
+  guaranteed round trip; generated parsers; lossless trees; other
+  grammar formats.
+
+The alternative was `Dynamic` in 2.0 and recovery in 3.0, right if a
+consumer needs value-dependent framing first. The owner chose the
+order above, since recovery and lexing reach more users and
+fourth-out's text formats do not need `Dynamic`.
 
 ## For the design session
 
