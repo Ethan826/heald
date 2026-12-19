@@ -15,7 +15,10 @@ export const spec: OnionSpec = {
   rings: [
     [{ dir: "domain", name: "Domain", note: "grammars", planned: false, imports: [] }],
     [
-      { dir: "format", name: "Format", note: "text", planned: true, imports: ["Domain", "Features"] },
+      {
+        dir: "format", name: "Format", note: "text",
+        planned: false, imports: ["Domain", "Features"],
+      },
       { dir: "features", name: "Features", note: "decisions", planned: true, imports: ["Domain"] },
     ],
     [{ dir: "facade", name: "Facade", note: "public API", planned: true, imports: ["Domain", "Features", "Format"] }],

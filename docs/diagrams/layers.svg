@@ -33,7 +33,7 @@
 <circle class="ring f0" cx="236" cy="236" r="70"/>
 <line class="divider" x1="236" y1="70" x2="236" y2="166"/><line class="divider" x1="236" y1="306" x2="236" y2="402"/>
 <text x="236" y="228" text-anchor="middle"><tspan class="name" x="236">Domain</tspan><tspan class="note" x="236" dy="16">grammars</tspan></text>
-<text x="118" y="228" text-anchor="middle"><tspan class="name" x="118">Format</tspan><tspan class="note" x="118" dy="16">text (planned)</tspan></text>
+<text x="118" y="228" text-anchor="middle"><tspan class="name" x="118">Format</tspan><tspan class="note" x="118" dy="16">text</tspan></text>
 <text x="354" y="228" text-anchor="middle"><tspan class="name" x="354">Features</tspan><tspan class="note" x="354" dy="16">decisions (planned)</tspan></text>
 <text x="236" y="39" text-anchor="middle"><tspan class="name" x="236">Facade</tspan><tspan class="note" x="236" dy="16">public API (planned)</tspan></text>
 <line class="arrow" x1="383.08" y1="383.08" x2="289.74" y2="289.74" marker-end="url(#head)"/>
