@@ -105,7 +105,11 @@ the pair `\r\n` (one break), and after a `\r` that no `\n` follows; a
 break's own characters belong to the line they end. U+2028, U+2029 and
 U+0085 are ordinary characters. Columns count code points. The result is
 none when `offset` is past the end, or when a lone surrogate comes before
-`offset`. The walk is linear in `offset` and does not recurse; it is not
+`offset`. At the offset of the first lone surrogate itself the result is
+that position, which a malformed-text diagnostic needs (worked example
+14.7); `positionAt` never decodes the code point at `offset`, only those
+before it, and reads one unit past a `\r` to see whether a `\n`
+follows. The walk is linear in `offset` and does not recurse; it is not
 cached. The design gives positions four fields without saying what a
 position past the end is; returning none is this task's reading, and the
 handoff lists it.
@@ -113,7 +117,9 @@ handoff lists it.
 ### C4. What is frozen
 
 Every record this code allocates is frozen before it is returned: each
-cursor, each step, each `MalformedText` and each `Position`. No exported
+cursor, each step, each `MalformedText` and each `Position`, and the
+`Some` that `positionAt` returns, as `src/domain/Stack.ts` freezes the
+`Some` it builds. Effect's shared `Option.none()` is never frozen. No exported
 function takes an array or an object, so no caller's value is kept or
 changed.
 
@@ -123,8 +129,12 @@ Both modules are new, so a test that imports one fails first on the
 missing module. After writing a test file, write the module's exports as
 typed placeholders that compile, then show a failing assertion for each
 behavior before writing the code that passes it. A runtime fact fails
-first under `bun run test`, and a type fact as a diagnostic of `bun run
-check`. The handoff gives, for each test file, those failing runs and
+first under `bun run test`. A type fact fails first as a diagnostic of
+`bun run check`, so the first placeholders give the exports deliberately
+wrong types (an offset typed as `number`, say), which the assertions
+refuse, before the correct types go in. Facts that existing code already
+guarantees, such as `Natural` refusing a plain number, are named as
+existing guards and need no failing run. The handoff gives, for each test file, those failing runs and
 what they reported.
 
 ### C6. Not here
@@ -140,21 +150,40 @@ Tests go in `test/format/`.
 
 | Fact | Counterexample that must not pass |
 | --- | --- |
-| Walking `fromString("a𝄞b")` gives the tokens U+0061, U+1D11E and U+0062, then `End`, with `bound` 4, 3, 1 and 0 at each cursor; `next` called twice on one cursor gives equal steps. Empty text gives `End` with `bound` 0. | `bound` counting code points, or left at the full length; a pair split into two tokens; a phantom cursor for empty text. |
-| F4, the cursor's half (design 9.3): `fromString("x\uD800")` gives the token `x`, then `Error` with unit U+D800 at `utf16Offset` 1; `fromString("\uD800x")` gives `Error` at 0 first. A lone low surrogate, a high surrogate before a non-surrogate, a high one at the end, and two low surrogates in a row each give `Error` with the right unit and offset, after every token before them. | Decoding the whole text first (an error before `x`); the offset counted in code points; a low-low sequence read as a pair. |
+| Walking `fromString("a𝄞b")` gives the tokens U+0061, U+1D11E and U+0062, then `End`, with `bound` 4, 3, 1 and 0 at each cursor. Empty text gives `End` with `bound` 0. `fromString("a\uFFFDb")` gives U+FFFD as an ordinary token. Calling `next` twice on a cursor gives equal steps, for a `Token`, an `Error` and an `End` step alike. | `bound` counting code points, or left at the full length; a pair split into two tokens; a phantom cursor for empty text; U+FFFD refused. |
+| Laziness, observed: with `decodeAt` wrapped in a spy (`vi.mock` of `src/format/codePoint.ts` that counts calls and calls through), `fromString` on a 1,000-unit text calls it zero times, each `next` calls it exactly once, at its own index, and reading the first token of `"x\uD800"` never decodes index 1. | A cursor that decodes every unit when built and hands back stored steps in order; a `next` that decodes ahead. |
+| F4, the cursor's half (design 9.3): `fromString("x\uD800")` gives the token `x`, then `Error` with unit U+D800 at `utf16Offset` 1; `fromString("\uD800x")` gives `Error` at 0 first. A lone low surrogate, a high surrogate before a non-surrogate, a high one at the end, and two low surrogates in a row each give `Error` with the right unit and offset, after every token before them. | An error reported before `x`; the offset counted in code points; a low-low sequence read as a pair. |
 | `rest` of a token is the cursor at the next index: after a pair, two units on, so `fromString("𝄞\uD800")` gives U+1D11E, then `Error` at offset 2. | `rest` one unit on after a pair (a spurious error at offset 1). |
-| F2: design 9.2's table for `"a\u{1D11E}\r\nb"`, all six rows with all four fields, and `"a\rb"` with `b` at line 2, column 1, offset 2. A lone `\r` at the end gives the end at line 2, column 1. U+2028, U+2029 and U+0085 each leave the line unchanged. | M18 (`\r\n` counted as two breaks); `\r` not a break when alone; the break placed on the next line; a column counted in UTF-16 units. |
-| `positionAt` past the end gives none; at the number of code points it gives the end; with a lone surrogate before the offset it gives none; at an offset before the surrogate it gives that position. | A clamped or invented position past the end; malformed text skipped. |
-| F3, against an independent oracle: with a fixed seed and at least 2,000 well-formed strings of up to 40 code points over `a`, `𝄞`, `\r`, `\n`, U+2028 and U+0085, every offset from 0 to the end has the position an oracle computes from `Array.from(text)` by its own scan of breaks, without calling `positionAt` or `decodeAt`. | Any position rule that differs from 9.2 on some generated string. |
-| Stack safety: `fromString` over 100,000 code points mixing one-unit and two-unit ones is built and walked to `End`, and `positionAt` on text of 100,000 lines reaches its end, each stated with `expect(...).not.toThrow()`, with the result then checked. | A builder or walk that recurses once per unit. |
-| Freezing, each on its own: a cursor, a `Token`, `Error` and `End` step, a `MalformedText` and a `Position`, each checked with `Object.isFrozen` and with a write that returns `false`. The control for each is a fresh object with the same keys as writable data properties (`Object.fromEntries` of its own entries), on which the same write returns `true`. | Each `Object.freeze` removed one at a time. |
-| The types: `fromString`'s result is exactly `Cursor<CodePoint, MalformedText>`; `MalformedText` and `Position` are exactly as C1 gives them, their counts `Natural`; a plain `number` is not a `Natural` offset. | A field typed as `number`; the error type widened to `unknown`. |
+| F2: design 9.2's table for `"a\u{1D11E}\r\nb"`, all six rows with all four fields, and `"a\rb"` with `b` at line 2, column 1, offset 2. A lone `\r` at the end gives the end at line 2, column 1. U+2028, U+2029 and U+0085 each leave the line unchanged; U+FFFD is an ordinary column. | M18 (`\r\n` counted as two breaks); `\r` not a break when alone; the break placed on the next line; a column counted in UTF-16 units. |
+| The boundaries of `positionAt`, as (offset, UTF-16 offset, line, column): `""` at 0 is (0, 0, 1, 1) and at 1 none; `"\uD800"` at 0 is (0, 0, 1, 1); `"𝄞\uD800"` at 1 is (1, 2, 1, 2) and at 2 none; `"\r\uD800"` at 1 is (1, 1, 2, 1). Past the end of well-formed text it gives none, and at the number of code points the end. | A clamped or invented position past the end; malformed text skipped; no position at the first lone surrogate itself. |
+| Bounded work: with the same spy, `positionAt` at offset 3 in a text of 100,000 code points calls `decodeAt` exactly 3 times. | A scan of the whole text for every request, or a cache built from one. |
+| F3, against an independent oracle: with a fixed seed and at least 2,000 well-formed strings of up to 40 code points over `a`, `𝄞`, `\r`, `\n`, U+2028 and U+0085, every offset from 0 to the end has the position an oracle computes from `Array.from(text)` by its own scan of breaks, without calling `positionAt` or `decodeAt`. The oracle decides whether a `\r` ends a line by looking at the following code point, also when that code point lies past the requested offset. | Any position rule that differs from 9.2 on some generated string. |
+| Stack safety: one `expect(...).not.toThrow()` holds building and walking to `End` a `fromString` cursor over 100,000 code points, mixing one-unit and two-unit ones. Another holds `positionAt` reaching the end of a text of 100,000 lines. Each result is then checked. | A builder or walk that recurses once per unit. |
+| Freezing, each on its own: the first cursor, a rest cursor, the cursor of empty text, one step of each kind, a `MalformedText`, a `Position` and the `Some` around it. Each is checked with `Object.isFrozen` and with a write that returns `false`. `Option.none()` stays unfrozen. The control for each is a fresh object with the same keys as writable data properties (`Object.fromEntries` of its own entries), on which the same write returns `true`. | Each `Object.freeze` removed one at a time; Effect's `None` frozen. |
+| The types: `fromString` is exactly `(text: string) => Cursor<CodePoint, MalformedText>`, and `positionAt` exactly `(text: string, offset: Natural) => Option.Option<Position>`; `number` is not assignable to `positionAt`'s offset parameter; `MalformedText` and `Position` are exactly as C1 gives them. | An offset or field typed as `number`; the error type widened to `unknown`. |
 
 Type facts use `expectTypeOf`, with `.toEqualTypeOf` for an exact type
 and `.not.toExtend` for a refusal, since the lint bans
 `@ts-expect-error`. The coordinator plants every counterexample in an
 isolated copy after the handoff. In the handoff, name the test that
 should catch each.
+
+## Task review
+
+Codex reviewed the first version at `8363064` (`mxtotbcl-we6pkl`) and
+asked for changes. The coordinator settled each without a product
+decision:
+
+- F1: C3 gives the position at the first lone surrogate, and the table
+  has the review's boundary fixtures.
+- F2: C4 freezes the `Some` that `positionAt` returns.
+- F3 and F7: the table counts calls to `decodeAt` through a spy, for the
+  cursor's laziness and for `positionAt`'s work up to the offset.
+- F4: the table accepts a literal U+FFFD through both modules.
+- F5: the table repeats reads and checks freezing on every kind of
+  cursor and step.
+- F6: the table asserts both functions' exact signatures.
+- F8: C5 says how a type fact fails first.
 
 ## Rules
 
