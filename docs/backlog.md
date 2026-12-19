@@ -91,6 +91,18 @@ budget as far as its local helpers need, since design 11.2 allows no
 other top-level function there; its TSDoc says so. M1 splits into M1a
 (`lowerAlts`) and M1b (the walk inside `lowerExpr`) for T07's inventory.
 
+T04a1 (`docs/plans/2026-12-18-t04a1-lowering-task.md`) landed on
+2026-12-18 as `7ff6dc8`, from session `mxttw5ek-2z2ua6`, after one
+correction. Codex implemented and Claude reviewed, by the owner's choice.
+The coordinator planted 29 faults and 28 were caught. The miss was a
+lowering walk that recurses once per node: the 4,096-element tests fit
+Bun's stack, so ruling R12 added a 100,000-alternative test, which fails
+with RangeError against that walk (R13). The gate found nothing. The
+other ten T04 drafts are in the coordinator's checks folder
+(`T04/draft-*.md`); each is reconciled against the landed code before
+its own task review, and T04f3's procedure goes through
+`adversarial-procedure-review` before its session. T04g is next.
+
 ## Bootstrap exceptions
 
 None remain. The axioms gate checks `proofs/heald` on every run, and the
@@ -148,7 +160,10 @@ TSDoc gate requires `src/` and at least one documented export.
   needs Node in CI, or a lint rule against self-recursion in `src/`.
   The owner chose running them under Node as well (2026-12-18), as a
   small task after T08b, and asked whether to require trampolining; see
-  the coordinator's answer in that task.
+  the coordinator's answer in that task. T04a1's 100,000-alternative
+  test builds its choice with `oneOf(...alternatives)`, a call with
+  100,000 arguments; under Node, check that V8 accepts it, or build the
+  test's choice another way.
 
 ## Waiting on the skills repository
 
