@@ -79,6 +79,18 @@ is in the coordinator's checks folder (`T04/phase1-answer.md`). Decisions:
    explicit work list, so a long literal cannot overflow the stack. A
    long literal is measured before balancing `string` is reconsidered.
 
+T04a1's task review (owner, 2026-12-18): a grammar too large to unfold
+into one array, and a sparse array given to a builder, are outside the
+domain and stated in TSDoc; no refusal is added. Open: whether the Domain
+builders (`oneOf`, `fromList` and the other array-taking builders)
+should refuse an array with holes, which TypeScript types as dense
+without a cast; that would turn total builders into ones returning a
+`Result`. Decide before 1.0. In `src/features`, a function that mirrors
+a Lean definition may exceed the readable-functional-code declaration
+budget as far as its local helpers need, since design 11.2 allows no
+other top-level function there; its TSDoc says so. M1 splits into M1a
+(`lowerAlts`) and M1b (the walk inside `lowerExpr`) for T07's inventory.
+
 ## Bootstrap exceptions
 
 None remain. The axioms gate checks `proofs/heald` on every run, and the

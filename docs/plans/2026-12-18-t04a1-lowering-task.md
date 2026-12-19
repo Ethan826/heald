@@ -64,6 +64,12 @@ task.
   tampering with source nodes, patched built-ins and `Proxy` wrappers
   around heald's objects. Design 5.2, lines 419–433, governs the trust
   boundary.
+- Also outside the domain, by the owner's ruling of 2026-12-18 (C11):
+  a source whose unfolded occurrence count is too large for one
+  JavaScript array or for memory, such as `zip(g, g)` nested 32 times
+  over one shared `g`; and sparse arrays, an array with holes passed to
+  a builder (`oneOf`, `fromList`) or to `lowerAlts`, which TypeScript
+  types as dense without a cast. `lower`'s TSDoc states both.
 
 ## Rulings (coordinator, 2026-12-18; all settled)
 
@@ -398,6 +404,65 @@ The correspondence table, its gate and its planted-defect coverage
 test come in T07. This slice supplies the lowering's annotations and
 the catching tests.
 
+### C11. Owner rulings from the task review (2026-12-18)
+
+- Representability (task review F1): a source whose unfolded occurrence
+  count exceeds what one JavaScript array or memory can hold is outside
+  the domain, as T08b put strings of 2^53 units outside it. No refusal
+  is added; the approved Lean `lower` has none. `lower`'s TSDoc says so.
+- Sparse arrays (task review F2): an array with holes is outside the
+  domain, like a cast, since TypeScript types it as dense. `lower`'s
+  TSDoc says so. Whether the Domain builders should refuse holes is in
+  the backlog for a later decision; this task leaves the builders as
+  they are.
+- Declaration budget (task review F3): design 11.2 puts every top-level
+  function of `src/features` in the correspondence inventory, each with
+  a Lean counterpart, so lowering's traversal helpers stay local to the
+  function that uses them. The readable-functional-code budget of 30
+  lines and eight local bindings per declaration gives way for that one
+  function, `lowerExpr`, and only as far as its local helpers need. Its
+  TSDoc says why and cites design 11.2. No lint rule enforces the budget,
+  and inline lint directives are off (`noInlineConfig`), so there is no
+  directive to write. Keep each local helper small and named, and keep
+  `lower` and `lowerAlts` within the budget.
+
+### C12. Coordinator rulings from the task review (2026-12-18)
+
+- M1 has two sites (F4). `lowerAlts` lowers a list of alternatives
+  directly; inside `lowerExpr`, the walk schedules an `Alt`'s children
+  on its work list without calling `lowerAlts`, so that nesting depth
+  cannot grow the stack. Each site gets its own planted defect, "drops
+  the last alternative of a choice with three or more": M1a in
+  `lowerAlts`, caught by the direct `lowerAlts` test; M1b in the walk,
+  caught here by the structural tests through `lower` and `lowerExpr`,
+  and by K10 in T04a2. The split is recorded for T07's inventory.
+- Star productions through `productions` (F5): the repetition fixture
+  asserts the complete global production list, both star productions
+  included, which also catches M66.
+- Separating fixtures (F6): add record keys whose written order differs
+  from JavaScript's enumeration order (an integer-like key after a
+  string key) and unusual rule names kept verbatim (an empty name, one
+  with a slash, one with non-ASCII letters); a choice inside a choice,
+  the inner one with three alternatives; `many(pure(0))`; an edit that
+  changes the size of a rule before an unchanged rule, whose ids and
+  shapes must stay equal; and a terminal class whose value is
+  `undefined`, kept by identity.
+- Caller-owned values (F7): after lowering, a write to the retained pure
+  value, to a property set on an action and to the caller's alternatives
+  array each succeeds; a caller's path array given to `lowerExpr` and to
+  `lowerAlts` stays writable, and changing it leaves the result's paths
+  unchanged.
+- Timeouts (F8): the deep-literal and wide-choice tests each pass an
+  explicit per-test timeout of 30,000 milliseconds as vitest's third
+  argument; no global configuration changes. The handoff reports each
+  test's measured time.
+
+## Task review
+
+Codex reviewed the first version at `3e7e63b` (`mxttci1w-jpkrac`) and
+asked for changes. The owner settled F1 to F3 (C11) and the coordinator
+F4 to F8 (C12).
+
 ## Tests
 
 Use hand-written expected records constructed independently of the
@@ -411,7 +476,7 @@ implementation.
 | **M65, direct alternative production identity.** `shapeProductions` of the lowered root of `oneOf(pure(1), pure(2))` gives exactly alternatives zero and one, with respective right-hand sides naming children zero and one. Test this helper independently of `productions`. | Alternative indices begin at one, or are interchanged despite correct child paths. M65 is design 15.3, line 4810. |
 | **M29, nonfirst start.** Lower the heterogeneous `numbers` fixture. The first rule's root is `num`, both rule bodies occur, and the start is exactly `list/[]`. Also use an ordered two-rule list whose second rule is the start. | Selecting the first rule's root as start or placing the start rule first by reordering the node list. M29 is design 15.3, line 4746. |
 | **M30, sequence order.** For `zip(char("a"), char("b"))`, assert all three nodes, the sequence's left and right fields, the terminal class at each child path and the complete sequence production's right-hand side. | Reversing the references in the sequence shape while leaving the child nodes in their correct order. M30 is design 15.3, line 4747. |
-| **M1, nested alternatives.** Lower a choice with three distinguishable alternatives, at least one with descendants. Assert the entire ordered preorder list and the root's three child ids and productions. Repeat the three-alternative case directly through `lowerAlts` with a nonempty prefix and starting index two. | A traversal that drops the last alternative; one that restarts the supplied index at zero; one that emits siblings before their descendants. M1 is design 15.3, line 4748. |
+| **M1a and M1b, nested alternatives.** Lower a choice with three distinguishable alternatives, at least one with descendants. Assert the entire ordered preorder list and the root's three child ids and productions. Repeat the three-alternative case directly through `lowerAlts` with a nonempty prefix and starting index two. | A traversal that drops the last alternative; one that restarts the supplied index at zero; one that emits siblings before their descendants. M1 is design 15.3, line 4748. |
 | Empty root path, nonempty prefix, empty alternatives and one alternative. Exercise `lowerExpr` and `lowerAlts` directly, including `lowerAlts` of an empty list with a nonzero index. | A helper that ignores the supplied path; one that invents an alternative; a `lowerAlts` result with an enclosing choice node. |
 | All eight shape cases. Include a `Map` with a hidden input type, `Label(Many(terminal))`, an empty terminal class and an empty choice. Assert both `Star` productions, stop at zero and repeat at one with child followed by self. | An erased wrapper; an empty class read as an empty production; repetition replaced by one match; an epsilon production for an empty choice. |
 | A reused source object at two choice positions creates two distinct occurrence ids and two alternatives, even when the source object is identical. An edit to another rule leaves the unaffected rule's ids equal. | Deduplicating by source object or by expression equality, or using a grammar-wide serial number as a node path. |
