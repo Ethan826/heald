@@ -288,6 +288,18 @@ TSDoc gate requires `src/` and at least one documented export.
   `@stylistic/space-infix-ops`, or a formatter check), together with
   the blank-line rule asked for above.
 
+- Batch margins (2026-12-20). `bun run test` failed on main while other
+  sessions loaded the machine (load average 40 to 46): K10 family E
+  batches that take 12 to 18 seconds unloaded passed their 60-second
+  limit, at about 77 seconds. The batches were sized from an unloaded
+  rehearsal with a margin of three to five. With the owner's OK, K10's
+  batches went from 2,000 cases to 250 and O1's from 10,000 grammars to
+  1,250, under a 60-second limit each (O1's was 90), with coverage and
+  denominators unchanged. A first cut to 500 and 2,500 still took up to
+  10.4 seconds in a full parallel run, so both were halved again. Size
+  future batches the same way: the time in a full `bun run test` at
+  most a tenth of the limit.
+
 ## Waiting on the skills repository
 
 - `check-axioms.sh` counts as theorems the field accessors of a

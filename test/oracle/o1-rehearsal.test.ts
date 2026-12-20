@@ -47,7 +47,7 @@ it("O1's denominator: the batches tile the whole family", () => {
   batches.forEach(([from], index) => {
     if (index > 0) expect(batches[index - 1]?.[1]).toBe(from)
   })
-  expect(batches).toHaveLength(17)
+  expect(batches).toHaveLength(135)
 }, 60_000)
 
 it("O1's comparison fails with its diagnostic on a wrong answer", () => {

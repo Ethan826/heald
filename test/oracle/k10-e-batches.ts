@@ -6,8 +6,14 @@ import { familyE } from "./families.ts"
 import { census, compareGenerated, report } from "./k10-generated.ts"
 import { familySize, idOf } from "./o1-batches.ts"
 
-/** Rehearsal: 100 E cases took 689 ms; each batch has ample margin. */
-const batchSize = 2_000
+/**
+ * 250 cases per batch. In a full `bun run test`, a batch of 500 took up
+ * to 10.4 seconds, so a batch of 250 stays near a tenth of its 60-second
+ * limit, which leaves room for a machine slowed several times over by
+ * other work (2026-12-20). Reaching a batch's range by dropping the cases
+ * before it costs about 70 ms for the whole family.
+ */
+const batchSize = 250
 const timeout = 60_000
 const groups = 8
 

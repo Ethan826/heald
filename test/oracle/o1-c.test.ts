@@ -1,7 +1,6 @@
-import { it } from "vitest"
-import { batchTimeout, runBatch } from "./o1-batches.ts"
+import { o1Group } from "./o1-batches.ts"
 
-// O1 over family E, batches 9 to 12 of 17 (C7, F11).
-for (const batch of [9, 10, 11, 12]) {
-  it(`O1 batch ${String(batch)}`, () => { runBatch(batch) }, batchTimeout)
-}
+// O1 over family E: the batches whose number leaves 2 on division by
+// four. The four files run side by side in Vitest's workers and together
+// cover every batch (C7, F11).
+o1Group(2)

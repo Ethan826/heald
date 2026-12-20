@@ -1,5 +1,5 @@
 import { Iterable, Result } from "effect"
-import { assert, expect } from "vitest"
+import { assert, expect, it } from "vitest"
 import type { EKind } from "./description.ts"
 import { familyE, type GeneratedCase } from "./families.ts"
 import { compareCases, diagnostic, type Tally } from "./o1.ts"
@@ -10,20 +10,24 @@ export const pool = 410
 /** The number of grammars of family E, as T04g measured it (C8). */
 export const familySize = pool + pool * pool
 
-/** Grammars per O1 batch. */
-export const batchSize = 10_000
+/**
+ * Grammars per O1 batch: 1,250. In a full `bun run test`, with the other
+ * workers running beside it, a batch of 2,500 took up to 10.4 seconds, so
+ * a batch of 1,250 stays near a tenth of its limit, which leaves room for
+ * a machine slowed several times over by other work (2026-12-20).
+ */
+export const batchSize = 1_250
 
 /** The deterministic batches `[from, to)` of family E's ordinals (F11). */
 export const batches: ReadonlyArray<readonly [number, number]> =
   Array.from({ length: Math.ceil(familySize / batchSize) }, (_, batch) =>
     [batch * batchSize, Math.min(familySize, (batch + 1) * batchSize)])
 
-/**
- * The per-batch timeout: three times the slowest measured batch, about
- * 20 seconds for 10,000 two-rule grammars at 1.9 ms each, plus margin
- * (C8, F11).
- */
-export const batchTimeout = 90_000
+/** The per-batch timeout, the 60-second ceiling of C8 (C8, F11). */
+export const batchTimeout = 60_000
+
+/** The number of worker files the batches are spread over. */
+export const o1Groups = 4
 
 /** The id T04g's generator gives the grammar at an ordinal. */
 export const idOf = (ordinal: number): string => ordinal < pool
@@ -54,6 +58,17 @@ export const compared = (
   if (Result.isFailure(result)) expect.fail(diagnostic(result.failure))
   assert(Result.isSuccess(result))
   return result.success
+}
+
+/**
+ * Register every batch whose number leaves `group` on division by
+ * `o1Groups`, so the four worker files together run every batch (F11).
+ */
+export const o1Group = (group: number): void => {
+  for (const batch of batches.keys()) {
+    if (batch % o1Groups !== group) continue
+    it(`O1 batch ${String(batch)}`, () => { runBatch(batch) }, batchTimeout)
+  }
 }
 
 /** Run one batch in full, check its counts and print its time (F11). */
