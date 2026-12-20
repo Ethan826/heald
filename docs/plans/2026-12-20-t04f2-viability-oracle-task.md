@@ -428,23 +428,20 @@ settled by the coordinator in the question below. Report the
 number of grammars, enumerated strings, distinct prefix queries,
 positive witnesses checked and independent productivity queries.
 
-For the proposed population of at most 510 grammars, with prefix
-length four:
+For all of family E (C9), with prefix length four:
 
-- There are 31 prefixes through length four over two kinds, at
-  most 15,810 initial queries.
-- There are 255 strings through length seven, at most 130,050
-  grammar/input membership queries before witness checks.
-- A complete member has at most eight prefixes. Reuse results
-  within a grammar, including span results already computed for
-  identical inputs.
-- Every grammar has at most six lowered nodes, so a tree-existence
-  check has at most six nonterminal levels.
+- 168,510 grammars, each with 31 prefixes: 5,223,810 initial prefix
+  queries.
+- 255 strings through length seven per grammar: 42,970,050
+  membership queries before witness checks.
+- 960,570 defined lowered rows across the family, each with a
+  productivity comparison.
+- A complete member has at most eight prefixes. Reuse results within
+  a grammar, including span results already computed for identical
+  inputs.
 
-Expect the unit tests to finish within 60 seconds. Rehearse O3
-before authorizing the full exhaustive run. The coordinator must
-settle a measured runtime allowance if that run needs more than
-60 seconds. The finite grammar and input counts establish the
+Expect the unit tests to finish within 60 seconds. The O3 batches
+follow C9 and C10. The finite grammar and input counts establish the
 coverage floor. A timeout does not establish a negative answer or
 permit an incomplete run.
 
@@ -467,6 +464,53 @@ permit an incomplete run.
   projected full run exceeds ten minutes, still implement and run it in
   full, and report the measurements in the handoff for the owner; never
   remove a grammar, prefix or string to save time.
+
+### C10. Coordinator rulings from the task review (2026-12-20)
+
+Codex reviewed the task at `da904a4` (`mxwflxco-kcwsad`) and asked for
+changes. None needed a product decision.
+
+- Denominators (F1). O3 covers all of family E (C9): 168,510 grammars,
+  5,223,810 initial prefix queries, 42,970,050 membership queries and
+  960,570 productivity comparisons. Each batch asserts its own
+  case-id range and counts, and a test asserts that the batches tile
+  the family exactly once with these totals.
+- Fixtures (F2). Build family E's cases with `buildGrammar` and
+  `eAlgebra`'s success value. The separating fixtures may be lowered
+  forms or rule sets built by hand, each with its own lawful algebra.
+- Witnesses (F3). For productivity, a candidate is tried in production
+  order, then in ascending split order; the first shortest witness
+  found is kept, and an equal-length later candidate never replaces
+  it. For viability, the first witness in that same order is kept and
+  never replaced. The sequence query recomputes from the completed
+  table in the same order. Where several continuations are valid, a
+  test checks that one exists and that the span oracle accepts the
+  prefix followed by it, unless the fixture has exactly one.
+- Tokens (F4). Token membership and equality are decided by the
+  supplied algebra alone; payloads matter only as far as the algebra
+  lets them.
+- Sizes (F5). Every candidate, assembled witness and span count must be
+  representable; running out of memory or time is never read as a
+  negative answer, and a test never treats a timeout as one.
+- Tie policy and late improvement (F6). Add a test where two candidates
+  of equal length exist and the first in order is kept; a test where a
+  viability witness found early is kept when a later one exists; a
+  fixture where every node is already productive and a shorter witness
+  arrives only in a later round; and a continuation longer than seven
+  tokens.
+- Edge cases (F7). Add: an `undefined` token admitted by the algebra;
+  an empty lowered form; an absent start; two nodes of one rule that
+  differ only in path; node queries at a nonzero offset and past the
+  prefix; a failing sequence query; each returned record frozen; and
+  caller-owned tokens and classes kept by identity and left writable.
+- Bounds (F8). Add a regression that needs the full `L · m + 1` prefix
+  rounds, a stack test of a 100,000-symbol sequence query inside
+  `not.toThrow`, and an isolated test that the exact tables keep the
+  cells T04f1's `exact-keys.test.ts` would merge apart.
+- The harness (F9). Show the O3 comparison failing on a wrong positive
+  witness and on a false negative prefix answer, fed in deliberately;
+  run productivity at full height for every defined node; and assert
+  zero excluded or duplicated cases.
 
 ## Rules
 
