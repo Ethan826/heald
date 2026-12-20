@@ -43,7 +43,8 @@ start with T04f1. heald's tarlatan wrapper moves from v0.3.12 to v0.3.13
 after T04g lands. Before heald's first draw (owner, 2026-12-19): heald's code
 tasks are enrolled in wave 1, and the study may push T04f1's draw,
 outcome and any deviations to the `measurement-anchors` branch of
-tarlatan's repository.
+tarlatan's repository. The wrapper moved to tarlatan v0.3.14 (pin `91fe65e`) on
+2026-12-20 with the owner's OK, at a step boundary.
 
 Records commits (owner, 2026-12-18): a records commit that changes only
 Markdown runs `bun run check` and `bun run test`, not `bun run proofs`,
