@@ -153,6 +153,21 @@ against its restored flat key. The coordinator misread one line in its
 first planted-fault ruling and corrected it (R17, R18). The full O1 run
 adds about a minute to `bun run test`. T04a2 is next.
 
+T04a2 (`docs/plans/2026-12-19-t04a2-source-interpreter-task.md`) landed
+on 2026-12-20 as `5847a24`, from session `mxv26cbz-fa4wmq`, the second drawn
+session: Codex implemented, Claude corrected and reviewed (receipts
+beside the task file); the study recorded both outcomes as successes,
+after one correction. K10 catches every lowering fault it exists for
+(M1b, M29, M30) through its own tests. The source and lowered sides share
+one counting core, so faults there are invisible to K10; the
+coordinator's planted faults found three (a count by maximum, the
+10,000 boundary, only first trees kept) and three unfrozen records,
+and the correction's direct tests catch them all. The planted-fault run
+was stopped twice for low memory, caused by the coordinator's own
+count fault making a 2^32-tree test build every tree; the witnesses
+therefore leave out the two 2^32-tree tests. The full suite takes about
+five minutes. T04f2 is next.
+
 ## Bootstrap exceptions
 
 None remain. The axioms gate checks `proofs/heald` on every run, and the
@@ -265,6 +280,13 @@ TSDoc gate requires `src/` and at least one documented export.
   JIT miscompile of Effect code (`docs/dependency-intake.md`). CI pins
   1.5.0. T04f1's recursive-search fault is planted again on 1.5.0 as
   part of that session's own planted-fault run.
+
+- T04a2's gate noted `const picks =(size` in
+  `test/oracle/tree-count.test.ts:28`, with no space after `=`; no gate
+  enforces spacing around operators. Fix it in the next code commit,
+  and ask the skills repository for a formatting rule (ESLint's
+  `@stylistic/space-infix-ops`, or a formatter check), together with
+  the blank-line rule asked for above.
 
 ## Waiting on the skills repository
 
