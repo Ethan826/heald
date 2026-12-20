@@ -27,7 +27,12 @@ const collect = <T, Value>(
   visit: (item: Value) => Matches<T>,
 ): Matches<T> => Option.map(Option.all(Arr.map(items, visit)), Arr.flatten)
 
-const invoke = (
+/**
+ * Invoke a stored source action after name lookup erased its input type.
+ * This untyped boundary is confined to test interpreters of Lean seval;
+ * callers supply the values of the referenced rules in the value domain.
+ */
+export const invoke = (
   action: (...args: ReadonlyArray<never>) => unknown,
   args: ReadonlyArray<unknown>,
 ): unknown => Reflect.apply(action, undefined, args)
