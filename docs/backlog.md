@@ -44,7 +44,8 @@ after T04g lands. Before heald's first draw (owner, 2026-12-19): heald's code
 tasks are enrolled in wave 1, and the study may push T04f1's draw,
 outcome and any deviations to the `measurement-anchors` branch of
 tarlatan's repository. The wrapper moved to tarlatan v0.3.14 (pin `91fe65e`) on
-2026-12-20 with the owner's OK, at a step boundary. Wave 1's implementer cap (12 draws, across every target) was
+2026-12-20 with the owner's OK, at a step boundary, and to v0.3.15 (pin
+`3df3c4e`) on 2026-12-21, between sessions, with the owner's OK. Wave 1's implementer cap (12 draws, across every target) was
 reached at T04f2's draw on 2026-12-20; the owner opted T04f2 out, logged
 with the study's opt-out command, and ran it with fixed roles (Codex
 implements and corrects, Claude reviews). Later tasks follow the same
@@ -360,6 +361,15 @@ TSDoc gate requires `src/` and at least one documented export.
   batch time with the stated target, per oracle, and stop when one
   misses; review briefs cite the measured ruling in place of the
   handoff's figures.
+- Suite split (owner, 2026-12-21). T04f2's push took 83 minutes 47
+  seconds of tests in CI against 19 minutes 16 seconds locally. The owner
+  chose to split the family E oracles: `bun run test` runs a fixed
+  stratified sample of family E, and `bun run test:exhaustive` runs all
+  168,510 grammars; `verify`, and so the owner's check and CI, runs both
+  on every code commit. Markdown-only records commits skip the
+  exhaustive run, as they skip the proofs. Task T04s
+  (`docs/plans/2026-12-21-t04s-suite-split-task.md`) also makes O3
+  faster by two exact reuses and sizes every batch to the margin rule.
 
 ## Waiting on the skills repository
 
