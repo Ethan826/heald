@@ -57,8 +57,9 @@ added up to 6,567 seconds, O1's to 689, K10 E's to 2,187 and K10 R's to
   and every two-rule grammar whose pool indices `i` and `j` (the id
   `E:2:i:j`) satisfy `(i + j) % 16 === 0`: 10,914 grammars, as the
   coordinator counted them. Each pool rule then appears as the first
-  rule and as the second. Pin the size as a literal in a test, and assert that every pool index
-  occurs in both positions.
+  rule and as the second. Pin the size as a literal in a test, assert
+  that every pool index occurs in both positions, and pin the sample's
+  exact membership as R4 states.
 - O1, K10 E and O3 run that same sample in `bun run test`, in batches
   that tile it, with every per-grammar count asserted as today.
 - `bun run test:exhaustive` runs the batches as they are today (after
@@ -66,11 +67,7 @@ added up to 6,567 seconds, O1's to 689, K10 E's to 2,187 and K10 R's to
   O1's 36 inputs and 220 spans per row; K10 E's 14,154,840 entries;
   O3's 5,223,810 prefix queries, 42,970,050 membership queries and
   960,570 productivity comparisons.
-- The partition is a gate. A test in `bun run test` lists every test
-  file under `test/` and checks that each is run by exactly one of the
-  two commands, by the same rule the commands use (a file naming
-  convention or a directory). Give it a must-fail case: a file that
-  matches neither, or both.
+- The partition is a gate, as R6 states.
 - `test:exhaustive` is a package script with no globs on the command
   line beyond what `package.json` holds, as AGENTS.md requires.
 
@@ -91,6 +88,7 @@ argument for each.
   prefix query for `q` from `viability(x).node({ node: start, offset:
   |x| - |q| })`, for any computed `x` that ends with `q`. Check that the
   loop bound for `x` is at least the bound for `q`.
+- The optional table has a precondition, as R3 states.
 - A differential test compares each reuse with the direct call
   (`viability(grammar, algebra, q)` with no table) on the viability
   fixtures, the catalog grammars and the sample of S1, on every queried
@@ -106,8 +104,10 @@ argument for each.
 
 Every batch of O1, K10 E, K10 R and O3, in both commands, takes at most
 6 seconds against its 60-second limit in a full local run of its
-command (`docs/backlog.md`, "Batch margins"). K10 R's 41 batches of 50
-took up to 20.8 seconds; size them for the margin. Keep each batch's
+command (`docs/backlog.md`, "Batch margins"). K10 R's 40 batches of 50
+took up to 20.8 seconds; size them for the margin. The rule covers every
+batch, including O3's context batches and any new differential batches
+(R9). Keep each batch's
 own count assertions and each family's total.
 
 The coordinator's check measures every batch's time and stops on a
@@ -119,16 +119,84 @@ command as measured in your full runs.
 - The sample test of S1: its pinned size, both positions of every pool
   index, and the tiling of its batches.
 - The partition gate of S1 with its must-fail cases.
-- The differential tests of S2, written first and run red against a
-  deliberately wrong reuse (offset off by one, restriction to
-  `[0, j + 1)`) in a scratch copy, then green.
+- The differential and routing tests of S2, as R1 and R7 state,
+  written first and run red against a deliberately wrong reuse in a
+  scratch copy, then green.
+- The registration check of R5, with its controls.
 - The existing tiling and total tests, unchanged in what they assert.
+
+## Rulings from the task review (coordinator, 2026-12-21)
+
+Task review `mxxtkhoe-42ewv1` found nine defects in the task. All are
+settled here, within the owner's decision of 2026-12-21.
+
+- R1 (F1). Restricting a table to `[0, j + 1)` cannot fail, since
+  `prefix-rows.ts` lines 57 to 59 read only spans that end before `j`.
+  Test the restricted view directly: a span that ends at `j + 1` must
+  be absent from it, and the empty span at `j` must be present. For the
+  differential test's red run, use a mutant that drops a needed fact
+  (a view restricted to `[0, j - 1)`) and the offset mutant: the
+  suffix `ab` of `cab` on the `abc` fixture (`viable-fixtures.ts` lines
+  37 to 39) must give `c`, and one offset later gives none.
+- R2 (F2). O3 may keep the membership span tables it builds, and
+  `viability`'s body may change to use a supplied table. Nothing else
+  in `viable.ts` changes.
+- R3 (F3). A supplied table must have been built by `derive` for the
+  same grammar and algebra, either for the same input or for a longer
+  word that the input is a prefix of, seen through the restricted view.
+  State this in the TSDoc. The view keeps every span inside `[0, j]`,
+  empty spans at `j` included.
+- R4 (F4). Residues 1 and 15 also give 10,914 grammars with every index
+  in both positions, so the size alone does not pin the sample. Pin the
+  SHA-256 of the sample's ids in ordinal order, joined by a line feed:
+  `213fbdc1f5fec36b549428d00b992b33ad16db18eeb6c9add52879779cb849a7`.
+  Also check named members (`E:1:0`, `E:1:409`, `E:2:0:0`,
+  `E:2:1:15`, `E:2:8:8`, `E:2:409:407`) and non-members (`E:2:0:1`,
+  `E:2:1:14`, `E:2:409:409`). The sample's totals, which the reviewer
+  and the coordinator computed independently: 10,914 grammars and
+  61,124 rows; O1 392,904 inputs and 13,447,280 span queries; K10 E
+  916,776 entries; O3 338,334 initial prefixes, 2,783,070 membership
+  queries and 61,124 productivity comparisons. Assert each.
+- R5 (F5). Tiling computed inside one test can pass while a worker file
+  registers the wrong group. For each oracle and each command, check the
+  batches that actually ran: for example, a reporter or a step after
+  Vitest in the package script that reads the completed test names and
+  requires them to tile the population exactly once. The red controls:
+  one worker file registering another's group (a duplicate and an
+  omission), and one worker file removed.
+- R6 (F6). Both scripts read their selection from one place. The gate
+  reads that same place, takes its own inventory of `test/**/*.test.ts`
+  from the file system, and checks that every file falls in exactly one
+  command. It has a scan floor (at least the 92 test files now present),
+  named members of each command, and must-fail controls: a file in
+  neither, a file in both, and a selection that leaves out a named
+  member.
+- R7 (F7). Equal witnesses would also pass if O3 never reused anything.
+  Count the routes through the real O3 harness (for example through
+  `ComparisonOracles`): the direct `viability` calls, the calls with a
+  supplied table, and the answers read at a nonzero offset. Assert
+  that both reuses run, and compare all five coverage fields and the
+  complete set of queried prefixes against a direct reference run.
+  Cover a sparse input list, nonzero offsets and the empty suffix.
+- R8 (F8). Batch-count assertions that only describe the partition, such
+  as `o1-rehearsal.test.ts` line 50, may change with the batch size.
+  Every coverage total stays: the four totals at lines 42 to 44 of
+  that file, K10 R's 2,000 cases, 455,676 entries and 55,676
+  sampled members, O3's injected wrong-answer controls and maximal-table
+  test, and the sequence-query and freezing contracts in
+  `viability.test.ts`.
+- R9 (F9). The margin rule covers every batch. Each batch prints one
+  line that ends `<n> ms` and gives its oracle and its range, so the
+  coordinator's check can read it. There is no wall-time ceiling: the
+  handoff reports each command's time, and the owner sets a ceiling if
+  wanted.
 
 ## Rules
 
 - Change only `test/`, `package.json` (the `test`, `test:exhaustive`
-  and `verify` scripts) and `test/oracle/viable.ts`'s signature for the
-  optional table. Never edit `src/`, `proofs/`, vendored files, lint
+  and `verify` scripts) and, if the partition needs one, a
+  `vitest.config.ts` at the root that both scripts read. R2 authorizes
+  the changes to `viable.ts` and `o3.ts`. Never edit `src/`, `proofs/`, vendored files, lint
   configuration, `.github/`, the design or AGENTS.md. The coordinator
   updates AGENTS.md's command list in the records commit.
 - Write every test before the code it covers.
