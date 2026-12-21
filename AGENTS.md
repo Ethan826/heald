@@ -36,7 +36,8 @@ Features code, the lowering, as a loop over an explicit work list, and
 T04g the generated grammar families E and R that the oracles test on,
 and T04f1 the span oracle and the bounded search that check each other
 on family E (O1), and T04a2 the source interpreter that checks the
-lowering (K10).
+lowering (K10), and T04f2 the productivity and viability oracle (O2,
+O3).
 Next come the other T04 slices in the backlog's order, then T06, rendering,
 T07 and T09, with T05 before fourth-out depends on heald.
 

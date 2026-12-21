@@ -44,7 +44,11 @@ after T04g lands. Before heald's first draw (owner, 2026-12-19): heald's code
 tasks are enrolled in wave 1, and the study may push T04f1's draw,
 outcome and any deviations to the `measurement-anchors` branch of
 tarlatan's repository. The wrapper moved to tarlatan v0.3.14 (pin `91fe65e`) on
-2026-12-20 with the owner's OK, at a step boundary.
+2026-12-20 with the owner's OK, at a step boundary. Wave 1's implementer cap (12 draws, across every target) was
+reached at T04f2's draw on 2026-12-20; the owner opted T04f2 out, logged
+with the study's opt-out command, and ran it with fixed roles (Codex
+implements and corrects, Claude reviews). Later tasks follow the same
+path until the owner and the Tarlatan coordinator start a wave 2.
 
 Records commits (owner, 2026-12-18): a records commit that changes only
 Markdown runs `bun run check` and `bun run test`, not `bun run proofs`,
@@ -168,6 +172,18 @@ was stopped twice for low memory, caused by the coordinator's own
 count fault making a 2^32-tree test build every tree; the witnesses
 therefore leave out the two 2^32-tree tests. The full suite takes about
 five minutes. T04f2 is next.
+
+T04f2 (`docs/plans/2026-12-20-t04f2-viability-oracle-task.md`) landed
+on 2026-12-20 as `73bbed3`, from session `mxwj53ae-54he3i`. It was not
+drawn: wave 1's implementer cap was reached, the owner opted it out, and
+it ran on fixed roles (Codex implemented and corrected, Claude reviewed).
+The coordinator's planted faults were caught 16 of 19 times (R13); R14
+added a harness test that feeds the comparison a productivity
+disagreement in each direction. Review 1 found four defects, one
+correction fixed them, and review 2 and the gate found none. O3 still
+covers all 168,510 family E grammars. The owner's check measured the
+full suite at 19 minutes 16 seconds (R15); the handoff had reported
+10 minutes 57 seconds. The speed task below comes next.
 
 ## Bootstrap exceptions
 
@@ -300,6 +316,50 @@ TSDoc gate requires `src/` and at least one documented export.
   10.4 seconds in a full parallel run, so both were halved again. Size
   future batches the same way: the time in a full `bun run test` at
   most a tenth of the limit.
+
+- Skills v4.0.0 (released 2026-12-20) adds `rigor/no-unbounded-recursion`
+  at error level, with an audit command that every check must run. On
+  heald's main it flags two recursive helpers: `search` in
+  `src/format/codePoints.ts` (binary search over a class's ranges) and
+  `classOf` in `src/format/chars.ts` (balanced unions over a text's code
+  points). Owner, 2026-12-20: rewrite both as iteration, through
+  abstracted looping constructs (Effect's `Iterable.unfold`, `Arr.unfold`
+  or a fold), never `while` or `for` statements and never an approval
+  record. `search` keeps its logarithmic steps; `classOf` unites
+  neighbors in rounds and keeps O(k log k). Do it as one small task after
+  T04f2 lands, then re-vendor v4.0.0 with its audit in `bun run check`.
+  The Node stack-safety gate the owner chose is its own task, right
+  after the recursion rewrite (owner, 2026-12-20); the Skills
+  coordinator says it blocks enrollment.
+- O3's cost (owner, 2026-12-20). T04f2's first attempt ran O3 over all
+  of family E as ruled; `bun run test` grew from about 5 minutes to
+  about 18, and its slowest batch took 19.6 seconds against 60. The
+  owner chose to keep full coverage and make it faster in T04f2's
+  correction (one span-oracle run on each length-7 string answers
+  membership for all its prefixes), with batches split to the margin
+  rule. If the suite is still too slow after that, the owner sees the
+  measurements before any coverage is cut.
+  Outcome: the correction cut O3's summed batch time from 8,880 s to
+  6,567 s, and its slowest batch from 36.2 s to 9.6 s, but the suite
+  still took 19 minutes 16 seconds against about 6 before T04f2, and
+  106 O3 batches took over 6 seconds. The owner chose on 2026-12-20 to
+  land T04f2 as it stood and to make the suite faster in a small task of
+  its own, ahead of the recursion rewrite: speed up O3 again without
+  dropping any case, and split K10's family R batches, 39 of whose 41
+  take over 6 seconds (the slowest 20.7 s), which breaks the margin rule
+  T04a2 set. Every batch must meet the margin rule in a full run, and
+  the owner's check must measure that itself instead of taking it from
+  the handoff.
+- Why the timing slipped through (2026-12-20). T04f2's handoff reported
+  a 10 minute 57 second suite and a 4.5 second slowest batch; the owner's
+  check measured 19 minutes 16 seconds and recorded it as R15, yet both
+  later reviews repeated the handoff's figures, since neither may run
+  the suite. The check script printed the slowest batch of any oracle,
+  not O3's, and compared neither number with the target. Fix: the
+  coordinator's check scripts compare the measured suite time and every
+  batch time with the stated target, per oracle, and stop when one
+  misses; review briefs cite the measured ruling in place of the
+  handoff's figures.
 
 ## Waiting on the skills repository
 
