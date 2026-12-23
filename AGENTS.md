@@ -37,7 +37,7 @@ T04g the generated grammar families E and R that the oracles test on,
 and T04f1 the span oracle and the bounded search that check each other
 on family E (O1), and T04a2 the source interpreter that checks the
 lowering (K10), and T04f2 the productivity and viability oracle (O2,
-O3).
+O3), and T04s split the test command in two.
 Next come the other T04 slices in the backlog's order, then T06, rendering,
 T07 and T09, with T05 before fourth-out depends on heald.
 
@@ -54,10 +54,11 @@ give the reason, and ask the owner.
 ```
 bun run setup        # dependencies, exactly as the lockfiles record them
 bun run check        # tsc, ESLint, the lint-rule, TSDoc and prose gates, the baseline check
-bun run test         # vitest: vendored-copy pins, the artwork, the layer drawing
+bun run test         # vitest: every test, with the oracles on a fixed sample of family E
+bun run test:exhaustive    # vitest: the oracles on all of family E
 bun run proofs       # the Lean axioms gate on its fixtures, then on proofs/heald
 bun run proofs:functions   # the functions stage alone, after a lake build that never cleans
-bun run verify       # check, test and proofs; run before every commit
+bun run verify       # check, test, test:exhaustive and proofs; run before every commit
 bun run diagram      # rewrite docs/diagrams/layers.svg after editing layers.ts
 ```
 

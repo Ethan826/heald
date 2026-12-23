@@ -186,6 +186,19 @@ covers all 168,510 family E grammars. The owner's check measured the
 full suite at 19 minutes 16 seconds (R15); the handoff had reported
 10 minutes 57 seconds. The speed task below comes next.
 
+T04s (`docs/plans/2026-12-21-t04s-suite-split-task.md`) landed on
+2026-12-23 as `11c90e5`, from session `mxxxa2rq-em47lg`, the first heald
+task drawn in the study's wave 2: Codex was drawn to implement and to
+correct, and Claude reviewed. Review 1 found three defects, one
+correction fixed them, and review 2 found none. The final review found
+one minor gap, overruled under the late-findings rule and recorded
+under "Duplicate control" below. In the owner's check of the final tree
+`bun run test` took 505 seconds and `bun run test:exhaustive` 1,637
+seconds, on a machine shared with other sessions; the check of the
+first handoff measured 384 and 1,102. The slowest batches were 5,361 ms
+(K10 family E), 3,032 ms (K10 family R), 2,524 ms (O3) and 1,777 ms
+(O1), against a margin of 6,000. The recursion rewrite comes next.
+
 ## Bootstrap exceptions
 
 None remain. The axioms gate checks `proofs/heald` on every run, and the
@@ -370,6 +383,24 @@ TSDoc gate requires `src/` and at least one documented export.
   exhaustive run, as they skip the proofs. Task T04s
   (`docs/plans/2026-12-21-t04s-suite-split-task.md`) also makes O3
   faster by two exact reuses and sizes every batch to the margin rule.
+- Load failure (2026-12-21). Before T04s, `bun run test` failed on main
+  (`08d5256`) while other sessions held the load average as high as 82:
+  one K10 family R batch passed its 60-second limit, and 746 batches took
+  over 6 seconds. A rerun at a load of 12 passed. T04s split those
+  batches, and the coordinator's scripts now wait for a one-minute load
+  under 12 before a full run.
+- Duplicate control (T04s final review, 2026-12-22). In
+  `test/suite-gates.test.ts`, the control for repeated batches also
+  leaves out a worker's own batches and asserts only that some error
+  exists, so it would pass even if `batchErrors` stopped reporting
+  repeats. Run directly, `batchErrors` does report them in both modes.
+  In the next code task, assert the `unexpected or repeated:` error by
+  name and add a case that repeats a batch and omits none.
+- Skills v5.0.0 (released 2026-12-21) makes literal empty strings, empty
+  arrays and bare fold seeds errors, and adds
+  `rigor/no-string-concatenation`, which exempts test files. Owner,
+  2026-12-21: the re-vendor queued after the recursion rewrite goes to
+  v5.0.0 in place of v4.0.0, and fixes the new errors in the same change.
 
 ## Waiting on the skills repository
 
