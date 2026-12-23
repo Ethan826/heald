@@ -6,7 +6,7 @@ import type { Natural } from "../../src/domain/Natural.ts"
 import type { TerminalAlgebra } from "../../src/domain/TerminalAlgebra.ts"
 import { productions } from "../../src/domain/Lowered.ts"
 import { succ, zero } from "../../src/domain/Natural.ts"
-import { derive } from "./derive.ts"
+import { derive, type SpanTable } from "./derive.ts"
 import { nodeIndex } from "./node-key.ts"
 import { prefixRows } from "./prefix-rows.ts"
 import { prefixStore } from "./prefix-store.ts"
@@ -50,13 +50,19 @@ export const productivity = <T, C>(
   grammar: Lowered<C>, algebra: TerminalAlgebra<T, C>,
 ): Productivity<T, C> => productiveWitnesses(grammar, algebra)
 
-/** Compute prefix continuations, absent for invalid queries (C4). */
+/**
+ * Compute prefix continuations, absent for invalid queries (C4).
+ * A supplied table must come from derive for the same grammar and algebra,
+ * over this input or a longer word having this input as its prefix, through
+ * a view retaining the spans inside the prefix (empty end included).
+ */
 export const viability = <T, C>(
   grammar: Lowered<C>, algebra: TerminalAlgebra<T, C>,
   prefix: ReadonlyArray<T>,
+  supplied?: SpanTable<T, C>,
 ): Viability<T, C> => {
   const input = Object.freeze([...prefix])
-  const span = derive(algebra, grammar, input)
+  const span = supplied ?? derive(algebra, grammar, input)
   const productive = productivity(grammar, algebra)
   const rows = prefixRows(algebra, input, span, productive)
   const index = nodeIndex()

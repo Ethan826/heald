@@ -93,7 +93,7 @@ const inputs = wordsThrough(alphabet, natural(7))
 const anchor = (input: ReadonlyArray<string>): string =>
   input.slice(0, 4).join("").padEnd(4, "a")
 const anchors = prefixes.filter((prefix) => prefix.length === 4).map(anchor)
-const contextBatchSize = 4
+const contextBatchSize = 1
 const contextBatches = Array.from(
   { length: Math.ceil(anchors.length / contextBatchSize) }, (_, index) => ({
     prefixes: new Array<ReadonlyArray<string>>(),
@@ -126,7 +126,7 @@ it("O3 context batches partition the pinned populations", () => {
 })
 
 for (const [index, batch] of contextBatches.entries()) {
-  it(`O3 context batch ${String(index)}`, () => {
+  it(`O3 context [${String(index)}, ${String(index + 1)})`, () => {
     const started = Date.now()
     const result = compareViability(contextGrammar, contextAlgebra,
       batch.prefixes, batch.inputs, (input) => input.join(""))
@@ -135,7 +135,7 @@ for (const [index, batch] of contextBatches.entries()) {
     expect(result.value.members).toBe(batch.inputs.length)
     expect(result.value.productive).toBe(contextGrammar.nodes.length)
     expect(result.value.prefixes).toBeGreaterThanOrEqual(batch.prefixes.length)
-    process.stdout.write(`O3 context batch ${String(index)}: `
+    process.stdout.write(`O3 context [${String(index)}, ${String(index + 1)}): `
       + JSON.stringify(result.value)
       + `, ${String(Date.now() - started)} ms\n`)
   }, 60_000)

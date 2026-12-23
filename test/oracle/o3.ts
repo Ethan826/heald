@@ -7,6 +7,8 @@ import type { Productivity, Viability } from "./viable.ts"
 import { productivity, viability } from "./viable.ts"
 import { productiveSearch } from "./productive-search.ts"
 import { nodeIndex } from "./node-key.ts"
+import { restrictSpan } from "./span-view.ts"
+import type { Natural } from "../../src/domain/Natural.ts"
 
 /** Counts of the O3 comparison (C7). */
 export interface Coverage {
@@ -21,6 +23,7 @@ export interface Coverage {
 export type BuildViability<T, C> = (
   grammar: Lowered<C>, algebra: TerminalAlgebra<T, C>,
   prefix: ReadonlyArray<T>,
+  span?: SpanTable<T, C>,
 ) => Viability<T, C>
 
 /** Replace independent O3 inputs to exercise the comparison (C10 F9). */
@@ -30,6 +33,13 @@ export interface ComparisonOracles<T, C> {
   ) => Productivity<T, C>
   readonly exists?: typeof productiveSearch<T, C>
   readonly span?: typeof derive<T, C>
+  /** Disable both reuses when comparing against the direct calls (S2). */
+  readonly reuse?: boolean
+  /** Disable suffix reuse alone to check the supplied span tables (S2). */
+  readonly suffixReuse?: boolean
+  /** Observe each distinct queried prefix, continuation and used offset. */
+  readonly observe?: (prefix: ReadonlyArray<T>,
+    answer: Option.Option<ReadonlyArray<T>>, offset: Natural) => void
 }
 
 /** One grammar's reusable O3 queries and cumulative coverage (C7). */
@@ -73,12 +83,20 @@ export const prepareComparison = <T, C>(
   if (index.size() !== grammar.nodes.length) return Option.none()
   const buildSpan = oracles.span ?? derive
   const spans = new Map<string, SpanTable<T, C>>()
+  const prefixTables = new Map<string, SpanTable<T, C>>()
   const table = (input: ReadonlyArray<T>): SpanTable<T, C> => {
     const name = key(input)
     const known = spans.get(name)
     if (known !== undefined) return known
     const made = buildSpan(algebra, grammar, input)
     spans.set(name, made)
+    prefixTables.set(name, made)
+    for (let offset = zero; offset < input.length; offset = succ(offset)) {
+      const prefixName = key(input.slice(zero, offset))
+      if (!prefixTables.has(prefixName)) {
+        prefixTables.set(prefixName, restrictSpan(made, offset))
+      }
+    }
     return made
   }
   const endOf = (input: ReadonlyArray<T>) => {
@@ -99,7 +117,6 @@ export const prepareComparison = <T, C>(
       node: id, start: zero, end: endOf(result.value),
     })) return Option.none()
   }
-  // Only the productivity checks need several nodes of one span table.
   // For membership, one span table decides every prefix of its input.
   // Derivation of a span depends only on the tokens inside that span
   // (design 11.6, item 1). Keep each exact word's answer separately.
@@ -108,7 +125,7 @@ export const prepareComparison = <T, C>(
     const name = key(input)
     const known = membership.get(name)
     if (known !== undefined) return known
-    const span = spans.get(name) ?? buildSpan(algebra, grammar, input)
+    const span = table(input)
     const holds = span.has({ node: grammar.start, start: zero,
       end: endOf(input) })
     membership.set(name, holds)
@@ -123,13 +140,30 @@ export const prepareComparison = <T, C>(
     return holds
   }
   const queried = new Map<string, boolean>()
+  // A viability row at an offset reads only that offset and later ones.
+  // Its synchronous rounds are the rounds of a direct call on the suffix.
+  const suffixes = new Map<string, {
+    readonly oracle: Viability<T, C>; readonly offset: Natural
+  }>()
   let positives = zero
   const query = (prefix: ReadonlyArray<T>): Option.Option<boolean> => {
     const name = key(prefix)
     const known = queried.get(name)
     if (known !== undefined) return Option.some(known)
-    const result = build(grammar, algebra, prefix)
-      .node({ node: grammar.start, offset: zero })
+    const reuseSuffix = oracles.reuse !== false
+      && oracles.suffixReuse !== false
+    const reused = reuseSuffix ? suffixes.get(name) : undefined
+    const offset = reused?.offset ?? zero
+    const oracle = reused?.oracle ?? build(grammar, algebra, prefix,
+      oracles.reuse === false ? undefined : prefixTables.get(name))
+    if (reused === undefined && reuseSuffix) {
+      for (let at = zero; at <= prefix.length; at = succ(at)) {
+        const suffix = key(prefix.slice(at))
+        if (!suffixes.has(suffix)) suffixes.set(suffix, { oracle, offset: at })
+      }
+    }
+    const result = oracle.node({ node: grammar.start, offset })
+    oracles.observe?.(prefix, result, offset)
     const holds = Option.isSome(result)
     if (Option.isSome(result)) {
       if (!accepts([...prefix, ...result.value])) return Option.none()
@@ -146,16 +180,29 @@ export const prepareComparison = <T, C>(
     const longestFirst = [...inputs].sort(
       (left, right) => right.length - left.length)
     for (const input of longestFirst) accepts(input)
+    const pending: Array<ReadonlyArray<T>> = []
     for (const prefix of prefixes) {
       initial = succ(initial)
-      if (Option.isNone(query(prefix))) return Option.none()
+      pending.push(prefix)
     }
     for (const input of inputs) {
       members = succ(members)
       if (!accepts(input)) continue
       for (let offset = zero; offset <= input.length; offset = succ(offset)) {
-        const result = query(input.slice(zero, offset))
-        if (Option.isNone(result) || !result.value) return Option.none()
+        pending.push(input.slice(zero, offset))
+      }
+    }
+    // Longer queries can supply any of their suffixes to later queries.
+    pending.sort((left, right) => right.length - left.length)
+    for (const prefix of pending) {
+      if (Option.isNone(query(prefix))) return Option.none()
+    }
+    for (const input of inputs) {
+      if (!accepts(input)) continue
+      for (let offset = zero; offset <= input.length; offset = succ(offset)) {
+        if (queried.get(key(input.slice(zero, offset))) !== true) {
+          return Option.none()
+        }
       }
     }
     return Option.some(Object.freeze({

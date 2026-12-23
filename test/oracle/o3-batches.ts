@@ -1,29 +1,19 @@
-import { Iterable, Option } from "effect"
+import { Option } from "effect"
 import { assert, expect, it } from "vitest"
 import { lower } from "../../src/features/lower.ts"
 import { natural } from "../catalog/expected.ts"
 import { buildGrammar } from "./build.ts"
 import type { Token, EKind } from "./description.ts"
-import { familyE, type GeneratedCase } from "./families.ts"
+import type { GeneratedCase } from "./families.ts"
 import { wordsThrough } from "./inputs.ts"
 import { exprSize, familyAlgebra } from "./o1.ts"
-import { familySize, idOf } from "./o1-batches.ts"
+import { assignedBatches } from "./assigned.ts"
+import { batchName, familyOrdinals, familySize, idOf, ranges, widths,
+} from "./populations.ts"
 import { compareViability } from "./o3.ts"
 
-/**
- * O3's deterministic batch width (R12). The previous 125-case batches
- * took up to 19.644 seconds. A fifth of that width targets four seconds
- * with room for variation under the 60-second ceiling.
- */
-export const batchSize = 25
-
 /** Full family E partition, half-open ordinal intervals (C10). */
-export const batches = Array.from(
-  { length: Math.ceil(familySize / batchSize) },
-  (_, index): readonly [number, number] => [
-    index * batchSize, Math.min(familySize, (index + 1) * batchSize),
-  ],
-)
+export const batches = ranges(familySize, widths.o3)
 
 /** The worker files divide the batches by residue (C9). */
 export const groups = 8
@@ -38,23 +28,19 @@ const alphabet: ReadonlyArray<Token<EKind>> = [
 const inputs = wordsThrough(alphabet, natural(7))
 
 /** Run each batch assigned to one worker file, with its pinned counts. */
-export const o3Group = (group: number): void => {
-  // Generate the family once per worker, retaining only its own cases.
-  const assigned = Array.from(Iterable.filter(familyE(), (_, ordinal) =>
-    Math.floor(ordinal / batchSize) % groups === group))
-  let offset = 0
-  for (const [index, range] of batches.entries()) {
-    if (index % groups !== group) continue
-    const count = range[1] - range[0]
-    const cases = assigned.slice(offset, offset + count)
-    offset += count
-    it(`O3 batch ${String(index)}`, () => { runBatch(range, cases) }, 60_000)
+export const o3Group = (group: number, ordinals = familyOrdinals,
+  workers = groups): void => {
+  for (const batch of assignedBatches(ordinals, widths.o3, group, workers)) {
+    it(batchName("O3", ...batch.range), () => {
+      runBatch(batch.range, batch.cases, batch.ordinals)
+    }, 60_000)
   }
 }
 
 const runBatch = (
   [from, to]: readonly [number, number],
   cases: ReadonlyArray<GeneratedCase<EKind>>,
+  ordinals: ReadonlyArray<number>,
 ): void => {
   const started = Date.now()
   const ids: Array<string> = []
@@ -79,8 +65,8 @@ const runBatch = (
     positives += result.value.positives
     productive += result.value.productive
   }
-  expect(ids).toEqual(Array.from({ length: to - from },
-    (_, index) => idOf(from + index)))
+  expect(ids).toEqual(ordinals.map(idOf))
+  expect(ids).toHaveLength(to - from)
   expect(initial).toBe(31 * ids.length)
   expect(members).toBe(255 * ids.length)
   expect(productive).toBe(rows)

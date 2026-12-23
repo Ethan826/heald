@@ -3,44 +3,59 @@ import { expect, it } from "@effect/vitest"
 import { afterAll } from "vitest"
 import { success } from "../catalog/expected.ts"
 import { rAlgebra } from "./alphabet.ts"
-import { familyR, randomSeed } from "./families.ts"
+import { familyR, randomSeed, type GeneratedCase } from "./families.ts"
+import type { RKind } from "./description.ts"
+import { rBatches, rBatchName, splitInputs,
+  type RBatch } from "./r-batch-plan.ts"
 import {
   census, compareGenerated, report, type Census,
 } from "./k10-generated.ts"
 
-const batchSize = 50
-const count = 2_000
 const timeout = 60_000
 const tallies: Array<Census> = []
-const batches = Array.from({ length: count / batchSize }, (_, index) => index)
 
-for (const batch of batches) {
-  const from = batch * batchSize
-  const to = from + batchSize
-  it.effect(`K10 R batch ${String(batch)} [${String(from)}, ${String(to)})`,
+const sliceCase = (generated: GeneratedCase<RKind>, batch: RBatch):
+  GeneratedCase<RKind> => {
+  const input = batch.input
+  if (input === undefined) return generated
+  expect(generated.inputs.length).toBe(splitInputs.get(batch.ordinal))
+  const [from, to] = input
+  const memberStart = generated.inputs.length - generated.memberInputs.length
+  return { ...generated, inputs: generated.inputs.slice(from, to),
+    memberInputs: generated.memberInputs.slice(
+      Math.max(0, from - memberStart), Math.max(0, to - memberStart)) }
+}
+
+for (const batch of rBatches) {
+  it.effect(rBatchName(batch),
     () => Effect.gen(function*() {
       const started = Date.now()
       const tally = census()
       const algebra = success(rAlgebra)
-      for (const pending of Iterable.take(
-        Iterable.drop(familyR(randomSeed), from), batchSize)) {
-        const generated = yield* pending
-        const ordinal = from + tally.cases
-        expect(generated.id).toBe(
-          `R:${String(randomSeed.length)}:${randomSeed}:${String(ordinal)}`)
-        expect(generated.inputs.length)
-          .toBe(200 + generated.memberInputs.length)
-        compareGenerated(generated, algebra, tally)
+      const pending = yield* Effect.fromOption(Iterable.head(
+        Iterable.drop(familyR(randomSeed), batch.ordinal)))
+      const generated = yield* pending
+      expect(generated.id).toBe(
+        `R:${String(randomSeed.length)}:${randomSeed}:${String(batch.ordinal)}`)
+      expect(generated.inputs.length).toBe(200 + generated.memberInputs.length)
+      const part = sliceCase(generated, batch)
+      compareGenerated(part, algebra, tally)
+      expect(tally.cases).toBe(1)
+      expect(tally.pairs).toBe(part.inputs.length)
+      expect(tally.sampledMembers).toBe(part.memberInputs.length)
+      if (batch.input === undefined) {
+        expect(tally.pairs).toBe(200 + tally.sampledMembers)
+      } else {
+        expect(tally.pairs).toBe(batch.input[1] - batch.input[0])
+        if (batch.input[0] !== 0) tally.cases = 0
       }
-      expect(tally.cases).toBe(batchSize)
-      expect(tally.pairs).toBe(200 * tally.cases + tally.sampledMembers)
       tallies.push(tally)
-      report(`R batch ${String(batch)}`, tally, started)
+      report(rBatchName(batch).slice("K10 ".length), tally, started)
     }), timeout)
 }
 
 afterAll(() => {
-  expect(tallies).toHaveLength(batches.length)
+  expect(tallies).toHaveLength(rBatches.length)
   const total = census()
   for (const tally of tallies) {
     total.cases += tally.cases

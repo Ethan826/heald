@@ -1,0 +1,160 @@
+import { lstatSync, readdirSync } from "node:fs"
+
+/** The two disjoint test commands (S1). */
+export type Command = "fast" | "exhaustive"
+
+/** The complete file lists used by Vitest. */
+export interface Selection {
+  readonly fast: ReadonlyArray<string>
+  readonly exhaustive: ReadonlyArray<string>
+}
+
+const oracle = (name: string) => `test/oracle/${name}.test.ts`
+
+// R6: each new test file needs an assignment independent of inventory.
+const fastFiles = [
+  "test/catalog/catalog.test.ts",
+  "test/catalog/fixtures.test.ts",
+  "test/catalog/lowering.test.ts",
+  "test/catalog/occurrences.test.ts",
+  "test/catalog/ownership.test.ts",
+  "test/catalog/size.test.ts",
+  "test/docs/artwork.test.ts",
+  "test/docs/axioms.test.ts",
+  "test/docs/boundary-review.test.ts",
+  "test/docs/controls.test.ts",
+  "test/docs/crosscheck.test.ts",
+  "test/docs/examples.test.ts",
+  "test/docs/functions.test.ts",
+  "test/docs/identity.test.ts",
+  "test/docs/layers.test.ts",
+  "test/docs/statements.test.ts",
+  "test/docs/vendored.test.ts",
+  "test/docs/witness.test.ts",
+  "test/domain/checked-snapshots.test.ts",
+  "test/domain/checked.test.ts",
+  "test/domain/cursor.test.ts",
+  "test/domain/derived.test.ts",
+  "test/domain/diagnostic.test.ts",
+  "test/domain/grammar.test.ts",
+  "test/domain/kinds.test.ts",
+  "test/domain/lowered.test.ts",
+  "test/domain/natural.test.ts",
+  "test/domain/refusal.test.ts",
+  "test/domain/rules.test.ts",
+  "test/domain/snapshots.test.ts",
+  "test/domain/stack.test.ts",
+  "test/domain/terminal-algebra-values.test.ts",
+  "test/domain/terminal-algebra.test.ts",
+  "test/domain/tree.test.ts",
+  "test/format/chars.test.ts",
+  "test/format/codePoint.test.ts",
+  "test/format/codePoints.test.ts",
+  "test/format/decode.test.ts",
+  "test/format/decoding-work.test.ts",
+  "test/format/position.test.ts",
+  "test/oracle/alphabet.test.ts",
+  "test/oracle/build-size.test.ts",
+  "test/oracle/build.test.ts",
+  "test/oracle/contracts.test.ts",
+  "test/oracle/derive-evidence.test.ts",
+  "test/oracle/derive-expansions.test.ts",
+  "test/oracle/derive-language.test.ts",
+  "test/oracle/exact-keys.test.ts",
+  "test/oracle/exhaustive.test.ts",
+  "test/oracle/families.test.ts",
+  "test/oracle/inputs.test.ts",
+  "test/oracle/k10-catalog.test.ts",
+  "test/oracle/k10-r.test.ts",
+  "test/oracle/k10-rehearsal.test.ts",
+  "test/oracle/k10.test.ts",
+  "test/oracle/members.test.ts",
+  "test/oracle/o1-rehearsal.test.ts",
+  "test/oracle/o3-population.test.ts",
+  "test/oracle/o3-rehearsal.test.ts",
+  "test/oracle/o3-reuse.test.ts",
+  "test/oracle/o3-separators.test.ts",
+  "test/oracle/oracle-catalog.test.ts",
+  "test/oracle/oracle-frozen.test.ts",
+  "test/oracle/productivity.test.ts",
+  "test/oracle/r-batch-plan.test.ts",
+  "test/oracle/random.test.ts",
+  "test/oracle/sample-0.test.ts",
+  "test/oracle/sample-1.test.ts",
+  "test/oracle/sample-2.test.ts",
+  "test/oracle/sample-3.test.ts",
+  "test/oracle/sample.test.ts",
+  "test/oracle/search-height.test.ts",
+  "test/oracle/source-boundaries.test.ts",
+  "test/oracle/source-exact-keys.test.ts",
+  "test/oracle/source.test.ts",
+  "test/oracle/tree-count.test.ts",
+  "test/oracle/values.test.ts",
+  "test/oracle/viability.test.ts",
+  "test/oracle/viable-boundaries.test.ts",
+  "test/suite-gates.test.ts",
+]
+
+/** The exhaustive workers, deliberately named so removal is detectable. */
+export const exhaustiveFiles = [
+  ...["a", "b", "c", "d"].map((letter) => oracle(`o1-${letter}`)),
+  ...Array.from({ length: 8 }, (_, index) => oracle(`k10-e${String(index)}`)),
+  ...Array.from({ length: 8 }, (_, index) => oracle(`o3-e${String(index)}`)),
+]
+
+/** Independently walk the actual test tree, without using Vitest's glob. */
+export const inventory = (directory: string): ReadonlyArray<string> =>
+  readdirSync(directory).flatMap((entry) => {
+    const path = `${directory}/${entry}`
+    const stats = lstatSync(path)
+    if (stats.isDirectory()) return inventory(path)
+    return stats.isFile() && path.endsWith(".test.ts") ? [path] : []
+  })
+
+/** Both commands consume this single partition. */
+export const selection = (): Selection => ({
+  fast: fastFiles,
+  exhaustive: exhaustiveFiles,
+})
+
+const namedFast = [oracle("sample-0"), oracle("sample-1"), oracle("sample-2"),
+  oracle("sample-3"), oracle("sample"), oracle("o3-reuse"), oracle("k10-r"),
+  oracle("o1-rehearsal"), oracle("k10-rehearsal"), oracle("o3-rehearsal"),
+  oracle("oracle-catalog"), oracle("k10-catalog"), oracle("o3-separators"),
+  "test/suite-gates.test.ts"]
+
+const namedExhaustive = ["o1-a", "o1-b", "o1-c", "o1-d", "k10-e0",
+  "k10-e1", "k10-e2", "k10-e3", "k10-e4", "k10-e5", "k10-e6", "k10-e7",
+  "o3-e0", "o3-e1", "o3-e2", "o3-e3", "o3-e4", "o3-e5", "o3-e6", "o3-e7",
+].map(oracle)
+
+/**
+ * R6: report every omission, overlap, stale path and named misassignment.
+ * The inventory covers regular test files beneath test/. The registration
+ * reporter checks that the population batches actually ran.
+ */
+export const partitionErrors = (files: ReadonlyArray<string>,
+  { fast, exhaustive }: Selection): ReadonlyArray<string> => {
+  const errors: Array<string> = []
+  if (files.length < 92) errors.push("inventory below 92 test files")
+  for (const file of files) {
+    const inFast = fast.includes(file)
+    const inExhaustive = exhaustive.includes(file)
+    if (!inFast && !inExhaustive) errors.push(`unassigned: ${file}`)
+    if (inFast && inExhaustive) errors.push(`overlap: ${file}`)
+  }
+  const lists = [["fast", fast], ["exhaustive", exhaustive]] as const
+  for (const [name, list] of lists) {
+    if (new Set(list).size !== list.length) errors.push(`duplicate: ${name}`)
+    for (const file of list) {
+      if (!files.includes(file)) errors.push(`missing file: ${file}`)
+    }
+  }
+  for (const file of namedFast) {
+    if (!fast.includes(file)) errors.push(`named fast: ${file}`)
+  }
+  for (const file of namedExhaustive) {
+    if (!exhaustive.includes(file)) errors.push(`named exhaustive: ${file}`)
+  }
+  return errors
+}
