@@ -55,16 +55,18 @@ counted, and S1 and S2 put each algorithm where a test can count them.
 
 ## Input domain
 
-- S1: any readonly array, the empty one included, and any predicate that
-  holds for a prefix of the array and fails after it. A class's ranges
-  are canonical (sorted, disjoint, nonadjacent), so "starts at or below
-  the scalar" is such a predicate. A predicate that breaks this is
-  outside the domain: the search still ends within its step bound, and
-  its answer is unspecified. The TSDoc says so.
-- S2: any iterable of values, empty and single ones included, in any
-  order and with duplicates, and any associative combine whose identity
-  is the initial value. A combine without those laws is outside the
-  domain, and the TSDoc says so.
+- S1: any dense readonly array that does not change during the call, the
+  empty one included, of any length an array can have, and any total
+  predicate that holds for a prefix of the array and fails after it. A
+  class's ranges are canonical (sorted, disjoint, nonadjacent), so
+  "starts at or below the scalar" is such a predicate. If the predicate
+  breaks this, the search still ends within its step bound and its
+  answer is unspecified. The TSDoc says so.
+- S2: any finite iterable of values, one that can be read only once
+  included, empty and single ones included, in any order and with
+  duplicates, and any total associative combine whose identity is the
+  initial value. An infinite iterable, or a combine without those laws,
+  is outside the domain, and the TSDoc says so.
 
 ## S1. The search
 
@@ -81,13 +83,13 @@ export const lastReached: <A>(
   two from the largest that is at most n down to 1, folded with
   `Arr.reduce` from the position before the first entry. A step is taken
   when the entry it lands on exists and `reaches` holds for it. The
-  source is Knuth, TAOCP volume 3, section 6.2.1 (the uniform binary
-  search and Shar's variant of it). This citation is from memory; the
-  handoff says so, and the coordinator adds it to `docs/prior-art.md`.
+  source is `docs/references/search-and-merge.md`, entry 1; name it in
+  the TSDoc.
 - For n entries it calls `reaches` at most floor(log2 n) + 1 times, and
   never for an empty array.
 - Count the step sizes with exact integer arithmetic (`Math.clz32`),
-  never a floating-point logarithm.
+  never a floating-point logarithm. Compute each size as an ordinary
+  power of two, never with `<<`, which gives a negative step at 2^31.
 
 `codePoints.member` asks for the last range that starts at or below the
 scalar, and holds when that range exists and ends at or after it.
@@ -108,12 +110,12 @@ export const balancedReducer: <A>(
   round uncombined. An empty collection gives `initialValue`, and a
   single value is returned as it is.
 - For k values it calls `combine` exactly max(0, k - 1) times, in
-  ceil(log2 k) rounds.
+  ceil(log2 k) rounds, and in no rounds when k is 0.
 - Pair neighbors in time linear in the round's length. `Array.chunksOf`
   is not allowed here, for the reason measured above;
   `Iterable.chunksOf` reads each element once.
-- The source is the bottom-up merge of merge sort (Knuth, TAOCP volume
-  3, section 5.2.4), also from memory.
+- The source is bottom-up merging, `docs/references/search-and-merge.md`,
+  entry 2; name it in the TSDoc.
 
 `classOf` becomes `combineAll` of the reducer for `codePoints.union` and
 `codePoints.empty`, over the points' one-scalar classes.
@@ -127,8 +129,10 @@ in `test/oracle/r-batch-plan.ts`, at the width of 10 the other two split
 cases use. Alone, its slowest part of ten inputs took 386 ms.
 
 The totals in `k10-r.test.ts` stay as they are: 2,000 cases, 455,676
-pairs and 55,676 sampled members. The two literals that pin the split
-cases in `r-batch-plan.test.ts` gain the third entry.
+pairs and 55,676 sampled members. The literal that pins the split
+cases in `r-batch-plan.test.ts` (line 14) gains the third entry, and the
+test also requires every split range to hold at most ten inputs, with
+ten as its own literal.
 
 ## S4. The control for repeated batches
 
@@ -144,6 +148,9 @@ error exists. It would pass if `batchErrors` stopped reporting repeats.
   them repeated, and every expected batch plus one of another worker's
   batches under the first worker's file. Each must give exactly one
   error, `unexpected or repeated:`, naming that batch.
+- Add an input that moves one batch from its own worker to another. It
+  must give exactly two errors: the foreign one is unexpected, and the
+  original is missing.
 - Both commands are covered, as now.
 
 Also fix the spacing of `const picks =(size` in
@@ -157,12 +164,20 @@ Each row is a fact and a change that must make a test fail.
 | Fact | Counterexample |
 | --- | --- |
 | `lastReached` is right for every array length from 0 to 129 and every target below, on, between and above the entries | one step size too few |
+| It is right at both ends for lengths 2^31 - 1, 2^31, 2^31 + 1 and 2^32 - 1 (a proxy over an empty array can report the length and give each index as its entry) | step sizes made with `<<` |
 | It calls `reaches` at most floor(log2 n) + 1 times | a linear search |
 | `combineAll` keeps the order of its values (use a combine that is not commutative, such as joining text) | the two sides swapped |
-| It calls `combine` max(0, k - 1) times for every k from 0 to 129, and the sizes it combines sum to at most k ceil(log2 k) | a left fold |
-| An odd value and a last pair are never lost | rounds that stop at two values |
-| Classes agree with independent bit sets, and 100,000 ranges and points are handled | the existing tests, unchanged |
+| For every k from 0 to 129 it calls `combine` max(0, k - 1) times, and the deepest nesting of combines is exactly ceil(log2 k), or 0 when k is 0 | a left fold |
+| An odd value at the end of a round is kept | rounds that drop a chunk of one |
+| The last pair is combined | rounds that stop at two values |
+| An iterable that can be read only once gives the same result; an empty one gives `initialValue` itself and a single value is returned as it is | reading the iterable twice |
+| All rounds together copy at most 2k elements through `slice` (spy on `Array.prototype.slice` and add up the lengths it returns) | `Array.chunksOf` |
+| `codePoints.member` calls `lastReached` once, with the class's own ranges (spy on the module, as `decoding-work.test.ts` does) | a linear scan in `member` |
+| `anyOf` and `noneOf` build their class through the one reducer, once each | a direct left fold in `classOf` |
+| Classes agree with independent bit sets (K2, "searches both ends and gaps", unchanged) | `member` without its upper-end check |
 | A repeated batch is reported when nothing is missing | `batchErrors` ignoring a batch it has already seen |
+| A batch run by the wrong worker is reported | `batchErrors` comparing names without files |
+| Case 1985 is split into ranges of at most ten inputs | the split removed; the width set to 250 |
 
 Do not plant the left fold under `chars.test.ts`: its test of 100,000
 points then runs for many minutes. Run it on the new counting tests alone.
@@ -182,6 +197,37 @@ partition gate fails.
   saw the figures and accepted them on 2026-12-23.
 - C4. The 100,000-entry tests stay as they are. A time limit is not
   evidence of a bound; the counts are.
+
+## Rulings from the task review (coordinator, 2026-12-23)
+
+Task review `my0m0sxm-et6n6a` found ten defects in the task. All are
+settled in the sections above. The coordinator tried each new test in a
+scratch clone, where the counterexamples in the table were caught.
+
+- R1 (F1). The sources were checked and are in
+  `docs/references/search-and-merge.md`. The search is Peters's bitwise
+  binary search and not Shar's method, as the first draft had said.
+- R2 (F2). The input domains are narrowed: dense and unchanging arrays,
+  total callbacks, finite iterables. Zero values take zero rounds.
+- R3 (F3). No signed shifts, with tests around 2^31.
+- R4 (F4). The nesting depth replaces the summed sizes, and a count of
+  copied elements shows that pairing is linear. The search's own work
+  besides `reaches` is one read for each step size, which the fold over a
+  fixed list makes plain in review.
+- R5 (F5). One literal pins the split cases, and the width is pinned
+  apart from the constant that sets it.
+- R6 (F6). A moved batch must give both errors.
+- R7 (F7). The existing format tests have a named counterexample.
+- R8 (F8). `bun run test` fails on a partial selection by design. The
+  planted faults run one or more files with
+  `bun --bun vitest run <file>...` and no `--config`, in a scratch copy,
+  with a passing run of the unchanged code first. The coordinator plants
+  every row after the handoff. An implementer that may not run that
+  command says so in the handoff and goes on.
+- R9 (F9). Two rows show that `member` and `classOf` use the counted
+  code.
+- R10 (F10). The coordinator checks batch times on the landing's verify
+  log before the commit, and on CI's log after the push.
 
 ## Rules
 
@@ -203,9 +249,10 @@ partition gate fails.
 
 ## Done when
 
-- `bun run check`, `bun run test`, `bun run test:exhaustive` and
-  `bun run proofs`, exactly as written, pass.
-- The handoff shows each row of the test table failing for its
-  counterexample, run in a scratch copy.
-- The coordinator's check then runs `bun run verify` and stops on any
-  batch over 6 seconds, and runs the v5.0.0 recursion rule on `src/`.
+- `bun run check`, `bun run test` and `bun run proofs`, exactly as
+  written, pass.
+- The handoff names the test for each row of the table, with the red
+  runs R8 allows.
+- The coordinator's check then runs `bun run verify`, which includes
+  `bun run test:exhaustive`, stops on any batch over 6 seconds, plants
+  every row of the table, and runs the v5.0.0 recursion rule on `src/`.
