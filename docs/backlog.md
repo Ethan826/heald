@@ -396,6 +396,17 @@ TSDoc gate requires `src/` and at least one documented export.
   repeats. Run directly, `batchErrors` does report them in both modes.
   In the next code task, assert the `unexpected or repeated:` error by
   name and add a case that repeats a batch and omits none.
+- One batch over the margin (2026-12-23). K10 family R's batch
+  `[1985, 1986)` is the slowest of its oracle in every full run measured:
+  2,532 and 3,032 ms in the owner's checks, then 6,889 ms in T04s's
+  landing verify and 6,509 ms in CI, against a margin of 6,000 and a
+  limit of 60,000. So T04s's landing note above, which gives 3,032 ms,
+  describes the owner's check and not the landing. The batch holds one
+  grammar with 243 pairs, so a split must divide its pairs. It got
+  through because the landing script ran `bun run verify` without the
+  batch-time check that the correction script runs. Fix: split the batch
+  in the next code task, with its totals unchanged, and run the batch-time
+  check on the landing's verify log and on CI's.
 - Skills v5.0.0 (released 2026-12-21) makes literal empty strings, empty
   arrays and bare fold seeds errors, and adds
   `rigor/no-string-concatenation`, which exempts test files. Owner,
