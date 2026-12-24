@@ -57,7 +57,7 @@ export class RecordRules<T, C, R, K extends keyof R & string>
   /** Enumerate fresh pairs in JavaScript string-key order (design 5.2). */
   get rules(): ReadonlyArray<Rule<T, C, R[keyof R]>> {
     const entries = Rec.toEntries<string, Grammar<T, C, R[keyof R]>>
-    return Option.match(this.#rules, { onNone: constant([]), onSome: entries })
+    return Option.match(this.#rules, { onNone: constant(Arr.empty()), onSome: entries })
   }
 
   #lookupTyped<Name extends keyof R & string>(
@@ -73,7 +73,7 @@ export class RecordRules<T, C, R, K extends keyof R & string>
 export class ListRules<T, C, V> implements RuleSet<T, C, V, V> {
   readonly owner = Owner.make()
   readonly start: string
-  readonly #rules: ReadonlyArray<Rule<T, C, V>> = []
+  readonly #rules: ReadonlyArray<Rule<T, C, V>> = Arr.empty()
 
   constructor(
     build: (

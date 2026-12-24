@@ -1,5 +1,5 @@
 {
-  "comment": "Each must-fail fixture must report every listed rule with a message containing the listed text; each clean control must report nothing; every .ts file under fixtures/src and fixtures/test must be listed exactly once. The native-method lists are written out here on purpose, apart from eslint.rules.js, so dropping a method from the config fails the check. Every expected report must be at severity 2 (error). Each notice is [line, whole message] in a must-fail fixture and must match exactly one message with no rule id on that line; any other message with no rule id fails the check.",
+  "comment": "Each must-fail fixture must report every listed rule with a message containing the listed text. Exact must-fail fixtures must match each entire message once and have no extra reports. Each clean control must report nothing. Every .ts file under fixtures/src, fixtures/test and fixtures/tools must be listed exactly once. The native-method lists are written out here on purpose, apart from eslint.rules.js, so dropping a method from the config fails the check. Every expected report must be at severity 2 (error). Each notice is [line, whole message] in a must-fail fixture and must match exactly one message with no rule id on that line; any other message with no rule id fails the check.",
   "nativeMethods": {
     "src/domain/native-array-iterate.ts": ["map", "filter", "some", "every", "find", "findIndex", "findLast", "findLastIndex", "reduce", "reduceRight", "flatMap", "flat", "forEach"],
     "src/features/native-array-access.ts": ["includes", "indexOf", "lastIndexOf", "slice", "concat", "join", "sort", "toSorted", "reverse", "toReversed", "at", "fill", "splice", "toSpliced"],
@@ -41,7 +41,12 @@
     "src/domain/magic-numbers.ts": [["@typescript-eslint/no-magic-numbers", "No magic number: 3"], ["@typescript-eslint/no-magic-numbers", "No magic number: 10"], ["@typescript-eslint/no-magic-numbers", "No magic number: 60_000"]],
     "src/domain/let.ts": [["functional/no-let", "let"]],
     "src/domain/mutate.ts": [["functional/immutable-data", "Modifying an array is not allowed"]],
-    "src/domain/class-push.ts": [["functional/immutable-data", "Modifying an array is not allowed"]],
+    "src/domain/class-push.ts": [["functional/immutable-data", "Modifying an array is not allowed"], ["no-restricted-syntax", "Use Arr.empty() (the Array module or its configured alias)."]],
+    "src/domain/native-evasions.ts": [["no-restricted-syntax", "Use Arr.empty() (the Array module or its configured alias)."]],
+    "src/domain/native-array-iterate.ts": [
+      ["no-restricted-syntax", "Use the reducer's combineAll (such as Number.ReducerSum or Number.ReducerMax), or a named seed fixed by the domain."],
+      ["no-restricted-syntax", "Use the reducer's combineAll (such as Number.ReducerSum or Number.ReducerMax), or a named seed fixed by the domain."]
+    ],
     "src/domain/parse.ts": [["no-restricted-syntax", "JSON.parse and JSON.stringify throw"]],
     "src/features/async.ts": [
       ["no-restricted-syntax", "No async function"],
@@ -83,6 +88,51 @@
     "test/ts-nocheck.ts": [["@typescript-eslint/ban-ts-comment", "Do not use \"@ts-nocheck\""]],
     "test/ts-expect-error-described.ts": [["@typescript-eslint/ban-ts-comment", "Do not use \"@ts-expect-error\""]]
   },
+  "exactMustFail": {
+    "src/runtime/concat-strings.ts": [["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."]],
+    "tools/concat-left.ts": [["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."],["@typescript-eslint/restrict-plus-operands","Operands of '+' operations must be a number or string. Got `string` + `number`."]],
+    "tools/concat-right.ts": [["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."],["@typescript-eslint/restrict-plus-operands","Operands of '+' operations must be a number or string. Got `number` + `string`."]],
+    "tools/concat-assign-left.ts": [["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."],["@typescript-eslint/restrict-plus-operands","Operands of '+' operations must be a number or string. Got `string` + `number`."]],
+    "tools/concat-assign-right.ts": [["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."],["@typescript-eslint/no-explicit-any","Unexpected any. Specify a different type."],["@typescript-eslint/restrict-plus-operands","Invalid operand for a '+' operation. Operands must each be a number or string. Got `any`."]],
+    "tools/concat-literal.ts": [["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."],["@typescript-eslint/restrict-plus-operands","Operands of '+' operations must be a number or string. Got `string` + `number`."]],
+    "tools/concat-template.ts": [["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."],["@typescript-eslint/no-explicit-any","Unexpected any. Specify a different type."],["@typescript-eslint/restrict-plus-operands","Invalid operand for a '+' operation. Operands must each be a number or string. Got `any`."]],
+    "tools/concat-mapping.ts": [["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."],["@typescript-eslint/no-explicit-any","Unexpected any. Specify a different type."],["@typescript-eslint/restrict-plus-operands","Invalid operand for a '+' operation. Operands must each be a number or string. Got `any`."]],
+    "tools/concat-enum.ts": [["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."],["@typescript-eslint/no-explicit-any","Unexpected any. Specify a different type."],["@typescript-eslint/restrict-plus-operands","Invalid operand for a '+' operation. Operands must each be a number or string. Got `any`."]],
+    "tools/concat-union.ts": [["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."],["@typescript-eslint/no-explicit-any","Unexpected any. Specify a different type."],["@typescript-eslint/restrict-plus-operands","Invalid operand for a '+' operation. Operands must each be a number or string. Got `any`."]],
+    "tools/concat-intersection.ts": [["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."],["@typescript-eslint/no-explicit-any","Unexpected any. Specify a different type."],["@typescript-eslint/restrict-plus-operands","Invalid operand for a '+' operation. Operands must each be a number or string. Got `any`."]],
+    "tools/concat-union-intersection.ts": [["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."],["@typescript-eslint/no-explicit-any","Unexpected any. Specify a different type."],["@typescript-eslint/restrict-plus-operands","Invalid operand for a '+' operation. Operands must each be a number or string. Got `any`."]],
+    "tools/concat-constraint.ts": [["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."],["@typescript-eslint/restrict-plus-operands","Operands of '+' operations must be a number or string. Got `string` + `number`."]],
+    "tools/concat-constraint-union.ts": [["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."],["@typescript-eslint/no-explicit-any","Unexpected any. Specify a different type."],["@typescript-eslint/restrict-plus-operands","Invalid operand for a '+' operation. Operands must each be a number or string. Got `any`."]],
+    "tools/concat-any.ts": [["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."],["@typescript-eslint/no-explicit-any","Unexpected any. Specify a different type."],["@typescript-eslint/restrict-plus-operands","Invalid operand for a '+' operation. Operands must each be a number or string. Got `any`."]],
+    "tools/concat-unknown.ts": [["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."],["@typescript-eslint/restrict-plus-operands","Invalid operand for a '+' operation. Operands must each be a number or string. Got `unknown`."]],
+    "tools/concat-mixed-off.ts": [["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."]],
+    "tools/concat-any-any.ts": [["@typescript-eslint/no-explicit-any","Unexpected any. Specify a different type."],["@typescript-eslint/no-explicit-any","Unexpected any. Specify a different type."],["@typescript-eslint/restrict-plus-operands","Invalid operand for a '+' operation. Operands must each be a number or string. Got `any`."],["@typescript-eslint/restrict-plus-operands","Invalid operand for a '+' operation. Operands must each be a number or string. Got `any`."]],
+    "tools/concat-any-number.ts": [["@typescript-eslint/no-explicit-any","Unexpected any. Specify a different type."],["@typescript-eslint/restrict-plus-operands","Invalid operand for a '+' operation. Operands must each be a number or string. Got `any`."]],
+    "src/domain/identity-fallback.ts": [["no-restricted-syntax","Use String.empty."],["no-restricted-syntax","Use String.empty."]],
+    "src/domain/identity-conditional.ts": [["no-restricted-syntax","Use Boolean.match with String.empty."]],
+    "tools/identity-join.ts": [["no-restricted-syntax","Use String.ReducerConcat.combineAll."],["no-restricted-syntax","Use String.ReducerConcat.combineAll."],["no-restricted-syntax","Use String.ReducerConcat.combineAll."]],
+    "src/runtime/identity-nullish.ts": [["no-restricted-syntax","Use an Option, or String.empty."]],
+    "tools/identity-emptiness.ts": [["no-restricted-syntax","Use String.isEmpty or String.isNonEmpty."],["no-restricted-syntax","Use String.isEmpty or String.isNonEmpty."]],
+    "tools/identity-removal.ts": [["no-restricted-syntax","Use String.empty."],["no-restricted-syntax","Use String.empty."]],
+    "src/domain/identity-table.ts": [["no-restricted-syntax","Use String.empty."]],
+    "src/domain/identity-empty-keys.ts": [["no-restricted-syntax","Use String.empty."],["no-restricted-syntax","Use String.empty."]],
+    "src/domain/identity-result.ts": [["no-restricted-syntax","Use String.empty."],["no-restricted-syntax","Use String.empty."]],
+    "src/domain/identity-array.ts": [["no-restricted-syntax","Use Arr.empty() (the Array module or its configured alias)."],["no-restricted-syntax","Use Arr.empty() (the Array module or its configured alias)."]],
+    "tools/identity-template.ts": [["no-restricted-syntax","Use String.empty."]],
+    "src/domain/identity-vocabulary.ts": [["no-restricted-syntax","Use String.empty."]],
+    "tools/identity-fold-zero.ts": [["no-restricted-syntax","Use the reducer's combineAll (such as Number.ReducerSum or Number.ReducerMax), or a named seed fixed by the domain."]],
+    "tools/identity-fold-one.ts": [["no-restricted-syntax","Use the reducer's combineAll (such as Number.ReducerSum or Number.ReducerMax), or a named seed fixed by the domain."]],
+    "tools/identity-fold-true.ts": [["no-restricted-syntax","Use the reducer's combineAll (such as Number.ReducerSum or Number.ReducerMax), or a named seed fixed by the domain."]],
+    "tools/identity-fold-false.ts": [["no-restricted-syntax","Use the reducer's combineAll (such as Number.ReducerSum or Number.ReducerMax), or a named seed fixed by the domain."]],
+    "tools/identity-fold-string.ts": [["no-restricted-syntax","Use the reducer's combineAll (such as Number.ReducerSum or Number.ReducerMax), or a named seed fixed by the domain."],["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."]],
+    "tools/identity-fold-array.ts": [["no-restricted-syntax","Use the reducer's combineAll (such as Number.ReducerSum or Number.ReducerMax), or a named seed fixed by the domain."]],
+    "tools/identity-fold-object.ts": [["no-restricted-syntax","Use the reducer's combineAll (such as Number.ReducerSum or Number.ReducerMax), or a named seed fixed by the domain."]],
+    "tools/identity-fold-right.ts": [["no-restricted-syntax","Use the reducer's combineAll (such as Number.ReducerSum or Number.ReducerMax), or a named seed fixed by the domain."]],
+    "tools/identity-fold-iterable-alias.ts": [["no-restricted-syntax","Use the reducer's combineAll (such as Number.ReducerSum or Number.ReducerMax), or a named seed fixed by the domain."]],
+    "tools/identity-fold-template.ts": [["no-restricted-syntax","Use the reducer's combineAll (such as Number.ReducerSum or Number.ReducerMax), or a named seed fixed by the domain."],["rigor/no-string-concatenation","Join strings with String.ReducerConcat.combineAll([...]), or a template literal with text and string expressions."]],
+    "src/domain/identity-bare-two.ts": [["@typescript-eslint/no-magic-numbers","No magic number: 2."]],
+    "src/domain/identity-empty-class-type.ts": [["@typescript-eslint/no-empty-object-type", "The `{}` (\"empty object\") type allows any non-nullish value, including literals like `0` and `\"\"`.\n- If that's what you want, disable this lint rule with an inline comment or configure the 'allowObjectTypes' rule option.\n- If you want a type meaning \"any object\", you probably want `object` instead.\n- If you want a type meaning \"any value\", you probably want `unknown` instead."]]
+  },
   "notices": {
     "src/domain/directive-disable-file.ts": [[1, "'/* eslint-disable */' has no effect because you have 'noInlineConfig' setting in your config."]],
     "src/domain/directive-next-line.ts": [[2, "'// eslint-disable-next-line functional/no-let' has no effect because you have 'noInlineConfig' setting in your config."]],
@@ -90,6 +140,11 @@
     "test/directive-rule-off.ts": [[1, "'/* eslint @typescript-eslint/consistent-type-assertions: off */' has no effect because you have 'noInlineConfig' setting in your config."]]
   },
   "clean": [
+    "tools/concat-constraint-number.ts",
+    "tools/concat-clean.ts",
+    "src/domain/concat-replacements.ts",
+    "test/concat-exempt.ts",
+    "tools/fixtures-data/concat-exempt.ts",
     "src/domain/ok.ts",
     "src/domain/control.ts",
     "src/domain/directive-text.ts",
@@ -105,6 +160,10 @@
     "src/format/ok.ts",
     "src/runtime/native-ok.ts",
     "src/runtime/node-ok.ts",
-    "test/relaxed.ts"
+    "test/relaxed.ts",
+    "src/domain/identity-clean.ts",
+    "src/domain/identity-replacements.ts",
+    "tools/fixtures-data/identity-exempt.ts",
+    "test/identity-exempt.ts"
   ]
 }

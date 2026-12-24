@@ -11,9 +11,10 @@
   "type": "module",
   "scripts": {
     "setup": "bun install --frozen-lockfile && bun install --cwd tools/tsdoc --frozen-lockfile",
-    "check": "tsc --noEmit && bun run lint && bun run lint:rules && bun run tsdoc && bun run prose && bun run baseline",
+    "check": "tsc --noEmit && bun run lint && bun run lint:rules && bun run recursion && bun run tsdoc && bun run prose && bun run baseline",
     "lint": "eslint .",
     "lint:rules": "sh tools/lint-check/check.sh",
+    "recursion": "sh tools/recursion/check.sh",
     "tsdoc": "sh tools/tsdoc/check.sh",
     "prose": "sh tools/prose/check.sh",
     "baseline": "bash .claude/skills/agent-baseline/scripts/baseline.sh check AGENTS.md",

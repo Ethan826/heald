@@ -54,7 +54,7 @@ give the reason, and ask the owner.
 
 ```
 bun run setup        # dependencies, exactly as the lockfiles record them
-bun run check        # tsc, ESLint, the lint-rule, TSDoc and prose gates, the baseline check
+bun run check        # tsc, ESLint, the lint-rule, recursion, TSDoc and prose gates, the baseline check
 bun run test         # vitest: every test, with the oracles on a fixed sample of family E
 bun run test:exhaustive    # vitest: the oracles on all of family E
 bun run proofs       # the Lean axioms gate on its fixtures, then on proofs/heald

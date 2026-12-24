@@ -102,15 +102,15 @@ reference config was checked against
 - Pinning: exact; `tools/tsdoc/check.sh` fails if the installed version
   differs from the pin.
 
-## Vendored code (github.com/Ethan826/skills, tag v3.0.0)
+## Vendored code (github.com/Ethan826/skills, tag v5.1.0)
 
 - Why: Claude Code launched by tarlatan reads only project and local
   settings, and Codex reads `.agents/skills`, so the house skills reach
   a supervised agent only as copies in the repository. The gates' fixtures
   and runners come from the same commit, so the gates test what the skills
   repository tested.
-- What, from commit `b2de7fbf1ca97975361b148814604c1d75eb8ee2` (tag
-  v3.0.0), unmodified:
+- What, from commit `de48fd01f5910507e1f9f67411af0352d11d9e71` (tag
+  v5.1.0), unmodified:
   - `.claude/skills/`: `agent-baseline`, `decision-core-architecture`,
     `effect-v4`,
     `readable-functional-code`, `proof-dossier`,
@@ -120,8 +120,8 @@ reference config was checked against
     named `property-based-testing`, which the skills repository does not
     hold.
   - `tools/lint-check/`: `checks/effect-v4-lint` (runner, module check,
-    fixtures, expectations) and a second copy of `eslint.rules.js` beside
-    the fixtures, which import it by relative path.
+    fixtures, expectations) and, in `bundle/`, a second copy of the lint
+    bundle, which the fixtures import by relative path.
   - `tools/prose/`: `tell_lint.py` and `tell_rules.json`.
   - `tools/tsdoc/`: `checks/readable-functional-code-tsdoc` (cases,
     fixtures, `package.json`, `bun.lock`) and `tsdoc-gate.ts`.
@@ -176,6 +176,17 @@ reference config was checked against
   byte-identical.
 - License: MIT. A copy of the skills repository's `LICENSE` sits in each
   vendored directory, listed in its manifest.
+  Moved to v5.1.0 on 2026-12-24 (the owner chose the tag on 2026-12-23).
+  The lint config is now a bundle of 26 scripts and a manifest. New at
+  error level: recursion in core code, a bare empty string or array, a
+  bare fold seed, and string `+` outside tests. heald had ten bare empty
+  arrays to fix; T08c had already removed the recursion.
+  `tools/recursion/check.sh` runs the bundle's recursion audit in
+  `bun run check`, always with an empty list of approvals, and requires
+  it to refuse a planted recursion. `tools/prose` and `tools/tsdoc` are
+  unchanged. Not adopted yet: v5.1.0's rule that TSDoc gives the reason
+  for a rule and cites no internal ruling. heald's TSDoc cites the
+  design by section, and the owner decides.
 
 ## Lean 4.35.0 and elan 4.2.4
 

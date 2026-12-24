@@ -86,7 +86,7 @@ const cons = <A>(
 
 const toArray = <A>(
   values: Option.Option<ReadonlyArray<A>>,
-): ReadonlyArray<A> => Option.getOrElse(values, constant([]))
+): ReadonlyArray<A> => Option.getOrElse(values, constant(Arr.empty()))
 
 const foldLeft = <A>(first: A, operations: ReadonlyArray<Operation<A>>): A => {
   const step = (left: A, [operator, right]: Operation<A>): A =>

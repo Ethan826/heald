@@ -441,6 +441,9 @@ TSDoc gate requires `src/` and at least one documented export.
   `rigor/no-string-concatenation`, which exempts test files. Owner,
   2026-12-21: the re-vendor queued after the recursion rewrite goes to
   v5.0.0 in place of v4.0.0, and fixes the new errors in the same change.
+  Owner, 2026-12-23: v5.1.0 instead. Done on 2026-12-24
+  (`docs/dependency-intake.md`); TSDoc's design citations are still to
+  be decided.
 
 ## Waiting on the skills repository
 

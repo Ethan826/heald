@@ -5,6 +5,7 @@
 // renderer's output, the import lists to equal the lint layer table in
 // eslint.config.js, and each layer to be drawn as planned exactly while its
 // directory under src/ is empty.
+import { Array as Arr } from "effect"
 import {
   type OnionSpec,
   renderOnion,
@@ -13,7 +14,7 @@ import {
 /** heald's layers from the center outward, with what each may import. */
 export const spec: OnionSpec = {
   rings: [
-    [{ dir: "domain", name: "Domain", note: "grammars", planned: false, imports: [] }],
+    [{ dir: "domain", name: "Domain", note: "grammars", planned: false, imports: Arr.empty() }],
     [
       {
         dir: "format", name: "Format", note: "text",

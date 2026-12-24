@@ -188,6 +188,10 @@ so as not to amplify a denial-of-service attack (section 5.1).
   with an integer result." Divergence includes abnormal termination.
   Hoare (1969, p. 579):
   "Failure to terminate may be due to an infinite loop; or it may be due to violation of an implementation-defined limit".
+- This program's policy, set by the owner, requires core computations
+  to have a call-stack depth bounded independently of input size.
+  Recursion whose depth grows with the input can exhaust the call stack,
+  a form of the abnormal termination forbidden above.
 - Every case analysis over a closed type covers each case by name, and
   the compiler or a linter checks it. No catch-all arm stands in for named
   cases. The one exception is an arm that proves the value impossible.
@@ -271,6 +275,7 @@ before trusting it.
 | 4 | (none in TypeScript) | | A `catch` that only logs and continues |
 | 5 | typescript-eslint `switch-exhaustiveness-check`, `considerDefaultExhaustiveForUnions` off | A `switch` over a union or enum that leaves a member out | Only `switch` statements; with that option on, a `default` hides a new member; keep `allowDefaultCaseForExhaustiveSwitch` at its default so a `never` check in `default` passes |
 | 5 | typescript-eslint `no-non-null-assertion` | The non-null `!` | Only `!`; an `as` assertion to a non-null type is `no-unsafe-type-assertion`'s |
+| 5 | `rigor/no-unbounded-recursion` | Resolved same-module callable cycles in the supported grammar. Admission requires an owner-reviewed `boundedRecursions` record with a proof of fixed `maxDepth` from 1 to 64. Run the mandatory audit in effect-v4's [lint README](../effect-v4/lint/README.md). | Review the limit sites listed by the audit, including external calls and unresolved runtime dispatch. Prove termination separately with a progress argument. |
 | 2, 3 | mypy `--strict` | A defined subset of the optional checks | A cast or a `type: ignore`; `--warn-unreachable`, which it leaves out; its list may change |
 | 2 | mypy `--disallow-any-explicit`, `--disallow-any-expr` | An explicit `Any` in a type position; any expression of type `Any` | `--disallow-any-explicit` sees only a written `Any`; neither stops a `cast`, which `--strict` also lets through |
 | 3 | mypy `--strict-equality` | A comparison of types that do not overlap, such as `42 == 'no'` | It checks only that the operand types overlap, so a comparison between distinct types that overlap passes |
@@ -293,8 +298,9 @@ before trusting it.
 
 ## Review checks
 
-No setting above checks these. Review each change for them, and list
-each as a review convention in the project, as gate-integrity says.
+The settings above cover only parts of these obligations. Review each
+change for them and list each as a review convention in the project,
+as gate-integrity says.
 
 1. Termination. Every loop and every recursive call in the core has a
    finite progress argument. Either each recursive call is on a
@@ -303,7 +309,11 @@ each as a review convention in the project, as gate-integrity says.
    its formal parameter."), or the loop or recursion has a stated measure
    that is a natural number and falls by at least one on every iteration
    or call, and the code exits no later than when the measure reaches
-   zero. A loop that
+   zero. Also establish an input-independent call-stack bound and review
+   the audit's limit sites for recursion that the lint cannot resolve.
+   In TypeScript, replace recursion with a stack-safe combinator or obtain
+   owner approval under the fixed-bound policy for `rigor/no-unbounded-recursion`.
+   Termination and adequate stack depth each require evidence. A loop that
    waits for a condition with no such measure fails this check. A loop
    meant to run without end, such as a server's, belongs at the program's
    edge (rule 5).

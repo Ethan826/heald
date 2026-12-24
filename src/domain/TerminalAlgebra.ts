@@ -168,7 +168,7 @@ const makeKindAlgebra = <T, K extends string>(
   const sameKinds = Arr.makeEquivalence<K>(Equivalence.String)
   const sample = (kind: K) => HashMap.get(samples, kind)
   return Object.freeze<KindAlgebra<T, K>>({
-    empty: new KindClass<K>([]),
+    empty: new KindClass<K>(Arr.empty()),
     member: (terminals, token) => has(terminals, kindOf(token)),
     only: (token) => new KindClass([kindOf(token)]),
     satisfyKind,
@@ -213,7 +213,7 @@ export const representatives = <T>(
     left: RepresentativeClass<T>, right: RepresentativeClass<T>,
   ) => Arr.every(right.representatives, inClass(left))
   return Object.freeze<TerminalAlgebra<T, RepresentativeClass<T>>>({
-    empty: new RepresentativeClass<T>([]),
+    empty: new RepresentativeClass<T>(Arr.empty()),
     member,
     only: (token) => new RepresentativeClass([token]),
     union: (left, right) => new RepresentativeClass(

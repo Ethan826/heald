@@ -27,7 +27,7 @@ class CodePointClass {
 /** A canonical list of disjoint, nonadjacent scalar ranges (design 9.4). */
 export type { CodePointClass }
 
-const empty = new CodePointClass([])
+const empty = new CodePointClass(Arr.empty())
 
 /** An inclusive scalar range, or the empty class if reversed (design 9.4). */
 export const rangeClass = (

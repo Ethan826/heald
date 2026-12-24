@@ -98,12 +98,12 @@ export const shapeProductions = <C>(
   const alternatives = (children: ReadonlyArray<NodeId>) =>
     Arr.map(enumerate(children), fromChild)
   const repetition = (child: NodeId) => [
-    production<C>(node, zero, []),
+    production<C>(node, zero, Arr.empty()),
     production(node, succ(zero), [nonterminal<C>(child), nonterminal<C>(node)]),
   ]
   return Object.freeze(Match.valueTags(source, {
     Term: (entry) => terminal(entry.terminalClass),
-    Pure: () => single([]),
+    Pure: () => single(Arr.empty()),
     Map: (entry) => unary(entry.child),
     Seq: (entry) => single([
       nonterminal<C>(entry.left), nonterminal<C>(entry.right),

@@ -96,7 +96,7 @@ export const firstOf = <T, C, A>(
  */
 export const itemsOf = <T, C, A>(
   checked: Checked<T, C, A>, node: NodeId,
-): ReadonlyArray<Item<C>> => valueAt(Object.freeze([]), checked.items, node)
+): ReadonlyArray<Item<C>> => valueAt(Object.freeze(Arr.empty()), checked.items, node)
 
 /**
  * Read the empty derivation, defaulting to none when absent.

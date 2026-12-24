@@ -75,6 +75,10 @@ You never saw these fail, so prove them with a mutant instead:
 If the test still passes with the defect back in, it does not guard
 anything. Fix the test and repeat.
 
+Apply gate-integrity's [Prove the path under test](../gate-integrity/SKILL.md#prove-the-path-under-test)
+obligations for production-path evidence, including after a change to a
+shared helper, fixture or setup.
+
 Never write RED/GREEN history that did not happen. A commit message,
 report or PR description says "failed first, then passed" only when you
 watched it fail before the code existed. For a test added afterward,

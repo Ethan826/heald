@@ -13,6 +13,6 @@
 set -eu
 cd "$(dirname "$0")/../.."
 here=tools/lint-check
-bun "$here/modules.ts" "$here/eslint.rules.js" node_modules
+bun "$here/modules.ts" "$here/bundle/eslint.rules.js" node_modules
 summary=$(bun "$here/lint.ts" "$here/fixtures" "$here/expected.json")
 echo "lint rules: OK ($summary)"

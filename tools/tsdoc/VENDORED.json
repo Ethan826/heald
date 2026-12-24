@@ -1,7 +1,7 @@
 {
   "source": "https://github.com/Ethan826/skills",
-  "tag": "v3.0.0",
-  "commit": "b2de7fbf1ca97975361b148814604c1d75eb8ee2",
+  "tag": "v5.1.0",
+  "commit": "de48fd01f5910507e1f9f67411af0352d11d9e71",
   "path": "checks/readable-functional-code-tsdoc/ (tsdoc-gate.ts from skills/readable-functional-code/tsdoc/, LICENSE from the root)",
   "own": [
     "check.sh"

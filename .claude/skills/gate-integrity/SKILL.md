@@ -197,6 +197,52 @@ The mechanics (isolated copies, verifying the clone, timeouts for probes
 that may hang) are in [references/oracles.md](references/oracles.md).
 The general method is test-first's "Tests Written After the Code".
 
+### Prove the path under test
+
+In any language, a test added or changed to guard a behavior must be
+shown to exercise the production implementation it claims to guard.
+
+1. Plant a targeted fault in that implementation, at the site that
+   raises the behavior. Watch the test fail on its assertion. A crash,
+   type error, missing import or unexpected exception cannot count as
+   evidence. An assertion that a specific error is raised counts when
+   the fault changes that error. As a positive control, confirm the
+   test passes against the real code.
+2. Record the mutant (what changed, by file and site), the test's
+   identity and the failing assertion's message with the change.
+3. Changing a shared test helper, fixture or setup counts as changing
+   every test that uses it, directly or through another helper. Plant
+   a fault in the production path those tests are meant to cover and
+   confirm each affected test still fails on its assertion and passes
+   against the real code.
+4. Flag any test that reaches the code through an alternate entry
+   (a legacy function, a copy or a stub of the code under test) as a
+   review finding unless the test states its scope and why it uses
+   that entry. A stated alternate entry limits the claim to that path
+   alone. Production-path evidence under point 1 is still required
+   for any claim about the production path.
+
+For new behavior written test-first, the watched RED failure supplies
+the evidence in point 1 only if the test calls the production entry
+point, including through helpers. Record the test and its RED assertion
+message. The Iron Law and the RED step in test-first still apply, and
+the mental mutation allowed by test-first's `writing-good-tests.md`
+still suffices for the mutation check in that case. Run a mutant for
+every test added or changed after the code. Run mutants also after any
+shared helper, fixture or setup change under point 3.
+
+These obligations are a **review convention** under section 1. No
+general gate can see which entry point a test reaches, so reviewers
+must inspect the entry point and the recorded mutant evidence. This
+convention is a candidate for a gate in projects whose harness records
+mutants.
+
+In one review, `expectEvent` had been switched from `translate` to
+`translateLegacy`. All the tests using the helper still passed, but
+they bypassed the new credit step in `translate`. The reviewer caught
+the switch. A fault at that credit step must make the affected tests
+fail on their assertions before they can claim to guard it.
+
 ## 7. Contract-test obligations
 
 Where two components agree on an interface (hand-written type
