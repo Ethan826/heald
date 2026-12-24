@@ -12,8 +12,17 @@
 set -eu
 cd "$(dirname "$0")/../.."
 repo=$(pwd -P)
-work=$(cd "$(mktemp -d "${TMPDIR:-/tmp}/heald-recursion.XXXXXX")" && pwd -P)
-trap 'rm -rf "$work"' EXIT
+# mktemp runs on its own line, so that a failure stops the script. Inside
+# cd "$(...)" a failure leaves an empty path, cd stays in the repository, and
+# the cleanup would delete it.
+made=$(mktemp -d "${TMPDIR:-/tmp}/heald-recursion.XXXXXX")
+trap 'rm -rf "${made:?}"' EXIT
+work=$(cd "$made" && pwd -P)
+case "$work" in
+  "$repo" | "$repo"/*)
+    echo "recursion audit: FAIL: the work directory is inside the repository" >&2
+    exit 2 ;;
+esac
 printf '%s\n' '{"schemaVersion":1,"boundedRecursions":[]}' > "$work/approved.json"
 
 audit() {
