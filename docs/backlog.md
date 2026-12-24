@@ -199,6 +199,15 @@ first handoff measured 384 and 1,102. The slowest batches were 5,361 ms
 (K10 family E), 3,032 ms (K10 family R), 2,524 ms (O3) and 1,777 ms
 (O1), against a margin of 6,000. The recursion rewrite comes next.
 
+T08c (`docs/plans/2026-12-23-t08c-iteration-task.md`) landed on
+2026-12-23 as `adea4a4`, from session `my0mkvb5-3nkohf`. Draws in wave 2
+chose Claude to implement and Codex to correct, and Codex ran every
+review. Review 1 found four defects, one correction fixed them, and
+review 2 and the final review found none. The coordinator planted 17
+faults and all were caught. `codePoints.member` is slower, as the owner
+accepted on 2026-12-23: about 125 ns a call for a class of one range,
+against about 30 before. The skills re-vendor comes next.
+
 ## Bootstrap exceptions
 
 None remain. The axioms gate checks `proofs/heald` on every run, and the
@@ -317,7 +326,8 @@ TSDoc gate requires `src/` and at least one documented export.
   enforces spacing around operators. Fix it in the next code commit,
   and ask the skills repository for a formatting rule (ESLint's
   `@stylistic/space-infix-ops`, or a formatter check), together with
-  the blank-line rule asked for above.
+  the blank-line rule asked for above. The spacing was fixed in T08c
+  (`adea4a4`); the rule is still to be asked for.
 
 - Batch margins (2026-12-20). `bun run test` failed on main while other
   sessions loaded the machine (load average 40 to 46): K10 family E
@@ -342,6 +352,8 @@ TSDoc gate requires `src/` and at least one documented export.
   record. `search` keeps its logarithmic steps; `classOf` unites
   neighbors in rounds and keeps O(k log k). Do it as one small task after
   T04f2 lands, then re-vendor v4.0.0 with its audit in `bun run check`.
+  The rewrite landed in T08c (`adea4a4`), as folds and not `unfold`, which
+  was slower for `search`.
   The Node stack-safety gate the owner chose is its own task, right
   after the recursion rewrite (owner, 2026-12-20); the Skills
   coordinator says it blocks enrollment.
@@ -396,6 +408,7 @@ TSDoc gate requires `src/` and at least one documented export.
   repeats. Run directly, `batchErrors` does report them in both modes.
   In the next code task, assert the `unexpected or repeated:` error by
   name and add a case that repeats a batch and omits none.
+  Done in T08c (`adea4a4`).
 - One batch over the margin (2026-12-23). K10 family R's batch
   `[1985, 1986)` is the slowest of its oracle in every full run measured:
   2,532 and 3,032 ms in the owner's checks, then 6,889 ms in T04s's
@@ -407,6 +420,22 @@ TSDoc gate requires `src/` and at least one documented export.
   batch-time check that the correction script runs. Fix: split the batch
   in the next code task, with its totals unchanged, and run the batch-time
   check on the landing's verify log and on CI's.
+  Done in T08c (`adea4a4`): the case runs in parts of ten inputs, and the
+  landing script checks both logs.
+- The margin under load (2026-12-23). In T08c's second full check, three
+  O3 differential batches took 6,267 to 6,733 ms while other work held
+  the load average near 30; that whole group ran at about twice its
+  usual time. On a quiet machine the slowest batch of any oracle took
+  3,122 ms. The scripts wait for a low load before a run, but nothing
+  stops load that arrives during one. If it happens again, halve the
+  differential batches, which hold four grammars each.
+- Layers (coordinator's review, 2026-12-23, asked for by the owner; no
+  decision yet). Two points. AGENTS.md lets Format import only the
+  result types of Features, but `eslint.layers.json` allows any import;
+  tighten the lint before the rendering work. Domain also holds general
+  tools (the persistent stack, natural numbers), and T08c put two
+  generic algorithms in Format; if Features needs one, move it to Domain
+  or ask the owner for a base layer.
 - Skills v5.0.0 (released 2026-12-21) makes literal empty strings, empty
   arrays and bare fold seeds errors, and adds
   `rigor/no-string-concatenation`, which exempts test files. Owner,
