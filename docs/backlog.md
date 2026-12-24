@@ -429,6 +429,13 @@ TSDoc gate requires `src/` and at least one documented export.
   3,122 ms. The scripts wait for a low load before a run, but nothing
   stops load that arrives during one. If it happens again, halve the
   differential batches, which hold four grammars each.
+- The margin on CI (2026-12-24). T08c's CI run passed, but five K10
+  family E batches took 6,043 to 6,239 ms on a slow runner, where every
+  oracle took 1.7 to 1.9 times its time in T04s's CI run. The next CI run
+  met the margin (slowest 4,085 ms). T04s set the margin for a full local
+  run, and the owner has not said whether it binds CI. The coordinator
+  recommends that it does, and that the K10 family E batches are halved
+  in the next code task.
 - Layers (coordinator's review, 2026-12-23, asked for by the owner; no
   decision yet). Two points. AGENTS.md lets Format import only the
   result types of Features, but `eslint.layers.json` allows any import;
