@@ -4,6 +4,7 @@ import type { TerminalAlgebra } from "../domain/TerminalAlgebra.ts"
 import {
   ascii, type CodePoint, firstScalar, lastScalar, predecessor, successor,
 } from "./codePoint.ts"
+import { lastReached } from "./sortedSearch.ts"
 
 /** An inclusive range in scalar order (design 9.4). */
 export interface CodePointRange {
@@ -73,20 +74,17 @@ const gap = (first: Option.Option<CodePoint>, last: Option.Option<CodePoint>):
   return Option.some({ first: first.value, last: last.value })
 }
 
-/** Search an interval of range indices, halving it on each recursive call. */
+/**
+ * Membership in canonical ranges: the last range that starts at or below
+ * the token must exist and end at or after it. Canonical ranges are
+ * sorted, so "starts at or below" holds for a prefix of them.
+ */
 const search = (
   ranges: ReadonlyArray<CodePointRange>, token: CodePoint,
-  start: number, end: number,
 ): boolean => {
-  if (start >= end) return false
-  const halves = 2
-  const middle = start + Math.floor((end - start) / halves)
-  const candidate = Arr.get(ranges, middle)
-  if (Option.isNone(candidate)) return false
-  const { first, last } = candidate.value
-  if (token < first) return search(ranges, token, start, middle)
-  if (token > last) return search(ranges, token, middle + 1, end)
-  return true
+  const startsBelow = (entry: CodePointRange) => entry.first <= token
+  const endsAfter = (entry: CodePointRange) => entry.last >= token
+  return Option.exists(lastReached(ranges, startsBelow), endsAfter)
 }
 
 type Indices = readonly [left: number, right: number]
@@ -170,7 +168,7 @@ export const codePoints: TerminalAlgebra<CodePoint, CodePointClass> =
   Object.freeze<TerminalAlgebra<CodePoint, CodePointClass>>({
     empty, union, intersection,
     only: (token) => rangeClass(token, token),
-    member: ({ ranges }, token) => search(ranges, token, 0, Arr.length(ranges)),
+    member: ({ ranges }, token) => search(ranges, token),
     witness: ({ ranges }) => Option.map(Arr.head(ranges), firstOf),
     equivalence: (left, right) => sameRanges(left.ranges, right.ranges),
   })

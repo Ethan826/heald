@@ -1,10 +1,11 @@
-import { Array as Arr, Option, Result } from "effect"
+import { Array as Arr, Result } from "effect"
 import { zipLeft } from "../domain/Derived.ts"
 import { type Grammar, pure, terminal } from "../domain/Grammar.ts"
 import { type Natural, succ, zero } from "../domain/Natural.ts"
 import {
   type CodePoint, codePointsOf, type UnpairedSurrogate,
 } from "./codePoint.ts"
+import { balancedReducer } from "./balanced.ts"
 import {
   allScalars, asciiDigits, asciiLetters, type CodePointClass, codePoints,
   complement, hexDigits, rangeClass,
@@ -114,21 +115,17 @@ const matchClass = (terminals: CodePointClass): TextGrammar<CodePoint> =>
   terminal<CodePoint, CodePointClass>(terminals)
 const single = (point: CodePoint) => matchClass(codePoints.only(point))
 
+/** Unite classes in balanced rounds, with the empty class as identity. */
+const classes = balancedReducer(codePoints.union, codePoints.empty)
+
 /**
- * Build a class by balanced unions (design 9.4). Each split strictly
- * reduces the point count. Each level merges at most that many ranges,
- * for O(k log k) work and logarithmic call depth for k points.
+ * Build a class by balanced unions of one-scalar classes (design 9.4).
+ * Each round merges at most k ranges in all, and there are ceil(log2 k)
+ * rounds, for O(k log k) work for k points.
  */
 const classOf = (points: ReadonlyArray<CodePoint>): CodePointClass => {
-  const size = Arr.length(points)
-  if (size <= 1) {
-    return Option.match(Arr.head(points), {
-      onNone: () => codePoints.empty, onSome: codePoints.only,
-    })
-  }
-  const halves = 2
-  const [left, right] = Arr.splitAt(points, Math.floor(size / halves))
-  return codePoints.union(classOf(left), classOf(right))
+  const only = (point: CodePoint) => codePoints.only(point)
+  return classes.combineAll(Arr.map(points, only))
 }
 
 const readArgument = (helper: string, argument: Argument, text: string):

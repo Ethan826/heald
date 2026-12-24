@@ -1,8 +1,12 @@
 import { batchName, ranges } from "./populations.ts"
 
-/** Two cases exceeded six seconds even in one-case batches (S3). */
+/**
+ * Cases split by input: 917 and 981 exceeded six seconds even in
+ * one-case batches (T04s S3), and 1985 took 6.9 seconds in one batch
+ * in T04s's landing verify (T08c S3).
+ */
 export const splitInputs: ReadonlyMap<number, number> =
-  new Map([[917, 217], [981, 232]])
+  new Map([[917, 217], [981, 232], [1985, 243]])
 
 /** One R case, or a consecutive range of its pinned input population. */
 export interface RBatch {

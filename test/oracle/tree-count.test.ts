@@ -25,7 +25,7 @@ const choice = (size: number): Grammar<T, C, unknown> =>
 const pairs = (left: number, right: number): Grammar<T, C, unknown> =>
   zip(choice(left), choice(right))
 
-const picks =(size: number): ReadonlyArray<Tree<T>> =>
+const picks = (size: number): ReadonlyArray<Tree<T>> =>
   Array.from({ length: size }, (_, index) => pick(natural(index), unit()))
 
 const outcome = (body: Grammar<T, C, unknown>) => {
