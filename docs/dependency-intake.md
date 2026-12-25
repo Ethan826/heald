@@ -30,6 +30,33 @@ reference config was checked against
 - Pinning: exact, in CI's `setup-bun` step (`bun-version: 1.5.0`), and
   the machine's `bun` is 1.5.0.
 
+## Node 26.6.0 and actions/setup-node v7.2.0, for tests only
+
+- Why: heald is published for Node, and Bun's engine reuses the stack
+  frame of a call in tail position, so a stack overflow that users would
+  see under Node passes the tests under Bun (T08e). The owner chose on
+  2026-12-18 to run the tests under both.
+- Alternatives considered: a lint rule against recursion, which heald has
+  as well, but which cannot show what an engine does.
+- Footprint: none in the package. Node is needed to run `bun run test`, and
+  the action runs only in CI.
+- Fit: Vitest runs under Node without changes, and all the files selected
+  for it pass.
+- Release cycle and maintenance: Node 26.6.0 is dated 2026-08-03 in
+  nodejs.org's release index. The action is GitHub's own; v7.2.0 was
+  published on 2026-12-02. An upgrade of Node can change its stack depth,
+  so rerun `test/node/runtime.test.ts` with it.
+- Security and supply chain: the action is pinned by commit,
+  `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`, which GitHub's API gives for
+  the tag v7.2.0. The action downloads Node from the releases of
+  `actions/node-versions`, and heald does not check that download by hash.
+- License: MIT for the action, and nothing from Node is copied into heald.
+- Pinning: exact, in `.node-version`, which CI's `setup-node` step reads. A
+  test compares it with the Node that runs the tests.
+- Checked on 2026-12-25 by the coordinator: the tag's commit, release date
+  and license through GitHub's API, the action's `action.yml` at that
+  commit, and CI's log, which shows Node 26.6.0 installed.
+
 ## effect 4.2.1
 
 - Why: heald is a parser library on Effect v4 (`vision.md`). Its data

@@ -39,7 +39,8 @@ on family E (O1), and T04a2 the source interpreter that checks the
 lowering (K10), and T04f2 the productivity and viability oracle (O2,
 O3), and T04s split the test command in two. T08c replaced the two
 recursive Format helpers with iteration, and T08d took references to
-internal records out of the comments in `src/`.
+internal records out of the comments in `src/`. T08e runs the tests under
+Node as well as Bun.
 Next come the other T04 slices in the backlog's order, then T06, rendering,
 T07 and T09, with T05 before fourth-out depends on heald.
 
@@ -56,20 +57,25 @@ give the reason, and ask the owner.
 ```
 bun run setup        # dependencies, exactly as the lockfiles record them
 bun run check        # tsc, ESLint, the lint-rule, recursion, TSDoc and prose gates, the baseline check
-bun run test         # vitest: every test, with the oracles on a fixed sample of family E
+bun run test         # vitest: every test, with the oracles on a fixed sample of family E, then test:node
+bun run test:node    # vitest under Node: the same files, except the five that run oracle populations
 bun run test:exhaustive    # vitest: the oracles on all of family E
 bun run proofs       # the Lean axioms gate on its fixtures, then on proofs/heald
 bun run proofs:functions   # the functions stage alone, after a lake build that never cleans
-bun run verify       # check, test, test:exhaustive and proofs; run before every commit
+bun run verify       # check, test, test:exhaustive and proofs; CI runs it before a commit lands
 bun run diagram      # rewrite docs/diagrams/layers.svg after editing layers.ts
 ```
 
 `bun run proofs` runs its Lean probes four at a time
 (`proofs/probes.sh`). Never start two runs of it at once.
 
-Before any commit, `bun run verify` must pass. CI
-(`.github/workflows/ci.yml`) runs `bun run verify` in full, the Lean
-gate included.
+Before a commit lands on `main`, `bun run verify` must pass on exactly its
+files. CI (`.github/workflows/ci.yml`) runs it in full, the Lean gate
+included, on a pull request from a `ci/` branch, and that pass is the one
+that counts. The owner's machine runs other work, so a time measured
+there proves nothing: every oracle batch must take at most 6 seconds in
+CI's log. Run `bun run check` locally before each commit. The Node tests
+need the version in `.node-version`.
 
 ## Architecture
 

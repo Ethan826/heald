@@ -61,6 +61,19 @@ run read-only with `codex exec --sandbox read-only` on the main checkout,
 outside tarlatan. The coordinator checks each draft before its task
 review.
 
+CI in place of the local verify (owner, 2026-12-25): the owner's machine
+runs other sessions, whose load distorts every time measured there and
+has made tests pass their limits. A CI pass on the identical tree replaces
+the local `bun run verify`, before a review and before a landing, and CI's
+log alone judges the batch margin. heald is public, so its standard GitHub
+runners are free. The coordinator may push `ci/` branches, open pull
+requests from them and merge them. It merges to `main` only work that has
+passed its final review and CI. A records commit that changes only
+Markdown runs `bun run check` locally, and CI runs the rest.
+
+The measurement study is finished (2026-12-25). heald enrolls no more
+tasks and needs no opt-outs, and the owner chooses each task's roles.
+
 ## T04 split and decisions (owner, 2026-12-18)
 
 The owner approved splitting design tranche T04 into ten slices, run in
@@ -214,8 +227,14 @@ had reached its implementer cap, so the owner opted it out and chose the
 roles: Codex implemented and corrected, Claude reviewed. Review 1 found
 one minor defect, one correction fixed it, and review 2 and the final
 review found none. All 27 planted faults were caught, and a comparison
-of tokens showed that no code in `src/` changed. Later tasks need the
-same opt-out until the study opens another wave.
+of tokens showed that no code in `src/` changed.
+
+T08e (`docs/plans/2026-12-25-t08e-node-task.md`) landed on
+2026-12-25 as `05d1e0f`, from session `my3cny6v-m2fsct`. It was not drawn: the
+owner chose the roles. Codex implemented, and Claude's one review, of the
+whole tree, found no defects. All 26 planted faults were caught. CI ran the
+full verify on the same files (run 51837399229): 80 files passed under
+Node in 49 seconds, and the slowest oracle batch took 4,410 ms.
 
 ## Bootstrap exceptions
 
@@ -278,6 +297,8 @@ TSDoc gate requires `src/` and at least one documented export.
   test builds its choice with `oneOf(...alternatives)`, a call with
   100,000 arguments; under Node, check that V8 accepts it, or build the
   test's choice another way.
+  Done in T08e (`05d1e0f`): every fast test file but the five oracle
+  population files runs under Node, and V8 accepts that call.
 
 - ABNF export (asked through fourth-out, 2026-12-19): should heald emit
   RFC 5234 ABNF from a grammar, so fourth-out's Retrosheet event-field
@@ -444,9 +465,23 @@ TSDoc gate requires `src/` and at least one documented export.
   met the margin (slowest 4,085 ms), and T08d's, on
   2026-12-25, missed it again on a slow runner: six K10 family E batches
   took 6,083 to 6,459 ms. T04s set the margin for a full local
-  run, and the owner has not said whether it binds CI. The coordinator
-  recommends that it does, and that the K10 family E batches are halved
-  in the next code task.
+  run. The owner decided on 2026-12-25 that it binds CI too. Done in T08e
+  (`05d1e0f`), which halved the K10 family E and O3 differential batches.
+- Times the margin check does not see (2026-12-25). The replay and corpus
+  tests in `test/oracle/families.test.ts` have a 60-second limit and print
+  no batch line. One passed the limit on the owner's machine at a load of
+  77. In CI the slowest took 25,283 ms under Node, and 30,738 ms under Bun
+  on an earlier, slower runner. Split them, and have the time check read
+  every test's time, in the task that splits CI.
+- CI in parallel (2026-12-25). A run takes 69 to 98 minutes, one step after
+  another. Run the check with the fast tests, the exhaustive tests and the
+  proofs as separate jobs, and split the exhaustive tests across runners.
+  The completed-batch gate expects one run to hold every batch, so a split
+  needs a gate that still proves the parts cover the whole.
+- Small corrections for the same task (2026-12-25): the comment on `widths`
+  in `test/oracle/populations.ts` says "local margin", but the margin holds
+  in CI; and the header of `ci.yml` says that every download is pinned by
+  hash, which is untrue of Bun, Node and Mathlib's compiled files.
 - Layers (coordinator's review, 2026-12-23, asked for by the owner; no
   decision yet). Two points. AGENTS.md lets Format import only the
   result types of Features, but `eslint.layers.json` allows any import;
