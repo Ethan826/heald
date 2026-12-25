@@ -1,10 +1,9 @@
 import { lstatSync, readdirSync } from "node:fs"
-
-/** The three test commands and their Vitest modes. */
-export type Command = "fast" | "exhaustive" | "node"
+import { partFiles, type ExhaustivePart } from "./suite-parts.ts"
 
 /** The complete file lists used by Vitest. */
-export interface Selection {
+export interface Selection extends
+  Readonly<Record<ExhaustivePart, ReadonlyArray<string>>> {
   readonly fast: ReadonlyArray<string>
   readonly exhaustive: ReadonlyArray<string>
   readonly nodeOnly: ReadonlyArray<string>
@@ -69,6 +68,7 @@ const fastFiles = [
   "test/oracle/derive-language.test.ts",
   "test/oracle/exact-keys.test.ts",
   "test/oracle/exhaustive.test.ts",
+  "test/oracle/families-r.test.ts",
   "test/oracle/families.test.ts",
   "test/oracle/inputs.test.ts",
   "test/oracle/k10-catalog.test.ts",
@@ -99,6 +99,7 @@ const fastFiles = [
   "test/oracle/values.test.ts",
   "test/oracle/viability.test.ts",
   "test/oracle/viable-boundaries.test.ts",
+  "test/suite-batches.test.ts",
   "test/suite-gates.test.ts",
 ]
 
@@ -133,8 +134,9 @@ export const inventory = (
     return stats.isFile() && include(path) ? [path] : []
   })
 
-/** The three commands consume this partition and its Node exclusions. */
+/** The commands consume this partition and its Node exclusions. */
 export const selection = (): Selection => ({
+  ...partFiles,
   fast: fastFiles,
   exhaustive: exhaustiveFiles,
   nodeOnly: nodeOnlyFiles,
@@ -149,6 +151,7 @@ const namedFast = [oracle("sample-0"), oracle("sample-1"), oracle("sample-2"),
   oracle("sample-3"), oracle("sample"), oracle("o3-reuse"), oracle("k10-r"),
   oracle("o1-rehearsal"), oracle("k10-rehearsal"), oracle("o3-rehearsal"),
   oracle("oracle-catalog"), oracle("k10-catalog"), oracle("o3-separators"),
+  oracle("families-r"), "test/suite-batches.test.ts",
   "test/suite-gates.test.ts"]
 
 const namedExhaustive = ["o1-a", "o1-b", "o1-c", "o1-d", "k10-e0",

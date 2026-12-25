@@ -21,7 +21,7 @@ export const sampleOrdinals = familyOrdinals.filter((ordinal) => {
   return (Math.floor(pair / pool) + pair % pool) % 16 === 0
 })
 
-/** Batch widths sized conservatively for the local margin (S3). */
+/** Batch widths sized for the six-second margin in CI. */
 export const widths = { o1: 250, k10: 50, o3: 10, differential: 2 }
 
 /** Consecutive half-open ranges, including a possibly short last batch. */

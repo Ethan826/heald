@@ -1,9 +1,11 @@
+import { Result } from "effect"
 import { defineConfig } from "vitest/config"
 import type { Reporter } from "vitest/node"
+import { commandForMode, type Command } from "./suite-parts.ts"
 import {
-  fileErrors, inventory, partitionErrors, selection, type Command,
+  fileErrors, inventory, partitionErrors, selection,
 } from "./suite-selection.ts"
-import { batchErrors, isBatch } from "./suite-registration.ts"
+import { batchErrors, isBatch, partFileErrors } from "./suite-registration.ts"
 
 const fail = (errors: ReadonlyArray<string>): void => {
   if (errors.length === 0) return
@@ -26,13 +28,18 @@ const reporter = (command: Command): Reporter => ({
     fail(fileErrors(`reported ${command} file`, selected[command], ran))
     fail(batchErrors(command, completed))
     fail(partitionErrors(inventory("test"), selected))
+    fail(partFileErrors(selected))
   },
 })
 
 /** Every test command uses the file and completed-batch reporter. */
 export default defineConfig(({ mode }) => {
-  const command: Command =
-    mode === "exhaustive" || mode === "node" ? mode : "fast"
+  const parsed = commandForMode(mode)
+  if (Result.isFailure(parsed)) {
+    fail([parsed.failure])
+    return { test: { include: [], passWithNoTests: false, watch: false } }
+  }
+  const command = parsed.success
   return { test: {
     include: [...selection()[command]],
     reporters: ["default", reporter(command)],
