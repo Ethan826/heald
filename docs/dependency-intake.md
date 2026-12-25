@@ -185,8 +185,8 @@ reference config was checked against
   `bun run check`, always with an empty list of approvals, and requires
   it to refuse a planted recursion. `tools/prose` and `tools/tsdoc` are
   unchanged. Not adopted yet: v5.1.0's rule that TSDoc gives the reason
-  for a rule and cites no internal ruling. heald's TSDoc cites the
-  design by section, and the owner decides.
+  for a rule and cites no internal ruling. heald's TSDoc cited
+  the design by section until T08d removed the citations.
 
 ## Lean 4.35.0 and elan 4.2.4
 

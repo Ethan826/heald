@@ -38,7 +38,8 @@ and T04f1 the span oracle and the bounded search that check each other
 on family E (O1), and T04a2 the source interpreter that checks the
 lowering (K10), and T04f2 the productivity and viability oracle (O2,
 O3), and T04s split the test command in two. T08c replaced the two
-recursive Format helpers with iteration.
+recursive Format helpers with iteration, and T08d took references to
+internal records out of the comments in `src/`.
 Next come the other T04 slices in the backlog's order, then T06, rendering,
 T07 and T09, with T05 before fourth-out depends on heald.
 
@@ -184,8 +185,12 @@ allow copying into an MIT project, take only the ideas.
 ## Documentation
 
 Every exported declaration in `src/` has a TSDoc comment that says what
-it is or does, its edge cases where they matter, and the rule it
-implements. `bun run tsdoc` enforces presence; accuracy rests on review.
+it is or does, its edge cases where they matter, and the reason for the
+rule it implements. No comment in `src/` cites the design, a ruling, a
+finding, a task or a path in this repository, since a package user cannot
+look them up; `test/docs/source-comments.test.ts` enforces this. Every
+file in `src/` has a row in `docs/source-map.md` that names its design
+sections. `bun run tsdoc` enforces presence; accuracy rests on review.
 
 ## Records
 

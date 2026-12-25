@@ -208,6 +208,15 @@ faults and all were caught. `codePoints.member` is slower, as the owner
 accepted on 2026-12-23: about 125 ns a call for a class of one range,
 against about 30 before. The skills re-vendor comes next.
 
+T08d (`docs/plans/2026-12-24-t08d-comments-task.md`) landed on
+2026-12-25 as `e126ce4`, from session `my1zm2er-phnbk5`. The study's wave 2
+had reached its implementer cap, so the owner opted it out and chose the
+roles: Codex implemented and corrected, Claude reviewed. Review 1 found
+one minor defect, one correction fixed it, and review 2 and the final
+review found none. All 27 planted faults were caught, and a comparison
+of tokens showed that no code in `src/` changed. Later tasks need the
+same opt-out until the study opens another wave.
+
 ## Bootstrap exceptions
 
 None remain. The axioms gate checks `proofs/heald` on every run, and the
@@ -449,8 +458,18 @@ TSDoc gate requires `src/` and at least one documented export.
   2026-12-21: the re-vendor queued after the recursion rewrite goes to
   v5.0.0 in place of v4.0.0, and fixes the new errors in the same change.
   Owner, 2026-12-23: v5.1.0 instead. Done on 2026-12-24
-  (`docs/dependency-intake.md`); TSDoc's design citations are still to
-  be decided.
+  (`docs/dependency-intake.md`). The owner decided on 2026-12-24 to
+  drop the design citations from the comments in `src/`; done in T08d
+  (`e126ce4`).
+- The recursion check could delete the repository (2026-12-24, fixed in
+  `ec16a7a`). `tools/recursion/check.sh`, new with skills v5.1.0, nested
+  `mktemp` inside `cd "$(...)"`. When `mktemp` failed, `cd` stayed in the
+  repository, which became the work directory that the script deletes on
+  exit. A read-only task review ran into it, and its sandbox prevented
+  the deletion. It got through because the script was tried only with a
+  working temporary folder. Ask the skills repository for a shell rule in
+  gate-integrity: a script that deletes a directory is also run with its
+  setup made to fail.
 
 ## Waiting on the skills repository
 
