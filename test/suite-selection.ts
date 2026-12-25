@@ -109,6 +109,14 @@ export const exhaustiveFiles = [
   ...Array.from({ length: 8 }, (_, index) => oracle(`o3-e${String(index)}`)),
 ]
 
+/** The exhaustive parts CI runs side by side (prototype). */
+export const partFiles = (part: string): ReadonlyArray<string> => {
+  const o3 = exhaustiveFiles.filter((file) => file.includes("/o3-"))
+  if (part === "o3-a") return o3.slice(0, 4)
+  if (part === "o3-b") return o3.slice(4)
+  return exhaustiveFiles.filter((file) => !file.includes("/o3-"))
+}
+
 const nodeOnlyFiles = ["test/node/runtime.test.ts"]
 
 // Node runs the fast tests except the five population workers.

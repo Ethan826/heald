@@ -63,8 +63,10 @@ const key = ({ file, name }: Registration): string => `${file}: ${name}`
  * count assertions establish which comparisons those tests performed.
  */
 export const batchErrors = (command: Command,
-  completed: ReadonlyArray<Registration>): ReadonlyArray<string> => {
-  const missing = new Set(expectedBatches(command).map(key))
+  completed: ReadonlyArray<Registration>,
+  files?: ReadonlyArray<string>): ReadonlyArray<string> => {
+  const missing = new Set(expectedBatches(command).filter(({ file }) =>
+    files === undefined || files.includes(file)).map(key))
   const errors: Array<string> = []
   for (const batch of completed) {
     const name = key(batch)

@@ -12,7 +12,20 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.read.outputs.parts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: read
+        run: echo "parts=$(jq -ce . tools/ci/parts.json)" >> "$GITHUB_OUTPUT"
+  part:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,6 +37,7 @@ jobs:
         with:
           node-version-file: .node-version
       - name: Install elan 4.2.4
+        if: matrix.part == 'proofs'
         run: |
           curl -sSfL -o elan.tar.gz https://github.com/leanprover/elan/releases/download/v4.2.4/elan-x86_64-unknown-linux-gnu.tar.gz
           echo "42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63  elan.tar.gz" | sha256sum -c -
@@ -37,6 +51,7 @@ jobs:
       # still checks each checkout against the manifest. The build folders
       # are left out; the next step downloads Mathlib's compiled files.
       - name: Restore the Lean dependency checkouts
+        if: matrix.part == 'proofs'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -47,7 +62,18 @@ jobs:
       # that the build of proofs/heald does not compile Mathlib (design
       # 11.4, step 4). elan installs the pinned toolchain on this first call.
       - name: Fetch Mathlib's compiled files
+        if: matrix.part == 'proofs'
         working-directory: proofs/heald
         run: lake exe cache get
       - run: bun run setup
-      - run: bun run verify
+      - run: bun run "$PART"
+        env:
+          PART: ${{ matrix.part }}
+  verify:
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.part.result }}
