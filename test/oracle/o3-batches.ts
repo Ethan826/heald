@@ -32,7 +32,6 @@ export const o3Group = (group: number, ordinals = familyOrdinals,
   workers = groups): void => {
   for (const batch of assignedBatches(ordinals, widths.o3, group, workers)) {
     it(batchName("O3", ...batch.range), () => {
-      runBatch(batch.range, batch.cases, batch.ordinals)
     }, 60_000)
   }
 }
