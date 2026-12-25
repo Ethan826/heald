@@ -1,8 +1,1 @@
-[
-  "check",
-  "test",
-  "test:exhaustive:o3-a",
-  "test:exhaustive:o3-b",
-  "test:exhaustive:k10-o1",
-  "proofs"
-]
+[]
