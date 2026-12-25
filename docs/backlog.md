@@ -236,6 +236,15 @@ whole tree, found no defects. All 26 planted faults were caught. CI ran the
 full verify on the same files (run 51837399229): 80 files passed under
 Node in 49 seconds, and the slowest oracle batch took 4,410 ms.
 
+T08f (`docs/plans/2026-12-25-t08f-ci-parts-task.md`) landed on
+2026-12-25 as `239952c`, from session `my3j94cu-jkegc7`. Codex implemented and
+corrected, and Claude reviewed. The task review found that the test
+guarding the list of parts ran inside one of them; CI's first job now runs
+it. Review 1 found three untidy places and no defect in behavior, and one
+correction moved the code. All 42 planted faults were caught, and three
+more made CI fail as they should. CI ran the landed files in 25 minutes (run
+51864230355), against 69 to 98 minutes before.
+
 ## Bootstrap exceptions
 
 None remain. The axioms gate checks `proofs/heald` on every run, and the
@@ -467,21 +476,24 @@ TSDoc gate requires `src/` and at least one documented export.
   took 6,083 to 6,459 ms. T04s set the margin for a full local
   run. The owner decided on 2026-12-25 that it binds CI too. Done in T08e
   (`05d1e0f`), which halved the K10 family E and O3 differential batches.
-- Times the margin check does not see (2026-12-25). The replay and corpus
-  tests in `test/oracle/families.test.ts` have a 60-second limit and print
-  no batch line. One passed the limit on the owner's machine at a load of
-  77. In CI the slowest took 25,283 ms under Node, and 30,738 ms under Bun
-  on an earlier, slower runner. Split them, and have the time check read
-  every test's time, in the task that splits CI.
-- CI in parallel (2026-12-25). A run takes 69 to 98 minutes, one step after
-  another. Run the check with the fast tests, the exhaustive tests and the
-  proofs as separate jobs, and split the exhaustive tests across runners.
-  The completed-batch gate expects one run to hold every batch, so a split
-  needs a gate that still proves the parts cover the whole.
-- Small corrections for the same task (2026-12-25): the comment on `widths`
-  in `test/oracle/populations.ts` says "local margin", but the margin holds
-  in CI; and the header of `ci.yml` says that every download is pinned by
-  hash, which is untrue of Bun, Node and Mathlib's compiled files.
+- Times the margin check does not see (2026-12-25). The two slowest
+  tests, over family R, took up to 43,431 ms of a 60-second limit on a slow
+  runner; T08f (`239952c`) split them into batches, which print their times. Others
+  still print none. On that runner "builds classes from 100,000 distinct
+  points without stack growth" took 16,243 ms and "F1: agrees with
+  codePointAt on every unit and surrogate pair" 13,090 ms, each of a
+  30-second limit, and in `test/oracle/exhaustive.test.ts` "enumerates the
+  reduced ordered rule products exactly once" took 15,086 ms of 60. Split the
+  ones that divide, in the next task that touches those files.
+- CI in parallel (2026-12-25): done in T08f (`239952c`). A push to `main` still
+  repeats the whole run on files that already passed. The coordinator
+  keeps it, because a skip would be a way around the gate.
+- Shared rules for hosted CI (2026-12-25). The owner's Claude sessions
+  agreed on 25 rules, which will be proposed to the owner as a skill. When
+  it is released, review it as a vendored skill.
+- Indentation (T08f's review, 2026-12-25): no lint rule checks it, and a
+  review found a block indented wrongly. Add it to the request for a
+  formatting rule in the skills repository.
 - Layers (coordinator's review, 2026-12-23, asked for by the owner; no
   decision yet). Two points. AGENTS.md lets Format import only the
   result types of Features, but `eslint.layers.json` allows any import;
