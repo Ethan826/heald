@@ -59,7 +59,8 @@ Vitest mode is one of the names in S2. Any other mode is an error.
 - A test in `test/suite-gates.test.ts` decodes both files through Schema
   and requires the exact array, and the exact text of `verify`, `check`,
   `test`, `test:node`, `test:exhaustive`, the three part scripts and
-  `proofs`.
+  `proofs`. S3 says where this test runs, since a list or a script that is
+  wrong can keep the `test` part from running it.
 
 ## S2. The exhaustive parts
 
@@ -74,7 +75,8 @@ Vitest mode is one of the names in S2. Any other mode is an error.
   each list equals the files named above. It reports exact errors for a
   file missing from every part, a file in two parts, and a file that is
   not exhaustive.
-- The modes are `test` (Vitest's own default, the fast command), `node`,
+- The modes are `test` (Vitest's own default, which runs the internal
+  command `fast`, whose name stays), `node`,
   `exhaustive` and `exhaustive:<part>` for the three parts. Any other mode
   makes the command exit with a failure that names the mode. Today an
   unknown mode silently runs the fast tests.
@@ -89,48 +91,67 @@ Vitest mode is one of the names in S2. Any other mode is an error.
 `.github/workflows/ci.yml` gets three jobs. Its triggers, permissions,
 pinned actions and versions stay as they are.
 
-- `plan` checks out the repository and writes the array from
-  `tools/ci/parts.json` to its output, with `jq -ce .`, so that a file jq
-  cannot read stops the run.
+- `plan` checks out the repository, sets up Bun and Node as today, and
+  installs with `bun install --frozen-lockfile`. It then runs
+  `bun --bun node_modules/vitest/vitest.mjs run test/suite-gates.test.ts`,
+  written out in the workflow. Neither command goes through a package
+  script, so no change to `parts.json` or `package.json` can skip the test
+  that checks them. Only when it passes does the next step write the array
+  to the job's output, with `jq -ce .`.
 - `part` needs `plan` and runs once for each name, through a matrix from
   `fromJSON`, with `fail-fast: false`, so that one failure does not hide
   another. It has today's steps. The three Lean steps (elan, the restored
   checkouts and Mathlib's compiled files) run only for `proofs`. The last
   step passes the name through an environment variable and runs
   `bun run "$PART"`.
-- `verify` needs `part`, has `if: always()`, and fails unless
+- `verify` needs `part`, which is skipped when `plan` fails. It has `if: always()`, and fails unless
   `needs.part.result` is exactly `success`. Without `always()` the job
   would be skipped after a failure, and GitHub counts a skipped check as
   passing.
+
+A push to `main` still runs everything, though its commit passed on a
+pull request first. Skipping it would add a way around the gate.
 
 No test reads the workflow. The coordinator checks it by running it, with
 the faults in the table below planted on a trial branch.
 
 ## S4. The family R tests
 
-In `test/oracle/families.test.ts`, "covers the R corpus, input bounds,
-prefixes and actions" and "replays every R case and independently seeded
-effects" each become ten tests of 200 cases and one closing test.
+"covers the R corpus, input bounds, prefixes and actions" and "replays
+every R case and independently seeded effects" move from
+`test/oracle/families.test.ts` to a new file,
+`test/oracle/families-r.test.ts`, on the fast list. Each becomes ten tests
+of 200 cases and one closing test, 22 tests in all.
 
-- Batch `n` holds the cases whose index runs from `200 * n` up to but not
-  including `200 * (n + 1)`. Each case's effect is seeded by its own index,
-  so a batch runs only its own effects. The coordinator replayed the
-  corpus in ten such slices, and it passed.
+- The names are `R corpus [0, 200)` to `R corpus [1800, 2000)` and
+  `R corpus totals`, and `R replay [0, 200)` to `R replay [1800, 2000)` and
+  `R replay order and seeds`.
+- A batch holds the cases whose index is in its half-open range. Each
+  case's effect is seeded by its own index, so a batch runs only its own
+  effects. The coordinator replayed the corpus in ten such slices, and it
+  passed.
 - Every assertion made on a case today is made on it in its batch. Each
-  batch also asserts the ids of its 200 cases in order, as literals built
-  from the seed and the index.
-- The closing test of the first group joins the ten batches' tallies and
-  makes today's assertions on the totals: 2,000 ids, 400,000 inputs, the
-  maximum size of 10, the rule counts, the payloads, the coverage set and
-  a member count above zero. It first requires that all ten tallies are
-  there, so it cannot pass when a batch did not run.
-- The closing test of the second group makes today's assertions on the
-  first three cases, run out of order, and on the four other seeds.
-- Every batch and closing test keeps the 60-second limit. Each batch prints
-  its time in the form `R corpus [0, 200): <n> ms` or
-  `R replay [0, 200): <n> ms`, which the coordinator's time check reads.
-- If the file passes 250 lines, move the family R tests to a new file,
-  `test/oracle/families-r.test.ts`, and add it to the fast list.
+  batch also asserts the ids of its 200 cases in order, built from the seed
+  and the index.
+- `R corpus totals` joins the ten batches' tallies and makes today's
+  assertions on the totals: 2,000 ids, 400,000 inputs, the maximum size of
+  10, the rule counts, the payloads, the coverage set and a member count
+  above zero. It first requires all ten tallies.
+- The function that joins tallies is in a module of its own,
+  `test/oracle/r-tally.ts`. A test gives it made-up tallies in which each
+  field has a value that only a later batch supplies. The real corpus
+  cannot show this: its first 200 cases already hold all 24 coverage
+  labels.
+- `R replay order and seeds` makes today's assertions on the first three
+  cases, run out of order, and on the four other seeds. It also requires
+  that the generator gives exactly 2,000 effects, without running them, so
+  a further case fails.
+- The registration gate expects all 22 names, in the fast and the Node
+  commands, once each. `isBatch` recognizes them. The Node command then
+  expects 677 batches, where a test pins 655 today.
+- Each of the 22 tests keeps the 60-second limit and prints
+  `<name>: <n> ms`. The coordinator's time check reads those lines, holds
+  each to the 6,000 ms margin in CI, and fails unless a run has all 22.
 
 ## S5. Two comments
 
@@ -145,34 +166,57 @@ effects" each become ten tests of 200 cases and one closing test.
 
 | Fact | Counterexample |
 | --- | --- |
-| CI's list of parts is complete | `proofs` removed from `parts.json`; two names swapped |
-| Each script runs what its name says | one part script given another part's mode; `proofs` dropped from `verify` |
-| The parts cover the exhaustive files once | a file dropped from its part; a file in two parts; a fast file added to a part |
-| A part runs its own files and batches | a file dropped in `suite.config.ts` only, the lists intact; a batch of `o1-a` missing |
-| The parts' batches join to the whole | the expected batches of `o3-b` made those of `o3-a` |
-| An unknown mode fails | `--mode exhaustive:o3-c`; `--mode exhaustve` |
-| The family R batches cover all 2,000 cases | a batch of 199 cases; two batches of the same range; one batch not registered |
-| The closing totals are of all ten batches | one tally left out; coverage taken from the first batch alone |
+| CI's list of parts is complete | `proofs` removed; `test` removed; two names swapped; `[]`; `"check"`; text that is not JSON |
+| Each script runs what its name says | one part script given another part's mode; `proofs` dropped from `verify`; `test` made `bun run check` |
+| The parts cover the exhaustive files once | a file missing from every part; a file in two parts; a file twice in one part; a fast file added |
+| Each part holds its own files | one O3 file swapped between the O3 parts, the union intact; an empty part whose files are in another |
+| A part runs its own files and batches | in the real part command: a file dropped in `suite.config.ts` only; a batch of `o1-a` missing; one repeated with none missing |
+| The parts' batches join to the whole | a repeat with the union intact; an empty part with the union intact; two batches swapped across parts |
+| An unknown mode fails | real commands with `--mode exhaustive:o3-c` and `--mode exhaustve`; the controls are no mode and `--mode test` |
+| The family R batches cover all 2,000 cases | a batch of 199 cases; two batches of the same range; a replay batch or a closing test not registered; a generator of 2,001 cases |
+| The closing totals are of all ten batches | one tally left out; each field of the joined tally taken from the first alone, on the made-up tallies |
 | One failed part fails the run | on a trial branch, a failing `check`: `verify` fails and the other parts still finish |
-| A run without parts fails | on a trial branch, a `parts.json` that is not JSON: `verify` fails, and is not skipped |
+| A wrong list stops the run | on trial branches, `test` removed from `parts.json`, and `[]`: `plan` fails, and `verify` runs and fails |
 
 The gate's own tests give its functions made-up inputs and assert the
-exact errors, as T08e's do.
+exact errors, as T08e's do. The existing wrong-worker and repeat-only
+tests stay as they are.
+
+## Rulings from the task review (coordinator, 2026-12-25)
+
+Task review `my3j1v45-kj3c3d` made ten findings. All are settled in the
+sections above and below.
+
+- R1 (F1). The coordinator provides the pinned tools, the locked
+  dependencies and the Lean builds, and checks them before the launch.
+- R2 (F2). All 22 tests print a time, and the time check requires them.
+- R3 (F3). The width rule covers TypeScript files alone.
+- R4 (F4, F5, F9). `plan` runs the gate's test file directly before it
+  publishes the list. The coordinator tried this on the prototype: a list
+  without `test`, `[]`, `"check"`, broken JSON, `test` made
+  `bun run check` and a missing gate file each stop it.
+- R5 (F6). The table separates coverage, membership, emptiness and
+  repeats.
+- R6 (F7). The 22 names are registered batches, and the generator's length
+  is asserted.
+- R7 (F8). The joining function is tested on made-up tallies.
+- R8 (F10). Vitest's mode `test` runs the internal command `fast`.
 
 ## Rules
 
 - Change only `package.json` (the three scripts), `tools/ci/parts.json`,
   `.github/workflows/ci.yml`, the three `test/suite-*` files,
-  `test/suite.config.ts`, `test/oracle/families.test.ts` and, if it is
-  needed, `test/oracle/families-r.test.ts`, and the one comment in
-  `test/oracle/populations.ts`. Never edit `src/`, `proofs/`, vendored
+  `test/suite.config.ts`, `test/oracle/families.test.ts`,
+  `test/oracle/families-r.test.ts`, `test/oracle/r-tally.ts`, and the one
+  comment in `test/oracle/populations.ts`. Never edit `src/`, `proofs/`, vendored
   files, lint configuration, the design or AGENTS.md. The coordinator
   updates AGENTS.md and the backlog at landing.
 - Every test that runs today still runs, and no assertion or time limit is
   loosened.
 - No casts, suppressions, non-null assertions, skipped tests or allowlist
   additions. If a rule blocks the work, report its line and the rule.
-- Lines stay within 80 columns and modules within 250 lines.
+- Lines in TypeScript files stay within 80 columns, and modules within 250
+  lines. Neither rule covers `package.json` or the workflow.
 - Run without network access.
 
 ## Done when
