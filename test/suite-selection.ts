@@ -1,10 +1,31 @@
 import { lstatSync, readdirSync } from "node:fs"
+import { Result, Schema } from "effect"
 
-/** The three test commands and their Vitest modes. */
-export type Command = "fast" | "exhaustive" | "node"
+const partModes = Schema.Literals([
+  "exhaustive:o3-a", "exhaustive:o3-b", "exhaustive:k10-o1",
+])
+
+/** The Vitest modes for the three exhaustive parts. */
+export const exhaustiveParts = partModes.literals
+
+/** An exhaustive part runs only its own workers. */
+export type ExhaustivePart = typeof partModes.Type
+
+/** The test commands understood by the suite reporter. */
+export type Command = "fast" | "exhaustive" | "node" | ExhaustivePart
+
+const modes = Schema.Union([Schema.Literals(["exhaustive", "node"]), partModes])
+
+/** Interpret the Vitest mode, including Vitest's default mode of "test". */
+export const commandForMode = (mode: string): Result.Result<Command, string> =>
+  mode === "test" ? Result.succeed("fast") : Result.mapError(
+    Schema.decodeUnknownResult(modes)(mode),
+    () => `unknown Vitest mode: ${mode}`,
+  )
 
 /** The complete file lists used by Vitest. */
-export interface Selection {
+export interface Selection extends
+  Readonly<Record<ExhaustivePart, ReadonlyArray<string>>> {
   readonly fast: ReadonlyArray<string>
   readonly exhaustive: ReadonlyArray<string>
   readonly nodeOnly: ReadonlyArray<string>
@@ -35,22 +56,11 @@ const fastFiles = [
   "test/docs/statements.test.ts",
   "test/docs/vendored.test.ts",
   "test/docs/witness.test.ts",
-  "test/domain/checked-snapshots.test.ts",
-  "test/domain/checked.test.ts",
-  "test/domain/cursor.test.ts",
-  "test/domain/derived.test.ts",
-  "test/domain/diagnostic.test.ts",
-  "test/domain/grammar.test.ts",
-  "test/domain/kinds.test.ts",
-  "test/domain/lowered.test.ts",
-  "test/domain/natural.test.ts",
-  "test/domain/refusal.test.ts",
-  "test/domain/rules.test.ts",
-  "test/domain/snapshots.test.ts",
-  "test/domain/stack.test.ts",
-  "test/domain/terminal-algebra-values.test.ts",
-  "test/domain/terminal-algebra.test.ts",
-  "test/domain/tree.test.ts",
+  ...[
+    "checked-snapshots", "checked", "cursor", "derived", "diagnostic",
+    "grammar", "kinds", "lowered", "natural", "refusal", "rules",
+    "snapshots", "stack", "terminal-algebra-values", "terminal-algebra", "tree",
+  ].map((name) => `test/domain/${name}.test.ts`),
   "test/format/balanced.test.ts",
   "test/format/chars.test.ts",
   "test/format/class-work.test.ts",
@@ -69,6 +79,7 @@ const fastFiles = [
   "test/oracle/derive-language.test.ts",
   "test/oracle/exact-keys.test.ts",
   "test/oracle/exhaustive.test.ts",
+  "test/oracle/families-r.test.ts",
   "test/oracle/families.test.ts",
   "test/oracle/inputs.test.ts",
   "test/oracle/k10-catalog.test.ts",
@@ -109,6 +120,15 @@ export const exhaustiveFiles = [
   ...Array.from({ length: 8 }, (_, index) => oracle(`o3-e${String(index)}`)),
 ]
 
+const partFiles = {
+  "exhaustive:o3-a": ["o3-e0", "o3-e1", "o3-e2", "o3-e3"].map(oracle),
+  "exhaustive:o3-b": ["o3-e4", "o3-e5", "o3-e6", "o3-e7"].map(oracle),
+  "exhaustive:k10-o1": [
+    "k10-e0", "k10-e1", "k10-e2", "k10-e3", "k10-e4", "k10-e5",
+    "k10-e6", "k10-e7", "o1-a", "o1-b", "o1-c", "o1-d",
+  ].map(oracle),
+}
+
 const nodeOnlyFiles = ["test/node/runtime.test.ts"]
 
 // Node runs the fast tests except the five population workers.
@@ -133,8 +153,9 @@ export const inventory = (
     return stats.isFile() && include(path) ? [path] : []
   })
 
-/** The three commands consume this partition and its Node exclusions. */
+/** The commands consume this partition and its Node exclusions. */
 export const selection = (): Selection => ({
+  ...partFiles,
   fast: fastFiles,
   exhaustive: exhaustiveFiles,
   nodeOnly: nodeOnlyFiles,
@@ -149,7 +170,7 @@ const namedFast = [oracle("sample-0"), oracle("sample-1"), oracle("sample-2"),
   oracle("sample-3"), oracle("sample"), oracle("o3-reuse"), oracle("k10-r"),
   oracle("o1-rehearsal"), oracle("k10-rehearsal"), oracle("o3-rehearsal"),
   oracle("oracle-catalog"), oracle("k10-catalog"), oracle("o3-separators"),
-  "test/suite-gates.test.ts"]
+  oracle("families-r"), "test/suite-gates.test.ts"]
 
 const namedExhaustive = ["o1-a", "o1-b", "o1-c", "o1-d", "k10-e0",
   "k10-e1", "k10-e2", "k10-e3", "k10-e4", "k10-e5", "k10-e6", "k10-e7",
