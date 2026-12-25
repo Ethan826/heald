@@ -1,7 +1,7 @@
 import { Brand, Iterable, Match, Option, Result, String } from "effect"
 import { type Natural, succ, zero } from "../domain/Natural.ts"
 
-/** A Unicode scalar value (design 9.1). */
+/** A Unicode scalar value. */
 export type CodePoint = Brand.Branded<number, "CodePoint">
 
 const scalar = Brand.nominal<CodePoint>()
@@ -12,15 +12,15 @@ const supplementaryFirst = 0x10000
 const surrogateWidth = 0x400
 const scalarLast = 0x10ffff
 
-/** The first scalar value (design 9.1). */
+/** The first scalar value. */
 export const firstScalar: CodePoint = scalar(0)
-/** The last scalar value (design 9.1). */
+/** The last scalar value. */
 export const lastScalar: CodePoint = scalar(scalarLast)
 
 const isSurrogate = (unit: number): boolean =>
   unit >= highFirst && unit <= surrogateLast
 
-/** Accept exactly the integers in the scalar universe (design 9.1). */
+/** Accept exactly the integers in the scalar universe. */
 export const toCodePoint = (value: number): Option.Option<CodePoint> =>
   Number.isInteger(value) && value >= firstScalar && value <= lastScalar
     && !isSurrogate(value)
@@ -29,14 +29,14 @@ export const toCodePoint = (value: number): Option.Option<CodePoint> =>
 
 /**
  * The next scalar value in scalar order, which skips the surrogates, so
- * U+E000 follows U+D7FF; none after U+10FFFF (design 9.1).
+ * U+E000 follows U+D7FF. There is none after U+10FFFF.
  */
 export const successor = (value: CodePoint): Option.Option<CodePoint> =>
   toCodePoint(value + 1 === highFirst ? surrogateLast + 1 : value + 1)
 
 /**
  * The previous scalar value in scalar order, which skips the surrogates,
- * so U+D7FF precedes U+E000; none before U+0000 (design 9.1).
+ * so U+D7FF precedes U+E000. There is none before U+0000.
  */
 export const predecessor = (value: CodePoint): Option.Option<CodePoint> =>
   toCodePoint(value - 1 === surrogateLast ? highFirst - 1 : value - 1)
@@ -50,29 +50,29 @@ const lowerA = 0x61
 const lowerF = 0x66
 const lowerZ = 0x7a
 
-/** Endpoints of the ASCII helper ranges (design 9.4). */
+/** Endpoints of the ASCII helper ranges. */
 export const ascii = Object.freeze({
   digitZero: scalar(digitZero), digitNine: scalar(digitNine),
   upperA: scalar(upperA), upperF: scalar(upperF), upperZ: scalar(upperZ),
   lowerA: scalar(lowerA), lowerF: scalar(lowerF), lowerZ: scalar(lowerZ),
 })
 
-/** One UTF-16 decoding step (design 9.3). */
+/** One UTF-16 decoding step. */
 export type DecodeStep =
   | { readonly _tag: "Scalar"; readonly value: CodePoint;
       readonly next: Natural }
   | { readonly _tag: "Unpaired"; readonly unit: number }
   | { readonly _tag: "End" }
-/** The first malformed unit and its UTF-16 index (design 9.3). */
+/** The first malformed unit and its UTF-16 index. */
 export interface UnpairedSurrogate {
   readonly _tag: "UnpairedSurrogate"
   readonly unit: number
   readonly index: Natural
 }
 /**
- * Decode the code point that starts at a UTF-16 index (design 9.3). A
- * lone surrogate gives an `Unpaired` step with its unit, never U+FFFD;
- * an index at or past the end gives `End`. A `Scalar` step's `next` is
+ * Decode the code point that starts at a UTF-16 index. A lone surrogate
+ * gives an `Unpaired` step with its unit, never U+FFFD. An index at or
+ * past the end gives `End`. A `Scalar` step's `next` is
  * the index after it: one unit on, or two for a surrogate pair.
  */
 export const decodeAt = (text: string, index: Natural): DecodeStep => {
@@ -89,7 +89,7 @@ export const decodeAt = (text: string, index: Natural): DecodeStep => {
 /**
  * Decode every code point of the text in order, or report the first lone
  * surrogate with its unit and its UTF-16 index, which counts units and
- * not code points (design 9.3).
+ * not code points.
  */
 export const codePointsOf = (text: string):
   Result.Result<ReadonlyArray<CodePoint>, UnpairedSurrogate> => {
@@ -104,7 +104,7 @@ const decoded = (value: number, next: Natural): DecodeStep =>
 const unpaired = (unit: number): DecodeStep =>
   Object.freeze({ _tag: "Unpaired", unit })
 
-/** The UTF-16 combining formula from design 9.3. */
+/** Combine a UTF-16 surrogate pair into its scalar value. */
 const decodeSurrogate = (
   text: string, next: Natural, high: number,
 ): DecodeStep => {

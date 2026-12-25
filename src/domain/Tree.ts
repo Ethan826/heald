@@ -1,6 +1,6 @@
 import type { Natural } from "./Natural.ts"
 
-/** A derivation tree, as in Lean Tree and design 5.6. */
+/** A derivation tree, as in Lean Tree. */
 export type Tree<T> =
   | { readonly _tag: "Tok"; readonly token: T }
   | { readonly _tag: "Unit" }

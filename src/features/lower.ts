@@ -9,9 +9,9 @@ import { PersistentStack, persistentStack } from "../domain/Stack.ts"
 
 /**
  * Lower every source occurrence in rule order and retain the declared
- * start, even when absent (design 5.5). References are leaves.
+ * start, even when absent. References are leaves.
  * Sparse arrays and sources whose unfolded occurrences exceed one array
- * or available memory are outside the input domain (C11).
+ * or available memory are outside the supported input.
  * @mirrors Heald.lower
  */
 export const lower = <T, C, A, S extends A>(
@@ -26,10 +26,12 @@ export const lower = <T, C, A, S extends A>(
 }
 
 /**
- * Emit a source occurrence then its descendants in child order (5.5).
+ * Emit a source occurrence then its descendants in child order.
  * The work list expands each occurrence once, decreasing the remaining
- * unfolded occurrence count by one. Helpers stay local under design 11.2,
- * so the declaration exceeds the usual length and binding budgets (C11).
+ * unfolded occurrence count by one. Every top-level function in the
+ * Features layer mirrors a Lean definition. The helpers have no Lean
+ * counterparts, so they stay local and this function exceeds the usual
+ * length and binding budgets.
  * @mirrors Heald.lowerExpr
  */
 export const lowerExpr = <T, C, A>(
@@ -114,7 +116,7 @@ export const lowerExpr = <T, C, A>(
 
 /**
  * Lower alternatives in order, appending successive indices from the
- * supplied index to the path. An empty list emits no nodes (5.5).
+ * supplied index to the path. An empty list emits no nodes.
  * @mirrors Heald.lowerAlts
  */
 export const lowerAlts = <T, C, A>(

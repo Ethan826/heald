@@ -11,7 +11,7 @@ import type { Tree } from "./Tree.ts"
 /** Ordered entries keyed by node id (Lean Table). */
 export type Table<V> = ReadonlyArray<readonly [NodeId, V]>
 
-/** Parts supplied by analysis, including its terminal algebra (design 6.9). */
+/** Parts supplied by analysis, including its terminal algebra. */
 export interface CheckedParts<T, C, A> {
   readonly algebra: TerminalAlgebra<T, C>
   readonly source: RuleSet<T, C, unknown, A>
@@ -22,7 +22,7 @@ export interface CheckedParts<T, C, A> {
   readonly epsilon: Table<Option.Option<Tree<T>>>
 }
 
-/** An opaque snapshot of successful analysis (Lean Checked, design 5.2). */
+/** An opaque snapshot of successful analysis (Lean Checked). */
 export class Checked<T, C, A> implements CheckedParts<T, C, A> {
   readonly algebra: TerminalAlgebra<T, C>
   readonly #source: RuleSet<T, C, unknown, A>
@@ -43,19 +43,19 @@ export class Checked<T, C, A> implements CheckedParts<T, C, A> {
     Object.freeze(this)
   }
 
-  /** The original rule snapshot (design 5.2). */
+  /** The original rule snapshot. */
   get source(): RuleSet<T, C, unknown, A> {
     return this.#source
   }
 
-  /** Snapshot the supplied analysis without changing it (design 5.2). */
+  /** Snapshot the supplied analysis without changing it. */
   static make<T, C, A>(parts: CheckedParts<T, C, A>): Checked<T, C, A> {
     return new Checked(parts)
   }
 }
 
 /**
- * Copy and freeze the analysis containers (design 5.2).
+ * Copy and freeze the analysis containers.
  * Preserve the algebra, source, classes and already frozen trees by identity.
  */
 export const makeChecked = <T, C, A>(
@@ -96,7 +96,8 @@ export const firstOf = <T, C, A>(
  */
 export const itemsOf = <T, C, A>(
   checked: Checked<T, C, A>, node: NodeId,
-): ReadonlyArray<Item<C>> => valueAt(Object.freeze(Arr.empty()), checked.items, node)
+): ReadonlyArray<Item<C>> =>
+  valueAt(Object.freeze(Arr.empty()), checked.items, node)
 
 /**
  * Read the empty derivation, defaulting to none when absent.
@@ -108,7 +109,7 @@ export const epsilonOf = <T, C, A>(
 
 const freezeId = (id: NodeId): NodeId => nodeId(id.rule, id.path)
 
-/** Copy each shape and its child ids (design 5.2). */
+/** Copy each shape and its child ids. */
 const freezeShape = <C>(shape: Shape<C>): Shape<C> =>
   Match.valueTags(shape, {
     Term: (entry) => Object.freeze({ ...entry }),
@@ -154,7 +155,7 @@ const freezeItems = <C>(
 ): ReadonlyArray<Item<C>> =>
   Object.freeze(Arr.map(items, freezeItem))
 
-/** Preserve shared trees and Effect's shared none (design 5.2 and 6.9). */
+/** Preserve shared trees and Effect's shared none. */
 const freezeEpsilon = <T>(
   entry: Option.Option<Tree<T>>,
 ): Option.Option<Tree<T>> => Option.match(entry, {

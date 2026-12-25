@@ -3,8 +3,8 @@ import {
 } from "effect"
 
 /**
- * The total operations the core needs from an alphabet (design 5.3).
- * Every instance keeps these laws, which K3 tests:
+ * The total operations the core needs from an alphabet.
+ * Every instance keeps these laws:
  * - a token is in `union(a, b)` exactly when it is in `a` or in `b`, and
  *   in `intersection(a, b)` exactly when it is in both;
  * - `only(u)` holds exactly the tokens equal to `u`, and no class holds one
@@ -29,13 +29,13 @@ export interface TerminalAlgebra<T, C> {
   readonly equivalence: Equivalence.Equivalence<C>
 }
 
-/** A class is empty exactly when it has no witness (design 5.3). */
+/** A class is empty exactly when it has no witness. */
 export const isEmpty = <T, C>(
   algebra: TerminalAlgebra<T, C>,
   terminals: C,
 ): boolean => Option.isNone(algebra.witness(terminals))
 
-/** A frozen set of distinct kinds in alphabet order (design 5.3). */
+/** A frozen set of distinct kinds in alphabet order. */
 class KindClass<K> {
   readonly #kinds: ReadonlyArray<K>
   readonly kinds: ReadonlyArray<K>
@@ -47,11 +47,11 @@ class KindClass<K> {
   }
 }
 
-/** A class constructed by a kind algebra (design 5.3). */
+/** A class constructed by a kind algebra. */
 export type { KindClass }
 
 /**
- * The algebra of tokens equal when their kinds are (design 5.3). Its
+ * The algebra of tokens equal when their kinds are. Its
  * witness order is the order of the list given to `kinds`, and a class's
  * witness is the sample of its first kind in that order.
  */
@@ -63,24 +63,24 @@ export interface KindAlgebra<T, K> extends TerminalAlgebra<T, KindClass<K>> {
   readonly satisfyKind: (predicate: (kind: K) => boolean) => KindClass<K>
 }
 
-/** Alphabet order, classification, and one sample per kind (design 5.3). */
+/** Alphabet order, classification, and one sample per kind. */
 export interface KindsOptions<T, K extends string> {
   /** Every kind once, in display order, which is also the witness order. */
   readonly kinds: ReadonlyArray<K>
   /** The kind of a token; two tokens are equal when their kinds are. */
   readonly kindOf: (token: T) => K
-  /** A token of each kind; `kindOf(samples[k])` must be `k` (owner, 12-17). */
+  /** A token of each kind. `kindOf(samples[k])` must be `k`. */
   readonly samples: Readonly<Record<K, T>>
 }
 
-/** A fault in the alphabet list or a sample's classification (design 5.3). */
+/** A fault in the alphabet list or a sample's classification. */
 export type KindsProblem<K> =
   | { readonly _tag: "RepeatedKind"; readonly kind: K }
   | { readonly _tag: "MissingKind"; readonly kind: string }
   | { readonly _tag: "WrongSample"; readonly kind: K; readonly sampled: K }
 
 /**
- * Validate and snapshot a finite kind alphabet (design 5.3).
+ * Validate and snapshot a finite kind alphabet.
  * Reports repeats in first-repeat order, omitted sample keys in record
  * order, and wrong samples in alphabet order. The empty alphabet is valid.
  * Reads the sample of each distinct listed kind once.
@@ -179,7 +179,7 @@ const makeKindAlgebra = <T, K extends string>(
   })
 }
 
-/** A frozen list of tokens with one representative per class (design 5.3). */
+/** A frozen list of tokens with one representative per class. */
 class RepresentativeClass<T> {
   readonly #representatives: ReadonlyArray<T>
   readonly representatives: ReadonlyArray<T>
@@ -191,12 +191,12 @@ class RepresentativeClass<T> {
   }
 }
 
-/** A class constructed by a representative algebra (design 5.3). */
+/** A class constructed by a representative algebra. */
 export type { RepresentativeClass }
 
 /**
- * Build classes of named representatives under the given equivalence
- * (design 5.3). Union keeps left representatives before new right ones.
+ * Build classes of named representatives under the given equivalence.
+ * Union keeps left representatives before new right ones.
  * Intersection keeps matching left representatives in their original order.
  * A witness is the first stored token, if any. Equivalent classes can
  * have different orders and witnesses.

@@ -11,12 +11,15 @@ import {
   complement, hexDigits, rangeClass,
 } from "./codePoints.ts"
 
-/** A grammar of Unicode scalar values (design 9.1 and 9.4). */
+/** A grammar of Unicode scalar values. */
 export type TextGrammar<A> = Grammar<CodePoint, CodePointClass, A>
 
 type Argument = "text" | "first" | "last"
 
-/** A refusal to build a character grammar (design 9.3 and 9.4, C5). */
+/**
+ * A refusal to build a character grammar. A helper that can refuse
+ * includes this type in its result so callers can handle refusal as a value.
+ */
 export type CharProblem =
   | { readonly _tag: "MalformedArgument"; readonly helper: string;
       readonly argument: Argument; readonly text: string;
@@ -30,8 +33,9 @@ export type CharProblem =
       readonly text: string }
 
 /**
- * Match and yield the single scalar in text (design 9.4). Malformed
- * text and other scalar counts are refused (9.3, C5).
+ * Match and yield the single scalar in text. Malformed text and other
+ * scalar counts are refused. The result type makes refusal explicit so
+ * the caller can handle it as a value.
  *
  * @example
  * ```ts
@@ -52,8 +56,8 @@ export const char = (text: string):
   Result.map(onePoint("char", "text", text), single)
 
 /**
- * Match text in order and yield it, including empty text (design 9.4).
- * Refuse malformed text (design 9.3).
+ * Match text in order and yield it, including empty text.
+ * Refuse malformed text.
  */
 export const string = (text: string):
   Result.Result<TextGrammar<string>, CharProblem> => {
@@ -66,9 +70,11 @@ export const string = (text: string):
 }
 
 /**
- * Match one scalar in the inclusive range (design 9.4). Each endpoint
- * must be exactly one scalar, checked first then last (design 9.3, C9).
- * Refuse reversed endpoints.
+ * Match one scalar in the inclusive range. Each endpoint must be exactly
+ * one scalar. Problems are reported in reading order. Check `first`
+ * completely, then `last`, then refuse reversed endpoints. An unpaired
+ * surrogate takes precedence over a wrong count within the same argument,
+ * so a wrong count in `first` comes before an unpaired surrogate in `last`.
  */
 export const range = (first: string, last: string):
   Result.Result<TextGrammar<CodePoint>, CharProblem> =>
@@ -84,7 +90,7 @@ export const range = (first: string, last: string):
     return matchClass(rangeClass(lower, upper))
   })
 
-/** Match any scalar in text, refusing malformed or empty text (design 9.4). */
+/** Match any scalar in text, refusing malformed or empty text. */
 export const anyOf = (text: string):
   Result.Result<TextGrammar<CodePoint>, CharProblem> => {
   const build = (points: ReadonlyArray<CodePoint>):
@@ -101,8 +107,8 @@ export const anyOf = (text: string):
 }
 
 /**
- * Match any scalar outside text (design 9.4). Empty text admits all
- * scalars. Refuse malformed text (design 9.3).
+ * Match any scalar outside text. Empty text admits all scalars. Refuse
+ * malformed text.
  */
 export const noneOf = (text: string):
   Result.Result<TextGrammar<CodePoint>, CharProblem> => {
@@ -119,7 +125,7 @@ const single = (point: CodePoint) => matchClass(codePoints.only(point))
 const classes = balancedReducer(codePoints.union, codePoints.empty)
 
 /**
- * Build a class by balanced unions of one-scalar classes (design 9.4).
+ * Build a class by balanced unions of one-scalar classes.
  * Each round merges at most k ranges in all, and there are ceil(log2 k)
  * rounds, for O(k log k) work for k points.
  */
@@ -137,7 +143,10 @@ const readArgument = (helper: string, argument: Argument, text: string):
   return Result.mapError(codePointsOf(text), problem)
 }
 
-/** Decode completely before checking the count (design 9.3, C9). */
+/**
+ * Decode the argument completely before checking its scalar count so an
+ * unpaired surrogate is reported before a wrong count in that argument.
+ */
 const onePoint = (helper: "char" | "range", argument: Argument, text: string):
   Result.Result<CodePoint, CharProblem> => {
   const exact = (points: ReadonlyArray<CodePoint>):
@@ -154,11 +163,11 @@ const onePoint = (helper: "char" | "range", argument: Argument, text: string):
   return Result.flatMap(readArgument(helper, argument, text), exact)
 }
 
-/** Match and yield one ASCII decimal digit (design 9.4). */
+/** Match and yield one ASCII decimal digit. */
 export const asciiDigit: TextGrammar<CodePoint> = matchClass(asciiDigits)
-/** Match and yield one ASCII hexadecimal digit (design 9.4). */
+/** Match and yield one ASCII hexadecimal digit. */
 export const hexDigit: TextGrammar<CodePoint> = matchClass(hexDigits)
-/** Match and yield one ASCII letter (design 9.4). */
+/** Match and yield one ASCII letter. */
 export const asciiLetter: TextGrammar<CodePoint> = matchClass(asciiLetters)
-/** Match and yield any Unicode scalar value (design 9.4). */
+/** Match and yield any Unicode scalar value. */
 export const anyCodePoint: TextGrammar<CodePoint> = matchClass(allScalars)

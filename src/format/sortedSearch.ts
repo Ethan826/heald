@@ -24,11 +24,13 @@ const stepSizes = (size: number): ReadonlyArray<number> => {
 /**
  * The last entry of a sorted array for which `reaches` holds, or none.
  *
- * This is Peters's bitwise binary search
- * (`docs/references/search-and-merge.md`, entry 1). The position starts
- * before the first entry, and the fold adds each step size in turn, from
- * the largest power of two at most n down to 1, whenever the entry it
- * lands on exists and `reaches` holds for it. A position past the end is
+ * Implements Peters's bitwise binary search.
+ * [Orson Peters, "Bitwise Binary Search: Elegant and
+ * Fast"](https://orlp.net/blog/bitwise-binary-search/).
+ *
+ * The position starts before the first entry. The fold adds each step
+ * size in turn, from the largest power of two at most n down to 1, whenever
+ * the entry it lands on exists and `reaches` holds. A position past the end is
  * padding: the step is not taken and `reaches` is not called. So for n
  * entries `reaches` is called at most floor(log2 n) + 1 times, and never
  * for an empty array.

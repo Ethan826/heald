@@ -1,4 +1,4 @@
-/** The identity of a single rule set, as specified in design 5.2. */
+/** The identity of a single rule set. */
 export class Owner {
   readonly #brand: boolean = true
 
@@ -6,12 +6,12 @@ export class Owner {
     Object.freeze(this)
   }
 
-  /** Allocate a fresh identity for a rule set (design 5.2). */
+  /** Allocate a fresh identity for a rule set. */
   static make(): Owner {
     return new Owner()
   }
 
-  /** Test whether two owners denote the same rule set (design 5.2). */
+  /** Test whether two owners denote the same rule set. */
   readonly same = (other: Owner): boolean => this.#brand && this === other
 }
 

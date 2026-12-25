@@ -3,7 +3,7 @@ import { succ, zero, type Natural } from "../domain/Natural.ts"
 import { decodeAt, type CodePoint } from "./codePoint.ts"
 
 /**
- * Text position (design 9.2). Offsets are zero-based code point and
+ * Text position. Offsets are zero-based code point and
  * UTF-16 unit counts; line and code point column are one-based.
  */
 export interface Position {
@@ -21,7 +21,7 @@ const makePosition = (
 const start = makePosition(zero, zero, one, one)
 
 /**
- * Find the position at a code point offset (design 9.2 and 14.7).
+ * Find the position at a code point offset.
  * Line breaks are exactly `\n`, `\r\n` (one break), and `\r` when
  * no `\n` follows. A break's characters belong to the line they end.
  * U+2028, U+2029 and U+0085 are ordinary characters.
@@ -45,7 +45,7 @@ export const positionAt = (text: string, offset: Natural):
 const carriageReturn = 0x0d
 const lineFeed = 0x0a
 
-/** CR ends a line unless the following UTF-16 unit is LF (design 9.2). */
+/** CR ends a line unless the following UTF-16 unit is LF. */
 const endsLine = (text: string, point: CodePoint, next: Natural): boolean =>
   point === lineFeed || (point === carriageReturn
     && !Option.contains(String.charCodeAt(text, next), lineFeed))

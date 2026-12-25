@@ -1,6 +1,11 @@
 import { Array as Arr, Brand, Equivalence } from "effect"
 
-/** A natural number, as in Lean Nat (C2). */
+/**
+ * A natural number, as in Lean Nat. Values come from `zero` and `succ`,
+ * which keep them nonnegative and integral. The compiler rejects a plain
+ * number in place of a `Natural` without inspecting its value. `succ` is
+ * exact below 2^53.
+ */
 export type Natural = Brand.Branded<number, "Natural">
 
 const natural = Brand.nominal<Natural>()

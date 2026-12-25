@@ -3,17 +3,17 @@ import { enumerate, naturalEquivalence, succ, zero, type Natural } from
   "./Natural.ts"
 import type { Owner } from "./Owner.ts"
 
-/** A rule and path from its root (design 5.5, Lean NodeId). */
+/** A rule and path from its root (Lean NodeId). */
 export interface NodeId {
   readonly rule: string
   readonly path: ReadonlyArray<Natural>
 }
 
-/** Build a node id with its own frozen path (design 5.5). */
+/** Build a node id with its own frozen path. */
 export const nodeId = (rule: string, path: ReadonlyArray<Natural>): NodeId =>
   Object.freeze({ rule, path: Object.freeze([...path]) })
 
-/** The id of a child (design 5.5). */
+/** The id of a child. */
 export const childOf = (parent: NodeId, index: Natural): NodeId =>
   nodeId(parent.rule, [...parent.path, index])
 
@@ -23,13 +23,13 @@ export const nodeIdEquivalence = (left: NodeId, right: NodeId): boolean =>
 
 const samePath = Arr.makeEquivalence(naturalEquivalence)
 
-/** Stable alternative identity (design 5.7). */
+/** Stable alternative identity. */
 export interface AlternativeId {
   readonly node: NodeId
   readonly index: Natural
 }
 
-/** The eight lowered cases, without value functions (design 5.4–5.5). */
+/** The eight lowered cases, without value functions. */
 export type Shape<C> =
   | { readonly _tag: "Term"; readonly terminalClass: C }
   | { readonly _tag: "Pure" }
@@ -40,7 +40,7 @@ export type Shape<C> =
   | { readonly _tag: "Label"; readonly label: string; readonly child: NodeId }
   | { readonly _tag: "Ref"; readonly owner: Owner; readonly target: NodeId }
 
-/** Ordered nodes and start id (design 5.5, Lean Lowered). */
+/** Ordered nodes and start id (Lean Lowered). */
 export interface Lowered<C> {
   readonly nodes: ReadonlyArray<{
     readonly id: NodeId
@@ -49,18 +49,18 @@ export interface Lowered<C> {
   readonly start: NodeId
 }
 
-/** A terminal class or nonterminal node (Lean Sym, design 5.5). */
+/** A terminal class or nonterminal node (Lean Sym). */
 export type ProductionSymbol<C> =
   | { readonly _tag: "Class"; readonly terminalClass: C }
   | { readonly _tag: "Node"; readonly node: NodeId }
 
-/** A production and its identity (Lean Prod, design 5.5). */
+/** A production and its identity (Lean Prod). */
 export interface Production<C> extends AlternativeId {
   readonly rhs: ReadonlyArray<ProductionSymbol<C>>
 }
 
 /**
- * Node ids in source order, including repeated ids (design 5.5).
+ * Node ids in source order, including repeated ids.
  * @mirrors Heald.Lowered.ids
  */
 export const ids = <C>(lowered: Lowered<C>): ReadonlyArray<NodeId> => {
@@ -69,7 +69,7 @@ export const ids = <C>(lowered: Lowered<C>): ReadonlyArray<NodeId> => {
 }
 
 /**
- * First shape for an equal id, or none if absent (design 5.5).
+ * First shape for an equal id, or none if absent.
  * @mirrors Heald.Lowered.shape
  */
 export const shape = <C>(
@@ -82,8 +82,8 @@ export const shape = <C>(
 }
 
 /**
- * Productions in alternative order, including none for an empty choice
- * (design 5.5). A star has stop first and repeat second.
+ * Productions in alternative order, including none for an empty choice.
+ * A star has stop first and repeat second.
  * @mirrors Heald.Shape.prods
  */
 export const shapeProductions = <C>(
@@ -116,7 +116,7 @@ export const shapeProductions = <C>(
 }
 
 /**
- * All productions in node and alternative order (design 5.5).
+ * All productions in node and alternative order.
  * @mirrors Heald.Lowered.prods
  */
 export const productions = <C>(

@@ -28,6 +28,7 @@ const fastFiles = [
   "test/docs/functions.test.ts",
   "test/docs/identity.test.ts",
   "test/docs/layers.test.ts",
+  "test/docs/source-comments.test.ts",
   "test/docs/statements.test.ts",
   "test/docs/vendored.test.ts",
   "test/docs/witness.test.ts",
@@ -105,13 +106,20 @@ export const exhaustiveFiles = [
   ...Array.from({ length: 8 }, (_, index) => oracle(`o3-e${String(index)}`)),
 ]
 
-/** Independently walk the actual test tree, without using Vitest's glob. */
-export const inventory = (directory: string): ReadonlyArray<string> =>
+/**
+ * Walk regular files recursively, independently of Vitest's glob, so the
+ * partition check has its own file inventory. The `include` predicate
+ * selects test files by default.
+ */
+export const inventory = (
+  directory: string,
+  include = (path: string) => path.endsWith(".test.ts"),
+): ReadonlyArray<string> =>
   readdirSync(directory).flatMap((entry) => {
     const path = `${directory}/${entry}`
     const stats = lstatSync(path)
-    if (stats.isDirectory()) return inventory(path)
-    return stats.isFile() && path.endsWith(".test.ts") ? [path] : []
+    if (stats.isDirectory()) return inventory(path, include)
+    return stats.isFile() && include(path) ? [path] : []
   })
 
 /** Both commands consume this single partition. */

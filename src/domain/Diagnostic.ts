@@ -3,20 +3,20 @@ import { nodeIdEquivalence, type NodeId } from "./Lowered.ts"
 import type { Natural } from "./Natural.ts"
 import type { TerminalAlgebra } from "./TerminalAlgebra.ts"
 
-/** An expectation item (design 8.4, Lean Item). */
+/** An expectation item (Lean Item). */
 export type Item<C> =
   | { readonly _tag: "Class"; readonly terminalClass: C }
   | { readonly _tag: "Label"; readonly label: string; readonly node: NodeId }
   | { readonly _tag: "EndOfInput" }
 
-/** The items and exact lookahead set (design 8.4, Lean Expected). */
+/** The items and exact lookahead set (Lean Expected). */
 export interface Expected<C> {
   readonly items: ReadonlyArray<Item<C>>
   readonly terminalClass: C
   readonly endOfInput: boolean
 }
 
-/** The five parser failures (design 7.4, Lean Diagnostic and stuck). */
+/** The five parser failures (Lean Diagnostic and stuck). */
 export type ParseFailure<T, C, E> =
   | { readonly _tag: "UnexpectedToken"; readonly position: Natural;
       readonly found: T; readonly expected: Expected<C> }
@@ -30,7 +30,7 @@ export type ParseFailure<T, C, E> =
 
 /**
  * Unite expected lookaheads, keeping items at their first occurrence
- * in left-to-right order (design 8.4).
+ * in left-to-right order.
  * @mirrors Heald.Expected.union
  */
 export const unionExpected = <T, C>(

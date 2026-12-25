@@ -2,21 +2,21 @@ import { Array as Arr } from "effect"
 import { constant } from "effect/Function"
 import { succ, zero, type Natural } from "./Natural.ts"
 
-/** A token and remaining input, end, or input error (design 7.4). */
+/** A token and remaining input, end, or input error. */
 export type CursorStep<T, E> =
   | { readonly _tag: "Token"; readonly token: T; readonly rest: Cursor<T, E> }
   | { readonly _tag: "End" }
   | { readonly _tag: "Error"; readonly error: E }
 
-/** Input with an upper bound on the tokens left (design 7.4). */
+/** Input with an upper bound on the tokens left. */
 export interface Cursor<T, E> {
   readonly bound: Natural
   readonly next: () => CursorStep<T, E>
 }
 
 /**
- * Snapshot an array as frozen cursors with exact remaining token counts
- * (design 5.2, 7.4 and 7.7). Each token is read once and kept by identity.
+ * Snapshot an array as frozen cursors with exact remaining token counts.
+ * Each token is read once and kept by identity.
  */
 export const fromArray = <T>(input: ReadonlyArray<T>): Cursor<T, never> => {
   const end = Object.freeze<CursorStep<T, never>>({ _tag: "End" })

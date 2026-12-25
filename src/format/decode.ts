@@ -6,7 +6,7 @@ import { decodeAt, type CodePoint } from "./codePoint.ts"
 
 /**
  * The lone surrogate unit (0xD800 to 0xDFFF) and its zero-based
- * UTF-16 index (design 9.3).
+ * UTF-16 index.
  */
 export interface MalformedText {
   readonly _tag: "MalformedText"
@@ -19,9 +19,9 @@ type TextStep = CursorStep<CodePoint, MalformedText>
 type Neighbors = readonly [TextCursor, TextCursor]
 
 /**
- * Build frozen cursor shells with exact remaining UTF-16 unit counts
- * (design 7.4, 7.7). Empty text has bound zero. Each next decodes only
- * at its own index, refusing a lone surrogate when reached (9.3).
+ * Build frozen cursor shells with exact remaining UTF-16 unit counts.
+ * Empty text has bound zero. Each next decodes only at its own index,
+ * refusing a lone surrogate when reached.
  */
 export const fromString = (text: string): TextCursor => {
   const length = String.length(text)

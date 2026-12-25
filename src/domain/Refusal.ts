@@ -2,7 +2,7 @@ import type { Option } from "effect"
 import type { NodeId, ProductionSymbol } from "./Lowered.ts"
 import type { Natural } from "./Natural.ts"
 
-/** The conflict kinds of Lean ConflictKind (design 6.8). */
+/** The conflict kinds of Lean ConflictKind. */
 export const ConflictKinds = Object.freeze({
   FirstFirst: "firstFirst",
   FirstFollow: "firstFollow",
@@ -12,18 +12,18 @@ export const ConflictKinds = Object.freeze({
 /** The three kinds of LL(1) conflict (Lean ConflictKind). */
 export type ConflictKind = typeof ConflictKinds[keyof typeof ConflictKinds]
 
-/** The shared lookahead set (design 6.8). */
+/** The shared lookahead set. */
 export interface Lookaheads<C> {
   readonly terminalClass: C
   readonly endOfInput: boolean
 }
 
-/** A concrete lookahead witness (design 6.6 and 6.8). */
+/** A concrete lookahead witness. */
 export type Lookahead<T> =
   | { readonly _tag: "EndOfInput" }
   | { readonly _tag: "Token"; readonly token: T }
 
-/** The eight reasons to refuse a grammar (design 6.8, Lean Refusal). */
+/** The eight reasons to refuse a grammar (Lean Refusal). */
 export type Refusal<T, C> =
   | {
     readonly _tag: "DuplicateRule"

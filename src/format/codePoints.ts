@@ -6,12 +6,12 @@ import {
 } from "./codePoint.ts"
 import { lastReached } from "./sortedSearch.ts"
 
-/** An inclusive range in scalar order (design 9.4). */
+/** An inclusive range in scalar order. */
 export interface CodePointRange {
   readonly first: CodePoint
   readonly last: CodePoint
 }
-/** Frozen, canonical scalar ranges (design 9.4). */
+/** Frozen, canonical scalar ranges. */
 class CodePointClass {
   readonly #ranges: ReadonlyArray<CodePointRange>
   readonly ranges: ReadonlyArray<CodePointRange>
@@ -24,18 +24,18 @@ class CodePointClass {
   }
 }
 
-/** A canonical list of disjoint, nonadjacent scalar ranges (design 9.4). */
+/** A canonical list of disjoint, nonadjacent scalar ranges. */
 export type { CodePointClass }
 
 const empty = new CodePointClass(Arr.empty())
 
-/** An inclusive scalar range, or the empty class if reversed (design 9.4). */
+/** An inclusive scalar range, or the empty class if reversed. */
 export const rangeClass = (
   first: CodePoint, last: CodePoint,
 ): CodePointClass =>
   first > last ? empty : new CodePointClass([{ first, last }])
 
-/** The gaps before, between and after the ranges (design 9.4). */
+/** The gaps before, between and after the ranges. */
 export const complement = (terminals: CodePointClass): CodePointClass => {
   const cut = (start: Option.Option<CodePoint>, entry: CodePointRange):
     readonly [Option.Option<CodePoint>, Option.Option<CodePointRange>] =>
@@ -47,7 +47,7 @@ export const complement = (terminals: CodePointClass): CodePointClass => {
   return new CodePointClass(Arr.getSomes(Arr.append(gaps, tail)))
 }
 
-/** Visit each scalar once and keep its maximal accepting runs (design 5.3). */
+/** Visit each scalar once and keep its maximal accepting runs. */
 export const satisfy = (
   holds: (value: CodePoint) => boolean,
 ): CodePointClass => {
@@ -163,7 +163,7 @@ const sameRanges = Arr.makeEquivalence<CodePointRange>((left, right) =>
   left.first === right.first && left.last === right.last)
 const firstOf = (entry: CodePointRange) => entry.first
 
-/** Scalar membership, class operations and lowest witnesses (design 5.3). */
+/** Scalar membership, class operations and lowest witnesses. */
 export const codePoints: TerminalAlgebra<CodePoint, CodePointClass> =
   Object.freeze<TerminalAlgebra<CodePoint, CodePointClass>>({
     empty, union, intersection,
@@ -173,23 +173,23 @@ export const codePoints: TerminalAlgebra<CodePoint, CodePointClass> =
     equivalence: (left, right) => sameRanges(left.ranges, right.ranges),
   })
 
-/** The ASCII decimal digits (design 9.4). */
+/** The ASCII decimal digits. */
 export const asciiDigits = rangeClass(ascii.digitZero, ascii.digitNine)
 
-/** The ASCII hexadecimal digits, in both cases (design 9.4). */
+/** The ASCII hexadecimal digits, in both cases. */
 export const hexDigits = new CodePointClass([
   { first: ascii.digitZero, last: ascii.digitNine },
   { first: ascii.upperA, last: ascii.upperF },
   { first: ascii.lowerA, last: ascii.lowerF },
 ])
 
-/** The ASCII letters, in both cases (design 9.4). */
+/** The ASCII letters, in both cases. */
 export const asciiLetters = new CodePointClass([
   { first: ascii.upperA, last: ascii.upperZ },
   { first: ascii.lowerA, last: ascii.lowerZ },
 ])
 
-/** All Unicode scalar values in a single scalar-order range (design 9.4). */
+/** All Unicode scalar values in a single scalar-order range. */
 export const allScalars = rangeClass(firstScalar, lastScalar)
 
 Object.freeze(CodePointClass.prototype)

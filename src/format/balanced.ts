@@ -24,7 +24,8 @@ const roundsFor = (size: number): ReadonlyArray<number> => {
 
 /**
  * Build a `Reducer` whose `combineAll` unites neighbors in rounds, by
- * bottom-up merging (`docs/references/search-and-merge.md`, entry 2).
+ * bottom-up merging. See [Sedgewick and Wayne, *Algorithms*, 4th edition,
+ * section 2.2](https://algs4.cs.princeton.edu/22mergesort/).
  *
  * Each round combines the first value with the second, the third with
  * the fourth and so on, in order, and an odd value at the end passes to
