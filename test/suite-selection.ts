@@ -1,12 +1,15 @@
 import { lstatSync, readdirSync } from "node:fs"
 
-/** The two disjoint test commands (S1). */
-export type Command = "fast" | "exhaustive"
+/** The three test commands and their Vitest modes. */
+export type Command = "fast" | "exhaustive" | "node"
 
 /** The complete file lists used by Vitest. */
 export interface Selection {
   readonly fast: ReadonlyArray<string>
   readonly exhaustive: ReadonlyArray<string>
+  readonly nodeOnly: ReadonlyArray<string>
+  readonly nodeExcluded: ReadonlyArray<string>
+  readonly node: ReadonlyArray<string>
 }
 
 const oracle = (name: string) => `test/oracle/${name}.test.ts`
@@ -106,6 +109,14 @@ export const exhaustiveFiles = [
   ...Array.from({ length: 8 }, (_, index) => oracle(`o3-e${String(index)}`)),
 ]
 
+const nodeOnlyFiles = ["test/node/runtime.test.ts"]
+
+// Node runs the fast tests except the five population workers.
+const nodeExcludedFiles = [
+  oracle("sample-0"), oracle("sample-1"), oracle("sample-2"),
+  oracle("sample-3"), oracle("k10-r"),
+]
+
 /**
  * Walk regular files recursively, independently of Vitest's glob, so the
  * partition check has its own file inventory. The `include` predicate
@@ -122,10 +133,16 @@ export const inventory = (
     return stats.isFile() && include(path) ? [path] : []
   })
 
-/** Both commands consume this single partition. */
+/** The three commands consume this partition and its Node exclusions. */
 export const selection = (): Selection => ({
   fast: fastFiles,
   exhaustive: exhaustiveFiles,
+  nodeOnly: nodeOnlyFiles,
+  nodeExcluded: nodeExcludedFiles,
+  node: [
+    ...fastFiles.filter((file) => !nodeExcludedFiles.includes(file)),
+    ...nodeOnlyFiles,
+  ],
 })
 
 const namedFast = [oracle("sample-0"), oracle("sample-1"), oracle("sample-2"),
@@ -139,23 +156,46 @@ const namedExhaustive = ["o1-a", "o1-b", "o1-c", "o1-d", "k10-e0",
   "o3-e0", "o3-e1", "o3-e2", "o3-e3", "o3-e4", "o3-e5", "o3-e6", "o3-e7",
 ].map(oracle)
 
+const namedNode = [
+  "test/format/position.test.ts", "test/format/chars.test.ts",
+  "test/catalog/size.test.ts", "test/domain/stack.test.ts",
+]
+
+/** Compare file identities in both directions, including repeated files. */
+export const fileErrors = (label: string, expected: ReadonlyArray<string>,
+  actual: ReadonlyArray<string>): ReadonlyArray<string> => {
+  const missing = new Set(expected)
+  const errors: Array<string> = []
+  for (const file of actual) {
+    if (!missing.delete(file)) {
+      errors.push(`unexpected or repeated ${label}: ${file}`)
+    }
+  }
+  for (const file of missing) errors.push(`missing ${label}: ${file}`)
+  return errors
+}
+
 /**
- * R6: report every omission, overlap, stale path and named misassignment.
- * The inventory covers regular test files beneath test/. The registration
- * reporter checks that the population batches actually ran.
+ * Report omissions, overlaps, stale paths and named misassignments.
+ * This checks the configured partition of regular test files under test/.
+ * The reporter checks which modules and population batches ran.
  */
 export const partitionErrors = (files: ReadonlyArray<string>,
-  { fast, exhaustive }: Selection): ReadonlyArray<string> => {
+  { fast, exhaustive, nodeOnly, nodeExcluded, node }: Selection):
+  ReadonlyArray<string> => {
   const errors: Array<string> = []
-  if (files.length < 92) errors.push("inventory below 92 test files")
+  if (files.length < 93) errors.push("inventory below 93 test files")
+  const lists = [
+    { name: "fast", list: fast },
+    { name: "exhaustive", list: exhaustive },
+    { name: "node-only", list: nodeOnly },
+  ]
   for (const file of files) {
-    const inFast = fast.includes(file)
-    const inExhaustive = exhaustive.includes(file)
-    if (!inFast && !inExhaustive) errors.push(`unassigned: ${file}`)
-    if (inFast && inExhaustive) errors.push(`overlap: ${file}`)
+    const assignments = lists.filter(({ list }) => list.includes(file))
+    if (assignments.length === 0) errors.push(`unassigned: ${file}`)
+    if (assignments.length > 1) errors.push(`overlap: ${file}`)
   }
-  const lists = [["fast", fast], ["exhaustive", exhaustive]] as const
-  for (const [name, list] of lists) {
+  for (const { name, list } of lists) {
     if (new Set(list).size !== list.length) errors.push(`duplicate: ${name}`)
     for (const file of list) {
       if (!files.includes(file)) errors.push(`missing file: ${file}`)
@@ -166,6 +206,21 @@ export const partitionErrors = (files: ReadonlyArray<string>,
   }
   for (const file of namedExhaustive) {
     if (!exhaustive.includes(file)) errors.push(`named exhaustive: ${file}`)
+  }
+  errors.push(...fileErrors("node exclusion", [
+    oracle("sample-0"), oracle("sample-1"), oracle("sample-2"),
+    oracle("sample-3"), oracle("k10-r"),
+  ], nodeExcluded))
+  errors.push(...fileErrors("node-only file",
+    ["test/node/runtime.test.ts"], nodeOnly))
+
+  const expectedNode = new Set(nodeOnly)
+  for (const file of fast) {
+    if (!nodeExcluded.includes(file)) expectedNode.add(file)
+  }
+  errors.push(...fileErrors("node file", [...expectedNode], node))
+  for (const file of namedNode) {
+    if (!node.includes(file)) errors.push(`named node: ${file}`)
   }
   return errors
 }

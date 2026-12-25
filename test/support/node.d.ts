@@ -72,3 +72,15 @@ declare module "node:util" {
     decode(input: Uint8Array): string
   }
 }
+
+declare module "node:process" {
+  const process: {
+    readonly version: string
+    readonly versions: { readonly bun?: string }
+  }
+  export default process
+}
+
+declare module "node:worker_threads" {
+  export const isMainThread: boolean
+}

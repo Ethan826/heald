@@ -31,6 +31,8 @@ export const sampleGroup = (group: number): void => {
       expect(batch.cases.map((item) => item.id))
         .toEqual(batch.ordinals.map(idOf))
       for (const item of batch.cases) {
+        expect(item.prefixes).toHaveLength(31)
+        expect(inputs).toHaveLength(255)
         const grammar = lower(buildGrammar(item.grammar, familyAlgebra))
         checkReuse(grammar, familyAlgebra, item.prefixes, inputs, key)
       }

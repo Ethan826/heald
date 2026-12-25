@@ -1,7 +1,8 @@
 import { defineConfig } from "vitest/config"
 import type { Reporter } from "vitest/node"
-import { inventory, partitionErrors, selection,
-  type Command } from "./suite-selection.ts"
+import {
+  fileErrors, inventory, partitionErrors, selection, type Command,
+} from "./suite-selection.ts"
 import { batchErrors, isBatch } from "./suite-registration.ts"
 
 const fail = (errors: ReadonlyArray<string>): void => {
@@ -12,23 +13,30 @@ const fail = (errors: ReadonlyArray<string>): void => {
 
 const reporter = (command: Command): Reporter => ({
   onTestRunEnd: (modules) => {
-    const base = `${process.cwd()}/`
+    const selected = selection()
+    const ran = modules.filter((module) => {
+      const state = module.state()
+      return state === "passed" || state === "failed"
+    }).map((module) => module.relativeModuleId)
     const completed = modules.flatMap((module) =>
       [...module.children.allTests("passed")].filter((test) =>
         isBatch(test.name)).map((test) => ({
-        file: module.moduleId.slice(base.length), name: test.name,
+        file: module.relativeModuleId, name: test.name,
       })))
+    fail(fileErrors(`reported ${command} file`, selected[command], ran))
     fail(batchErrors(command, completed))
-    fail(partitionErrors(inventory("test"), selection()))
+    fail(partitionErrors(inventory("test"), selected))
   },
 })
 
-/** Both package commands use the partition and completed-batch reporter. */
+/** Every test command uses the file and completed-batch reporter. */
 export default defineConfig(({ mode }) => {
-  const command: Command = mode === "exhaustive" ? "exhaustive" : "fast"
+  const command: Command =
+    mode === "exhaustive" || mode === "node" ? mode : "fast"
   return { test: {
     include: [...selection()[command]],
     reporters: ["default", reporter(command)],
+    pool: "forks",
     // Bound contention with the unit tests' existing time limits (S3).
     maxWorkers: 4,
   } }

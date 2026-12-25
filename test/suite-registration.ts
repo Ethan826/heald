@@ -21,9 +21,17 @@ const registrations = (oracle: string, size: number, width: number,
     name: batchName(oracle, from, to),
   }))
 
+const sharedBatches = [
+  ...registrations("O3 context", 625, 1, [oracleFile("o3-separators")]),
+  ...registrations("O3 differential fixture", 24, 1, [oracleFile("o3-reuse")]),
+  ...registrations("O3 differential catalog", 6, 1,
+    [oracleFile("oracle-catalog")]),
+]
+
 /** R5: the required completed batches, with independently pinned sizes. */
 export const expectedBatches = (command: Command):
   ReadonlyArray<Registration> => {
+  if (command === "node") return sharedBatches
   const sample = workers("sample-", sampleGroups)
   if (command === "fast") return [
     ...registrations("O1", 10_914, widths.o1, sample),
@@ -32,11 +40,7 @@ export const expectedBatches = (command: Command):
     ...registrations("O3 differential", 10_914, widths.differential, sample),
     ...rBatches.map((batch) => ({ file: oracleFile("k10-r"),
       name: rBatchName(batch) })),
-    ...registrations("O3 context", 625, 1, [oracleFile("o3-separators")]),
-    ...registrations("O3 differential fixture", 24, 1,
-      [oracleFile("o3-reuse")]),
-    ...registrations("O3 differential catalog", 6, 1,
-      [oracleFile("oracle-catalog")]),
+    ...sharedBatches,
   ]
   return [
     ...registrations("O1", familySize, widths.o1,

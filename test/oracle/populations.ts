@@ -22,7 +22,7 @@ export const sampleOrdinals = familyOrdinals.filter((ordinal) => {
 })
 
 /** Batch widths sized conservatively for the local margin (S3). */
-export const widths = { o1: 250, k10: 100, o3: 10, differential: 4 }
+export const widths = { o1: 250, k10: 50, o3: 10, differential: 2 }
 
 /** Consecutive half-open ranges, including a possibly short last batch. */
 export const ranges = (count: number, width: number): ReadonlyArray<
