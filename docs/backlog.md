@@ -441,7 +441,9 @@ TSDoc gate requires `src/` and at least one documented export.
 - The margin on CI (2026-12-24). T08c's CI run passed, but five K10
   family E batches took 6,043 to 6,239 ms on a slow runner, where every
   oracle took 1.7 to 1.9 times its time in T04s's CI run. The next CI run
-  met the margin (slowest 4,085 ms). T04s set the margin for a full local
+  met the margin (slowest 4,085 ms), and T08d's, on
+  2026-12-25, missed it again on a slow runner: six K10 family E batches
+  took 6,083 to 6,459 ms. T04s set the margin for a full local
   run, and the owner has not said whether it binds CI. The coordinator
   recommends that it does, and that the K10 family E batches are halved
   in the next code task.
