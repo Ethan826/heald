@@ -50,8 +50,10 @@ other work was loading.
 - The sequence helpers accept any finite right-hand side, empty or with
   repeated nodes. Their supplied functions are pure and total.
 - Forms with a missing target or start, or with repeated ids, have the
-  results the Lean definitions give. Refusing them belongs to T04e. A3 to
-  A5 assume distinct ids, and A5 also a closed form.
+  results the Lean definitions give. Refusing them belongs to T04e.
+- A3 and A4 assume distinct ids. A4 also assumes that every node is
+  productive, and A5 assumes both and a closed form. A3n says only that some
+  form has a FIRST larger than its language FIRST.
 - Casts, patched built-ins, mutation during analysis and unlawful algebras
   are outside the domain.
 
@@ -180,7 +182,11 @@ owner's decision of 2026-12-25 on `indexTable`.
 - Every union puts the earlier contribution on the left: earlier symbols,
   then earlier productions. Lean's sets have no order. With
   `representatives`, the order decides a class's witness, so it is fixed
-  here and tested.
+  here and tested. In `followOf`, FIRST of the rest comes before the
+  inherited class.
+- When a round's table equals the previous one, `iterate` returns the
+  previous one, whose classes may list their tokens in another order. That
+  is right, and the order rule holds within each round.
 - Tables are compared row by row, with `nodeIdEquivalence` on ids,
   `algebra.equivalence` on classes and Boolean equality on flags. New
   objects with equal contents count as equal.
@@ -193,7 +199,9 @@ owner's decision of 2026-12-25 on `indexTable`.
 
 Let `L`, `P` and `S` count rows, productions and right-hand symbols, `D` be
 the cost of hashing or comparing an id, and `U` that of a class operation.
-A lowered right-hand side has at most two symbols.
+A lowered right-hand side has at most two symbols. The table assumes that
+few ids share a hash. A read compares every id in its bucket, so with `B`
+ids in the largest one, `D` becomes `B·D`.
 
 | Function | Cost |
 | --- | --- |
@@ -203,9 +211,10 @@ A lowered right-hand side has at most two symbols.
 | `followTable` | the three tables, then up to `L + 1` rounds of the same order |
 | `first`, `follow` | the table, plus one `valueAt` |
 
-The coordinator times both tables on the prototype's grammars. At 3,170
-nodes, on a quiet machine, FIRST must take under 3 seconds and FOLLOW
-under 6.
+The coordinator times both tables on the prototype's grammars after the
+handoff. At 3,170 nodes, on a quiet machine, FIRST must take under 3 seconds
+and FOLLOW under 6. The implementer does not have those grammars and reports
+no such time.
 
 ### C5. K5
 
@@ -219,8 +228,10 @@ table with two answers that do not use it.
   once, so the measure is the number of nodes left. The table must equal
   this on every grammar.
 - Language FIRST: `viability` on the one-token prefix, from that node. The
-  table must contain it on every grammar. When the form is closed and every
-  node is productive, by the oracle's `productivity`, the two must be equal.
+  table must contain it on every grammar (A3). When every defined node is
+  productive, by the oracle's `productivity`, the two must be equal (A4).
+  A4 does not ask for a closed form. No generated open form is wholly
+  productive, so the one-row `S = star(X)` below tests that case.
 
 The search is exact. A leading terminal is exposed through a chain of
 leading nodes, each preceded only by nodes that derive the empty input.
@@ -241,11 +252,16 @@ input at the word's end. The FOLLOW table must hold each one.
   because each expansion's children have finite derivations.
 - Derive only the words of length five, and read each shorter word once, as
   a prefix of the first word that begins with it. A span inside the prefix
-  does not depend on what comes after. A test compares this with a separate
-  derivation of each short word on the catalog, and requires exactly 63
-  distinct words for two kinds and 1,365 for four.
+  does not depend on what comes after. For every word up to length five on the
+  catalog grammars, a test compares this with a derivation of that word
+  alone: the same membership, the same spans visited and the same followers.
+  It requires exactly 63 distinct words for two kinds and 1,365 for four.
+  A member such as `a`, read as a prefix of `aaaaa`, must show end of input
+  at its own end.
 - Only the inclusion is asserted. A follower that no short word shows proves
-  nothing. The other direction rests on A5 and the differential runner.
+  nothing. The other direction is A5, which is not yet proved, under its
+  hypotheses. This slice gives no evidence for it beyond the exact
+  hand-written tables.
 - The design asks for members up to length five. The enumeration has all of
   them, so family R's generated inputs and family E's payload inputs are
   not run here. Payloads cannot change membership.
@@ -256,11 +272,16 @@ rounds. A fault there could make both sides wrong alike. The hand-written
 tables catch it, and take nothing from an oracle. The oracles must not
 import any production analysis or `indexTable`.
 
-Each comparison is one function, and tests give it planted tables. For K5:
-one kind removed, one kind added, one row left out whose class is empty,
-and two rows swapped whose classes are equal, so that only the ids differ.
-For K6: one follower removed, end of input removed at one row, and one row
-left out. Each must fail and name the case, the node and the kind or end.
+Each comparison is one function that first checks the table's structure,
+then its contents. The structure is one row for each lowered node, in order,
+with an equal id. Each is tested with planted tables of its own:
+
+| Comparison | Planted | The failure names |
+| --- | --- | --- |
+| K5 | a row left out whose class is empty; two rows swapped whose classes are equal | the case, the row's position, both ids |
+| K5 | a kind removed; a kind added | the case, the node, the kind |
+| K6 | a row left out for which no follower is observed; two rows swapped with equal followers | the case, the row's position, both ids |
+| K6 | a follower removed; end of input removed | the case, the word, the node, the kind or end |
 
 ### C7. The generated runs
 
@@ -274,8 +295,15 @@ left out. Each must fail and name the case, the node and the kind or end.
 
 - That is 169, 10, 400, 22 and 338 batches. Widths go in `widths` in
   `populations.ts`. Names follow `batchName`.
-- Each batch starts its clock first and does all its work inside the timed
-  part. That includes building its cases. It asserts its ids in order and its
+- Family E's descriptions come from `assignedBatches`, once for each file,
+  before any batch. Generating all of them takes about 0.2 seconds. The
+  timed part of an E batch begins before its first grammar is built, and
+  covers building, lowering, the analyses, the oracles and the comparison.
+- A batch of family R runs its effects inside the timed part, from
+  `Iterable.take` and `Iterable.drop` over `familyR(randomSeed)`, and builds
+  its expected ids from the seed and the ordinals, both as `k4.test.ts`
+  does. `idOf` is for family E alone.
+- Each batch asserts its ids in order and its
   number of grammars, and prints its name, its counts as JSON and `<n> ms`.
 - K5's counts are the grammars, the rows, the open grammars, the grammars
   with a nonproductive node, the pairs of a node with a kind in its FIRST,
@@ -283,18 +311,28 @@ left out. Each must fail and name the case, the node and the kind or end.
   the spans visited.
 - Closing tests pin the sums as literals: `K5 E totals`, `K5 R totals`, and
   one for each K6 worker file, `K6 E totals 0` to `K6 E totals 3` and
-  `K6 R totals 0` to `K6 R totals 3`. No count may be zero. K5
+  `K6 R totals 0` to `K6 R totals 3`. Each of the four sample workers has
+  one too, `K6 E sample totals 0` to `K6 E sample totals 3`, for 3,000,
+  2,914, 2,500 and 2,500 grammars. No count may be zero. K5
   must give K4's counts: for E 960,570 rows with 114 open grammars, for R
   21,883 rows with 431.
 - `test/suite-registration.ts` expects every batch and closing test, and
   `isBatch` recognizes them. `test/suite-batches.test.ts` pins the number of
   names in each group and the first and last of each, as literals of its
   own. The Node command then expects 863 + 181 = 1,044.
-- Every new test file goes by its full path on the fast list or the
-  exhaustive list in the `test/suite-*` files. The four `k6-r` files are
-  left out under Node, as `k10-r` is.
+- Every new test file is listed by its full path in `suite-selection.ts`.
+  Three lists there and elsewhere are kept apart on purpose, and each needs
+  its own change:
+  - the four `k6-r` files are left out under Node, in `nodeExcludedFiles`
+    and again in the list inside `partitionErrors`;
+  - the four `k6-e` files go in `exhaustiveFiles` and `namedExhaustive`, in
+    `partFiles` in `suite-parts.ts`, and in `assignedFiles` in
+    `suite-registration.ts`;
+  - `k5.test.ts` and the `k6-r` files go in `fastFiles` and `namedFast`.
 - Every batch takes at most 6,000 ms in CI and has a 60-second limit. If one
-  is over it, the coordinator rules a smaller width.
+  is over it, the coordinator rules a smaller width. If one grammar alone is
+  over it, the coordinator rules a split of its words into ranges, as
+  `r-batch-plan.ts` does for K10, with every word still read.
 
 ### C8. Test first
 
@@ -353,7 +391,7 @@ hand and come from no oracle.
 | In `S -> A`, `A -> a`, `U -> A b`, with start `S`, FOLLOW of `A` consists solely of end of input. Every row of unreachable `U` has empty FOLLOW. | Including productions of unreachable nodes, thereby introducing `b` into FOLLOW of `A`. |
 | In `S -> A b`, `A -> a`, FOLLOW of `A` contains exactly `b`, with a false end flag. | Adding end of input to every node or propagating it past a terminal. |
 | With start `S` listed second, an otherwise unreachable preceding rule receives empty FOLLOW and `S` receives end of input. | Seeding the first row instead of the start id. |
-| The hand-written lowered form with the one node `S = star(X)` and no `X` gives empty FIRST and FOLLOW at `X`, and no row for `X`. An absent start also creates no row. | Synthesizing table rows for missing nodes, or applying the A5 equivalence without closedness. |
+| The hand-written lowered form with the one node `S = star(X)` and no `X` has no row for `X`. Queries for FIRST and FOLLOW at `X` give the empty sets. An absent start also creates no row. | Synthesizing table rows for missing nodes, or applying the A5 equivalence without closedness. |
 | Every defined row occurs in the original order in both tables. An independently constructed equal id retrieves the same entry. An absent id or a different path does not retrieve a nonempty entry. | Ids compared by identity or by rule name alone. Rows sorted. |
 | FIRST and FOLLOW work with a real `representatives` instance and a code point class fixture, including more than one terminal in a class. | Depending on the family kind representation or enumerating only a witness from each class. |
 | With `S = zip(many(a), many(a))` on `aa`, the occurrence oracle finds the first repetition ending at offsets 0, 1 and 2. Its observed followers include `a` and end of input. | Following one successful partition and missing the others. |
@@ -361,15 +399,28 @@ hand and come from no oracle.
 | On `oneOf(zip(char("a"), char("b")), char("a"))` and input `a`, the successful second alternative contributes occurrences. No node under the failed first alternative occurs. | Collecting every locally derivable span without checking its enclosing complete derivation. |
 | Returned tables, their row pairs, FOLLOW records and `followOf` contributions are frozen. Reflective writes fail on each new container, while equivalent writable controls accept the writes. The result remains equal after each attempt. | One missing freeze or freezing a caller's class to achieve immutability. |
 | `firstSeq` handles a right-hand side of 100,000 nullable nodes followed by one terminal class and returns the union of all their classes. It handles an equally long sequence beginning with a class without reading later node entries. | Recursion growing with sequence length or continuing through a terminal. |
-| With `representatives`, the witness of FIRST for `oneOf(b, a)` is `b`, and for `oneOf(a, b)` it is `a`. | unions with their sides swapped |
-| With an algebra whose unions always return new objects, the rounds stop once the classes are equal. Count the rounds through the algebra. | classes compared by identity |
-| Two rows that share an id receive the same followers, and each keeps its own FIRST. | contributions given to the first row alone |
-| A contribution to an absent node leaves every row as it was. | it lands on the first or the last row |
-| Both comparisons fail on each planted table of C6. | a comparison that skips empty rows or ids |
+| `firstSeq` on a nullable node, then one that is not nullable, then `{c}` gives the first two classes alone. | only the first node's nullability read |
+| `followOf` on a class and then a node gives that node's row. | a scan that stops at the first class |
+| `followOf` on a node and then the empty class, with a class and end of input inherited, gives the empty set for that node. | an empty class taken as nullable |
+| `followOf` takes 100,000 class symbols and then one node, and gives one row. Under Bun and Node. | a call for each symbol |
+| A class of two tokens in FIRST and in FOLLOW holds both. | only its witness kept |
+| With `representatives`, the witness of FIRST for `oneOf(b, a)` is `b`, and for `oneOf(a, b)` it is `a`. | alternatives joined with their sides swapped |
+| With `representatives`, `firstSeq` on nullable nodes of `{b}` and then `{a}` has the witness `b`. | a sequence joined from its other end |
+| With `representatives`, the follower set of `A` in `A B`, with `B` nullable, FIRST of `B` `{b}` and `{a}` inherited, has the witness `b`. | the inherited class put first |
+| With `representatives`, a node followed by `b` in one production and by `a` in a later one has the witness `b` in FOLLOW. The other order gives `a`. | contributions joined from the last production |
+| With an algebra whose unions always return new objects, both tables stop as soon as the contents are equal. Count the rounds through the algebra. They are fewer than the bound. | classes compared by identity; every round run |
+| A form in which one round changes only an end-of-input flag goes on to the next round. | tables compared by their classes alone |
+| `D` has two rows, first `a`, then `b`. The start calls `D`, then `c`. Each `D` keeps its own FIRST. Both have `c` in FOLLOW. The start's FIRST is `{a}`. | contributions given to the first row alone; the last row winning a read |
+| `S` calls an absent `X` and then `c`. No row's FOLLOW holds `c`. | the contribution lands on the first or the last row |
+| With an absent start, every FOLLOW row is empty and no flag is true. | end of input given to the first row |
+| `S = oneOf(zip(ref("A"), char("a")), zip(ref("A"), ref("D")))`, `A = char("c")`, `D = zip(char("b"), ref("D"))`: FOLLOW of `A` is exactly `a` and `b`. No member shows `b`. | productions that cannot finish left out |
+| The one-row `S = star(X)` with no `X` has FIRST and language FIRST both empty at `S`, and the comparison takes it as wholly productive. | the equality asked only of closed forms |
+| After the analysis, a caller's own mutable class and inherited record are still writable and unchanged. | a caller's value frozen |
+| Each comparison fails on its own planted tables of C6, with the message the table asks for. | a comparison that skips empty rows, ids or structure |
 | K5 and K6 hold on both families, with pinned totals. | a batch left out; only the root's row checked; one derivation followed |
-| The new batch and closing-test names are registered. | each group with one name missing, and with one repeated |
+| The new batch and closing-test names are registered. | each group of batches and of closing tests with one name missing, and with one repeated |
 
-Use named fixtures, so that the coordinator can find each catching test.
+Where a `D` row repeats, build the form by hand. Use named fixtures, so that the coordinator can find each catching test.
 
 ### Planted defects
 
@@ -386,6 +437,27 @@ Use named fixtures, so that the coordinator can find each catching test.
 The coordinator plants these, and every counterexample above, in isolated
 copies after the handoff. M37 and M38 change only the single-node queries,
 so the generated runs cannot catch them, and the directed tests must.
+
+## Rulings from the task review (coordinator, 2026-12-25)
+
+Task review `my3tlub5-w16wg8` made twelve findings. All are settled above.
+
+- R1 (F1). C7 says what comes before the clock, and how family R's cases and
+  ids are made.
+- R2 (F2). The handoff gives local evidence. The coordinator times large
+  grammars, runs CI and plants the defects.
+- R3 (F3). The hypotheses of A3, A3n, A4 and A5 are stated, and K5's equality
+  no longer asks for a closed form.
+- R4 (F4). The cost table states its assumption about shared hashes.
+- R5 (F5). Each comparison has its own planted tables and messages, and
+  checks structure apart from contents.
+- R6 (F6), R7 (F7), R8 (F8). The table of facts has the sequence, malformed,
+  ownership and order cases.
+- R9 (F9). Reading short words as prefixes is checked word by word, and a
+  branch that cannot finish has an exact FOLLOW case.
+- R10 (F10). C7 names every list that needs a change.
+- R11 (F11). The sample workers have closing tests of their own.
+- R12 (F12). One grammar over the limit is split by words, by a ruling.
 
 ## Not here
 
@@ -426,6 +498,8 @@ correspondence gate belong to later slices.
   totals on family E, run `bun run test:exhaustive:k10-o1` once.
 - `bun run check`, `bun run test` and `bun run proofs`, exactly as written,
   pass.
-- The handoff gives the failing test-first runs, the test that catches each
-  counterexample and defect, the totals, the times, each function's
+- The handoff gives the failing test-first runs, the test meant to catch each
+  counterexample and defect, the totals, the local times, each function's
   decreasing measure, and every departure from Lean not ruled here.
+- The coordinator then runs every part in CI, times both tables on large
+  grammars, and plants the defects.
