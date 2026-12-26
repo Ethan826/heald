@@ -788,6 +788,25 @@ attempt was interrupted. The count leaves out some loops, which
 `test/oracle/work.ts` names. Work that grows only there shows in the time
 limit of the CI job.
 
+P-b1 (`docs/plans/2026-12-26-pb1-tables-task.md`) landed on 2026-12-26 as
+`9aec118`, in session `my4u5o82-sqye0r`. Codex implemented, and Claude reviewed.
+It proves A1, A2, A2r, A3, A4 and A3n, for the Lean tables. The coordinator
+wrote the proofs before the task. One description of a round serves all four
+tables, and FOLLOW fits it too, for P-c. No fixture of the identity check had
+to move. CI ran the landed files in run 51999896037, and every planted fault is
+caught.
+
+An earlier session, `my4tait8-a1kl28`, held the same work and was closed:
+its implementer marked it incomplete over five tests that cannot pass in
+Codex's sandbox (`docs/backlog.md`). The coordinator's module also held
+string literals at first, which no proof module may. The document tests
+found them, and the next proof task runs those tests before the long proofs
+run.
+
+heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
+2026-12-26, with no session open. The Tarlatan session made the switch and
+reported the owner's approval.
+
 ## For the design session (before T01)
 
 - Choice semantics: unordered with a determinism check, or ordered as

@@ -259,14 +259,22 @@ The two points below are open from P-a0's rehearsal (gate review
 - Deferred controls of T02e (ruling C7). Each waits on a theorem or a
   definition: `Admissible` for `S -> a R`, `R -> ε | b`, the C1 grammar
   of 8.1, the grammar of 14.2 and a reduced JSON grammar, which needs H1;
-  `Realized` for the last three, which have no Lean definition yet and
-  arrive with their `Admissible` controls; and A3n as the negative
-  control for A4, which is itself an unproved proposition and comes with
-  the tranche that proves it.
+  and `Realized` for the last three, which have no Lean definition yet and
+  arrive with their `Admissible` controls.
 
 Codex runs under tarlatan with its own home folder, where Lean's version
 manager cannot start. Set `ELAN_HOME` to the owner's `~/.elan` before a
 launch of Codex that runs `bun run proofs`.
+
+In Codex's sandbox `bun run test` runs under Node and does not say so.
+`bun --bun` puts a stand-in for `node` in `/tmp`, which the sandbox does
+not let it write, and the five tests of `test/ci-workflow.test.ts` then
+fail because `Bun` is not defined. T04w's handoff mentioned it, and P-b1's
+first session was closed over it. The coordinator reproduced it on
+2026-12-26, and `bun node_modules/vitest/vitest.mjs run` started under Bun in
+the same conditions. A small task: use that form in the scripts of
+`package.json`, and make a Bun run of the suite fail at once when it is not
+under Bun.
 
 Two sessions cannot share the state directory's lock, and both Lean
 tasks rebuild `proofs/heald`, so the sessions run one at a time.

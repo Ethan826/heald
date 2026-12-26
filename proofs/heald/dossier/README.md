@@ -71,7 +71,7 @@ supplies decidable equality. Mathlib's `Derives.append_left` and
 `mem_language_iff` also depend on all three. P-a1 also found all three
 in a single `cases` on a `Valid` hypothesis.
 
-Each of the six table theorems depends on `propext`, `Classical.choice`
+Each of the six theorems of `Heald/Theorems/Tables.lean` depends on `propext`, `Classical.choice`
 and `Quot.sound`. The coordinator traced these dependencies with
 `#print axioms` on 2026-12-26. Each statement uses `DerivesK` or `toCFG`,
 and both definitions already depend on all three axioms. The definition
@@ -113,10 +113,10 @@ follows the type as well as the proof). All are within the agreed set.
 
 ### Generated constants
 
-`generated.txt` lists, by module and full name, constants Lean
-generated for approved declarations and listed theorems (structure projections,
-recursors, `match_` and equation lemmas and the like), written once
-from the build, with exactly one row for each module and constant. No
+`generated.txt` lists, by module and full name, every constant Lean
+generated for the approved declarations and the listed theorems
+(structure projections, recursors, `match_` and equation lemmas and the
+like), written once from the build, with exactly one row for each module and constant. No
 entry may be an approved declaration, at any depth (such as
 `Heald.Shape.rules`, under the approved `Heald.Shape`), a listed theorem or the
 attribute: those are written by hand, and the check rejects them. An
@@ -283,8 +283,8 @@ What the gate leaves to review:
   since supporting every legal proof shape is out of scope.
 
 A3n, the negative control for A4, is proved in
-`Heald/Theorems/Tables.lean`. The coordinator checked the table
-theorems' examples in Lean on 2026-12-26.
+`Heald/Theorems/Tables.lean`. The coordinator checked the examples
+that P-b1 added to the statements table in Lean on 2026-12-26.
 
 The controls that wait, and why:
 
@@ -302,7 +302,7 @@ The controls that wait, and why:
 | `approved-statements.json` | The approval baseline: each Statement block's index, header, line count and SHA-256 at commit `273371e` |
 | `placement.json` | Each approved declaration's block, kind and module |
 | `syntax-changes.md` | Every syntax-only change to the approved text, with its reason |
-| `generated.txt` | Generated constants for approved declarations and listed theorems, by module and full name, with owners where required |
+| `generated.txt` | Each constant Lean generated for an approved declaration or a listed theorem, by module and full name, with an owner where the name does not show it |
 | `../theorems.txt` | The theorems the proof modules prove, the generated field accessors, then the controls |
 | `../axioms-report.txt` | The axioms for each listed theorem, as reported by `#print axioms` |
 | `../Heald/Examples.lean` | The fourteen kernel controls of design 10.8, as the owner approved them on 2026-12-14 |
