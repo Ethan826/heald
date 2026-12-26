@@ -23,16 +23,16 @@ this follows; and the skills `effect-v4`, `readable-functional-code`,
 ### What has been measured
 
 The coordinator wrote the Lean text line by line in TypeScript, and a
-faster form as C2 to C4 describe. On 2026-12-26 both ran on all of families E
+faster form as C2 to C5 describe. On 2026-12-26 both ran on all of families E
 and R. They gave the same sets, cycles and items, and the comparisons of
 C6 and C7 found no mismatch.
 
 | Grammar | Nodes | Rounds | Left cycles, ms | Items, ms |
 | --- | ---: | ---: | ---: | ---: |
-| shaped like a play grammar, 60 rules | 3,170 | 10 | 142 | 369 |
-| 60 rules in one left cycle | 717 | 124 | 308 | 565 |
-| 50 rules, each starting with the next through `many` | 295 | 148 | 657 | 25 |
-| a literal of 200 letters | 401 | 201 | 950 | 1,326 |
+| shaped like a play grammar, 60 rules | 3,170 | 10 | 108 | 349 |
+| 60 rules in one left cycle | 717 | 124 | 176 | 529 |
+| 50 rules, each starting with the next through `many` | 295 | 148 | 450 | 28 |
+| a literal of 200 letters | 401 | 201 | 519 | 1,341 |
 
 The last two show the cost of a deep left chain, which grows as the cube of
 its depth. For literals the queued task on `string` removes the chain
@@ -45,6 +45,8 @@ its depth. For literals the queued task on `string` removes the chain
   classes and undefined targets.
 - Forms with repeated ids, or an absent start, have the results the Lean
   definitions give. Refusing them belongs to T04e.
+- A node id is its rule and path. An id may have other fields, as the
+  `NodeId` type allows, and they never matter: `nodeIdEquivalence` decides.
 - The sequence helpers accept any finite right-hand side. Their supplied
   functions are pure and total.
 - A6, A6s and A6c assume distinct ids. A7 also assumes that no node
@@ -72,7 +74,7 @@ declare const leftCallsOf: <C>(
 
 declare const leftReach: <C>(
   lowered: Lowered<C>,
-) => Table<HashSet.HashSet<NodeId>>
+) => Table<ReadonlyArray<NodeId>>
 
 declare const shortestCycle: <C>(
   lowered: Lowered<C>,
@@ -107,13 +109,16 @@ declare const items: <T, C>(
 ) => ReadonlyArray<Item<C>>
 ```
 
-An Effect `HashSet` of node ids stands for Lean's `Finset NodeId`. It is
-immutable and compares ids by structure. Each export has a TSDoc
-`@mirrors` tag naming its counterpart in `Heald`. A helper with no Lean
+A list with no two equal ids stands for Lean's `Finset NodeId`, in the order
+C3 gives. Never put node ids in an Effect `HashSet` or use them as keys of a
+`HashMap`: Effect compares every field of an id, and heald only its rule and
+path. Each of these eight functions has a TSDoc `@mirrors` tag naming its
+counterpart in `Heald`. A helper with no Lean
 counterpart is local to the function that uses it. `Item` equality is the
 one in `unionExpected` (`src/domain/Diagnostic.ts`), which is local there.
 Move it to an exported `itemEquivalence` in that file and use it in both
-places, with no change in behavior.
+places, with no change in behavior. It has ordinary TSDoc and no `@mirrors`
+tag. The coordinator adds it to the exclusions that T07 brings to the owner.
 
 ### C2. Direct left calls
 
@@ -134,6 +139,12 @@ reads in a round go to the previous table through one `indexTable`. It runs
 under `iterate` with `rounds(lowered)`, and stops when each row's set equals
 the one before by membership.
 
+Inside the function a set holds positions and not ids. Join the row ids and
+the ids they call, undefined targets included, into one list. An id's
+position is that of the first equal id in it, read through one `indexTable`.
+A round's sets are `HashSet`s of those `Natural`s. The result lists each
+set's ids by rising position, as the list first holds them.
+
 Compute the direct calls once, before the rounds. Group the productions by
 the position of the first row with their id, as `followTable` groups its
 contributions, so that rows sharing an id share their calls. An undefined
@@ -153,7 +164,8 @@ search early.
 `leftCycles` keeps the ids that are in their own set, in the order of
 `ids(lowered)`. Such an id is a leader unless some cyclic id whose first
 position is smaller reaches it and is reached by it. The result is the
-shortest cycle of each leader. A cyclic id with two rows is therefore
+shortest cycle of each leader. Whether an id is in a set is read through an
+`indexTable` on that set. A cyclic id with two rows is therefore
 reported twice, as in Lean.
 
 `leftCycles` may compute the direct calls once and share them with its
@@ -190,6 +202,7 @@ production from the left; a node is called, and the scan passes it only if
 `derive` on the empty input says it derives the empty input. Then:
 
 - every edge of every reported cycle, the closing one too, is in that graph;
+- no two rows of the lowered form have equal ids;
 - a breadth-first search from each node of the graph gives the nodes that
   return to themselves, the group of each, and the length of the shortest
   way back. The reported cycles must have, in order, the first node of each
@@ -197,12 +210,13 @@ production from the left; a node is called, and the scan passes it only if
 
 The graph uses `productions` and `derive` and nothing from `src/features`
 but `lower`. The hand-written results cover a fault in `productions`, which
-both sides read. The second part assumes distinct ids, which every
-generated grammar has, and the comparison checks that first.
+both sides read.
 
 ### C7. A7 on the generated grammars
 
-On each grammar with no cycle in the oracle's graph, for each row: what the
+First the table's structure, on every grammar: one row for each lowered node,
+in order, with an equal id, as K5 checks it. Then, on each grammar with no
+cycle in the oracle's graph, for each row: what the
 items stand for, joined, equals the row's FIRST class; each item stands for
 something; no two are equal; and none is `EndOfInput`. A `Class` stands for
 itself and a `Label` for FIRST at its node.
@@ -220,7 +234,14 @@ Node commands, laid out as `k5.test.ts` is: `K8 E` with width 1,000 and
 `K8 R totals`. The Node command then expects 1,044 + 181 = 1,225 names.
 Register the file, the widths, the batches, the closing tests and the step
 limits everywhere `k5.test.ts` and `K5` are, each list separately. The
-limits in `test/oracle/limits.ts` come from the measured maxima.
+limits in `test/oracle/limits.ts` come from the measured maxima, rounded as
+the others are.
+
+`derive` already counts its own steps, so the new test code counts its work
+too, with `countStep`: one for each symbol read in building the graph, one
+for each edge its searches follow, and one for each item compared. The work
+of the functions under test is not counted, as in K4 and K5. The time limit
+of the CI job covers it.
 
 The totals to pin, from the coordinator's trial. Report a difference; do not
 adjust to it.
@@ -240,21 +261,32 @@ identity, and never freeze a caller's value or Effect's shared `None`. No
 call chain grows with a grammar or a sequence.
 
 Give the cost of each function in the handoff, with the measure that
-decreases. For `leftReach` that is up to `L + 1` rounds, each rebuilding sets
-of up to `L` ids for each call. After the handoff the coordinator times the
+decreases. With `L` rows, `leftReach` takes up to `L + 1` rounds. Let `G` be
+the number of direct calls over all rows, and `D` the number of distinct ids
+among the rows and the undefined targets they call, which can exceed `L`. A
+round then unites `G` sets of up to `D` positions.
+
+After the handoff the coordinator times the
 code on the grammars above. On a quiet machine at 3,170 nodes, the cycles
 must take under 1 second and the items under 2.
 
 ### C10. Test first
 
 Write each test before the code it covers, against typed placeholders, so
-that it fails on its assertion. The handoff gives those failing runs, and
-says which tests cover behavior that already exists.
+that it fails on its assertion, and give those failing runs in the handoff.
+Two kinds of test pass from the start, and the handoff names them: the
+signatures, once the placeholders have the right types, and behavior that
+exists, such as the item equality that `test/domain/diagnostic.test.ts`
+already covers. The coordinator's planted faults are the evidence for those.
 
 In Codex's sandbox `bun run test` fails exactly the five tests of
 `test/ci-workflow.test.ts`, with `ReferenceError: Bun is not defined`, and
 never reaches the Node phase (`docs/backlog.md`). Do not work around them or
-mark the work incomplete for them. List them as not verified. CI decides.
+mark the work incomplete for them. List them as not verified. So that command
+shows nothing about Bun there. CI runs every test under Bun and under Node on
+the exact files, and the coordinator reads both results, the 100,000-symbol
+tests and the times of C9 before the review. The coordinator also sets
+`ELAN_HOME` and confirms before the launch that Lean answers.
 
 ## Tests
 
@@ -265,17 +297,19 @@ by hand, before the code runs on them.
 
 | Fact | Counterexample that must not pass |
 | --- | --- |
-| K8 `hiddenLeftRecursion`: control R6's grammar of `Examples.lean`, `S -> A S x \| y`, `A -> ε`, gives exactly `[[S, S/0, S/0/1, S/0/1/0]]`. | M6; M40; M41; M42; M63 |
+| K8 `hiddenLeftRecursion`: control R6's grammar of `Examples.lean`, `S -> A S x \| y`, `A -> ε`, gives exactly `[[S, S/0, S/0/1, S/0/1/0]]`. | M6; M40; M41; M42 |
 | K8 `secondAlternative`: with the alternatives swapped, exactly `[[S, S/1, S/1/1, S/1/1/0]]`. | M39 |
 | `leftHeads` on `[A, B, C]` with only `A` nullable is `[A, B]`. With all nullable it is all three. `[A, class, C]` gives `[A]`, for an empty class too. `[A, A]` gives both. | a scan that stops too early, passes a class or drops repeats |
 | `leftCallsOf` on `Alt` with children `B, A, B`, the two `B` ids built apart, is `[B, A]`. An absent id gives `[]`. | equality by identity; sorted ids |
 | `leftReach` in `hiddenLeftRecursion`: the set of `S` is `S`, `S/0`, `S/1`, `S/0/0`, `S/0/1`, `S/0/1/0` and `A`. For `A -> B`, `B -> C`, `C` pure, the sets are `{B, C}`, `{C}` and `{}`, in row order. | a node put in its own set at the start; one round |
 | `shortestCycle` from `S/0/1` in the same grammar is `[S/0/1, S/0/1/0, S, S/0]`, and none from `A`. | a search always from the start |
-| Rows `Z, A, B, C, D, Y, W`, where `Z` calls `C, B, A`; `C` calls `D`; `A`, `B` and `D` call `Z`; `Y` and `W` call each other; the start is `W`. The cycles are `[[Z, B], [Y, W]]`. | the longer way through `C`; ties by row order; an unreachable group left out |
+| Rows `Z, A, B, C, D, Y, W`, where `Z` calls `C, B, A`; `C` calls `D`; `A`, `B` and `D` call `Z`; `Y` and `W` call each other; the start is `W`. The cycles are `[[Z, B], [Y, W]]`. | the longer way through `C`; ties by row order; an unreachable group left out; M42; M63 |
+| Rows `P, Q, R, T`. `P` calls `Q`. `Q` calls `P`, then `R`. `R` calls `T`. `T` calls `R`. The cycles are `[[P, Q], [R, T]]`. | reaching one way taken as one group |
 | Rows `Z, A, B, D`, where `Z` calls `B, A`, both call `D`, and `D` calls `Z`: `[[Z, B, D]]`. | the last path to a node kept |
 | `many(pure(0))` and `many(optional(a))` each give the root alone, once. `many(a)` gives none. | a self-call missed; every repetition refused |
 | The grammar of 14.2, `S -> a S \| ε`, and `S -> A S \| y` with `A -> a`, give none. | right recursion, or recursion after a node that is not nullable, taken as left |
-| Two rows `A`, the first calling `A` and the second pure: `[[A], [A]]`. Rows `A` pure, `A` calling `B`, `B` calling `A`: `[[A, B], [A, B]]`. | only the first row's calls read; the second row's report dropped |
+| Repeated ids. Two rows `A`, where the first calls `A` and the second is pure: `[[A], [A]]`. Three rows where the first `A` is pure, the second `A` calls `B`, and `B` calls `A`: `[[A, B], [A, B]]`. With the pure row last, the same. | only the first row's calls read; the second row's report dropped; a leader decided by the row and not by its id's first position |
+| `A` calls `B` and `B` calls `A`, where the call to `B` and `B`'s own row have an extra field: `[[A, B]]`. Each id in the results is the first equal one read. | ids compared by all their fields |
 | `S = ref X` with no `X`: the set of `S` is `{X}` and there is no cycle. An empty form gives an empty table and no cycle. | undefined targets dropped or followed |
 
 ### Items
@@ -288,18 +322,20 @@ by hand, before the code runs on them.
 | A nullable labeled node and then `b` gives the label, then `{b}`. A label over `pure` and then `b` gives `[{b}]`. | a label that ends the scan; an empty label shown |
 | `itemsSeq` on a nullable `A` with `[{a}]`, an empty class, then `{b}`, is `[{a}]`. A node with no items that is not nullable ends the scan. | an empty item list taken as nullable |
 | `oneOf(b, a, b)` gives `[{b}, {a}]`. The classes `{a, b}` and `{b}` stay two items. | sorted or merged classes |
-| With `representatives`, two equal classes listed in opposite orders give one item, the first. | classes compared by identity |
-| `oneOf(label(a, "L"), label(b, "L"))` gives two labels, in order. Two references to one labeled rule give one. | labels compared by text alone; ids by identity |
+| With `representatives`, two equal classes listed in opposite orders give one item. It has the first class itself. | classes compared by identity; the last kept |
+| `oneOf(label(a, "L"), label(b, "L"))` gives two labels, in order. `itemsSeq` over two nullable nodes whose lists hold label items built apart, with equal text and equal ids built apart, gives one. | labels compared by text alone; records or ids by identity |
+| Five rows and an absent start: `A` is a terminal `a`; a second `A` is a label over `P`; `P` is pure; `R` refers to `A`; `U` refers to an absent `X`. The items are `[{a}]`, the label at `A`, none, `[{a}]`, none. | the label's FIRST read from its own row; the last row winning a read; a row made for `X` |
 | All twelve rows of 14.2 in order. `S`, `L`, `L/0`, `L/0/0`, `L/0/1` and `S/0/1/0` have `[{(}, {x}]`, `S/0/1` has `[{(}, {x}, {)}]`, `L/1` has none, and the others have their one class. | a round too few; a nullable reference not passed |
 | Rows `A = Alt(B, X)`, `B = Alt(A, Y)`, terminals `X` and `Y` for `a` and `b`, and `U` pure. After the bound of six rounds, `A` has `[{a}, {b}]` and `B` has `[{b}, {a}]`. | tables compared by membership; a loop until nothing changes |
-| `items` at an equal id built afresh gives that row, and `[]` at an absent id. | M43's first child's items |
+| `items` at the root of `label(a, "L")`, by an id built afresh, gives the label. | M43's first child's items |
+| `items` at an absent id gives `[]`. | another row's items |
 
 ### Both
 
 | Fact | Counterexample that must not pass |
 | --- | --- |
-| The comparison of C6 fails on each planted result: an invented edge, a reversed cycle, a missing group, a longer cycle, a leader that is not first. Its message gives the case and the node. | a comparison that looks at the first cycle or row alone |
-| The comparison of C7 fails on each of these: an item missing, an extra item, a repeated one, an opened label, an `EndOfInput`. Its message gives the case and the node. | the same |
+| The comparison of C6 fails on each planted result, alone and placed after a correct cycle: one invented edge in the middle; true edges but a false closing one; a cycle reversed with its leader still first; a missing group; a longer cycle of true edges from the right leader; a true cycle from a node that is not the leader. Its message gives the case and the node. | a comparison that looks at the first cycle or row alone |
+| The comparison of C7 fails on each of these, placed after correct rows: an item missing, an extra item, a repeated one, an opened label, an `EndOfInput`; an empty row left out, an extra row, two rows with equal items swapped. Its message gives the case and the row. | the first row alone read; empty rows skipped |
 | Every new array, pair, item and `Some` is frozen. A caller's records stay writable. | one freeze missing; a caller's value frozen |
 | `leftHeads` takes 100,000 nullable nodes followed by a class, and so does `itemsSeq`, under Bun and under Node. | a call for each symbol |
 | The eight signatures, with `expectTypeOf`. | a mutable result |
@@ -312,6 +348,21 @@ by hand, before the code runs on them.
 - Any change to `proofs/`, the design, AGENTS.md, vendored files or lint
   configuration. No other change to `src/` than C1 names, and rows in
   `docs/source-map.md`.
+
+## Task review
+
+Codex reviewed the first version at `9f4b2f2` (`my4zzld7-wmhwru`).
+- F1: no Effect set or map compares node ids. Sets hold positions, and the
+  result is a list. The coordinator ran that form on both whole families.
+- F2: CI and the coordinator give the evidence for both runtimes and Lean.
+- F3: `itemEquivalence` has no `@mirrors` tag and goes to T07's exclusions.
+- F4: the cost names calls and distinct ids.
+- F5: M63 is caught by the grammar with two groups, and each fault is planted
+  on the path that runs.
+- F6: the planted results are exact, and C7 checks the rows.
+- F7: items have a form with repeated ids, and labels built apart.
+- F8: C10 says which tests cannot fail first.
+- F9: C8 says which work is counted.
 
 ## Rules
 
@@ -326,5 +377,8 @@ by hand, before the code runs on them.
   the five tests C10 names.
 - The handoff gives the test for each counterexample, and the one for each
   of the faults M6, M39, M40, M41, M42 and M63.
+- Each of those faults must be planted where the running code does the work.
+  `leftCycles` may group calls without calling `leftCallsOf`, and then M39
+  needs a test on each path. The handoff gives the line for each fault.
 - It also gives the measured step maxima, the costs, and every departure from
   this task.
