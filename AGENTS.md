@@ -45,7 +45,7 @@ give the reason, and ask the owner.
 bun run setup        # dependencies, exactly as the lockfiles record them
 bun run check        # tsc, ESLint, the lint-rule, recursion, TSDoc and prose gates, the baseline check
 bun run test         # vitest: every test, with the oracles on a fixed sample of family E, then test:node
-bun run test:node    # vitest under Node: the same files, except the nine that run oracle populations
+bun run test:node    # vitest under Node: the same files, except the workflow test and nine that run oracle populations
 bun run test:exhaustive    # vitest: the oracles on all of family E
 bun run test:exhaustive:o3-a      # one of the three parts CI runs; also :o3-b and :k10-o1
 bun run proofs       # the Lean axioms gate on its fixtures, then on proofs/heald
@@ -63,8 +63,16 @@ included, on a pull request from a `ci/` branch, as the six jobs that
 `tools/ci/parts.json` lists. A pass of its last job, `verify`, is the one
 that counts. Its first job runs `test/suite-gates.test.ts` by name, so the
 tests that guard the list stay in that file. The owner's machine runs other work, so a time measured
-there proves nothing: every oracle batch must take at most 6 seconds in
-CI's log. Run `bun run check` locally before each commit, and for a change
+there proves nothing.
+
+Oracle batches are limited by counted work and not by time. The oracles
+count their steps, `test/oracle/limits.ts` gives each kind of batch its limit,
+and the suite fails on a batch that is over its limit or reports no count. If
+a change to an oracle, a corpus or a batch's width moves a maximum, set the
+limit from the new count and give the reason in the commit. Each CI job also
+has one time limit, as an alarm.
+
+Run `bun run check` locally before each commit, and for a change
 to Markdown also `bun --bun vitest run test/docs`, whose tests read the
 documents. Open no session on a commit until both have passed. The Node
 tests need the version in `.node-version`.

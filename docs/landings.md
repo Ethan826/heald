@@ -770,6 +770,24 @@ FIRST check. The coordinator's planted faults found that. The final review's
 one finding, two rows of the source map out of order, is fixed in the
 records commit.
 
+T04w (`docs/plans/2026-12-26-t04w-counted-work-task.md`) landed on
+2026-12-26 as `d43afcd`, in session `my4kf2n5-o6mdtp`. Codex implemented, and Claude
+reviewed. It replaces the rule of six seconds a batch, which had failed at
+least five times on slow machines with the work unchanged. Each oracle
+counts its steps, and each kind of batch has a limit just above the most
+steps any of its batches takes. The plan had been to limit the counts that the
+batches already printed. In eight CI logs those did not predict time, so the
+owner approved counting steps on 2026-12-26. Among the slowest batches of a
+kind, the time for one step varies by less than two. Counting adds about 4%
+to the time.
+
+CI ran the landed files in run 51973948031, and every kind's largest count there
+equals the one measured locally. All 64 planted faults are caught. The task
+asked for the new tests' failing runs, and none were recorded: the first
+attempt was interrupted. The count leaves out some loops, which
+`test/oracle/work.ts` names. Work that grows only there shows in the time
+limit of the CI job.
+
 ## For the design session (before T01)
 
 - Choice semantics: unordered with a determinism check, or ordered as

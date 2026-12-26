@@ -47,8 +47,8 @@ review.
 CI in place of the local verify (owner, 2026-12-25): the owner's machine
 runs other sessions, whose load distorts every time measured there and
 has made tests pass their limits. A CI pass on the identical tree replaces
-the local `bun run verify`, before a review and before a landing, and CI's
-log alone judges the batch margin. heald is public, so its standard GitHub
+the local `bun run verify`, before a review and before a landing.
+Oracle batches are limited by counted steps, since T04w. heald is public, so its standard GitHub
 runners are free. The coordinator may push `ci/` branches, open pull
 requests from them and merge them. It merges to `main` only work that has
 passed its final review and CI. A records commit that changes only
@@ -66,17 +66,7 @@ the usual gates. AGENTS.md states the forward order, which now
 includes the proof tranches P-b to P-h, the differential link T05
 after T04e, and the Retrosheet spike before T06.
 
-1. Counted-work batch gates. The 6,000 ms batch margin has failed on
-   slow runners and loaded machines at least five times (the margin
-   notes in `docs/landings.md`). Replace the per-batch wall-clock
-   margin with a pinned ceiling on counted work per batch, taken from
-   the counts the batches already print (grammars, rows, spans
-   visited), and keep one coarse wall-clock limit per job as an alarm.
-   K12's `uncons` counting is the model. Until this lands, the sizing
-   rule holds: a batch's time in a full `bun run test` stays at most a
-   tenth of its limit, and if load pushes the O3 differential batches
-   over the margin again, halve them.
-2. The `indexTable` lemma. The owner approved `indexTable` on
+1. The `indexTable` lemma. The owner approved `indexTable` on
    2026-12-25 tested equal to `valueAt` and not proved. Prove the step
    in Lean: a bucketing that preserves row order, and sends every id to
    the bucket its hash names, answers as `valueAt` does. Fold it into
@@ -84,7 +74,7 @@ after T04e, and the Retrosheet spike before T06.
    sets the pattern for later refinements, such as the parser lookup
    T06 measures: the approved definition stays unedited, and the fast
    form is proved or tested equal beside it.
-3. Balance `string`. `string(text)` nests one node per code point, so
+2. Balance `string`. `string(text)` nests one node per code point, so
    the analyses' fixpoints converge only after rounds proportional to
    the literal's length; the measurements are under "Long literals" in
    `docs/landings.md`. Build the sequence in balanced rounds with the
@@ -93,7 +83,7 @@ after T04e, and the Retrosheet spike before T06.
    denotes the same strings and values. Node ids inside string
    literals change shape; nothing published depends on them yet. This
    settles the owner's "decide before 1.0" item.
-4. Tighten the layer gate, before the rendering tranche. The standing
+3. Tighten the layer gate, before the rendering tranche. The standing
    note is under "Open items" below: AGENTS.md lets Format import only
    the result types of Features, while `eslint.layers.json` allows any
    import. Format imports nothing from Features today, so the gate can
@@ -103,7 +93,7 @@ after T04e, and the Retrosheet spike before T06.
    `src/format/sortedSearch.ts`, against Domain's `Natural` and
    `Stack`): Domain, or a base layer the owner approves. Update
    `docs/diagrams/layers.ts` and the drawing with the config.
-5. Read the missing prior art. What the deployed tools themselves
+4. Read the missing prior art. What the deployed tools themselves
    claim about expected sets is now recorded in
    `docs/references/expected-next-prior-art.md` (2026-12-25). Still
    owed, from the book itself: Grune and Jacobs, section 16.6.3,
@@ -111,7 +101,7 @@ after T04e, and the Retrosheet spike before T06.
    treatment of expected-next, read for content, so that what heald
    claims as novel in P5 rests on a reading of the section. Record the
    result in `docs/references/parsing-sources.md`, entry 11.
-6. A Retrosheet-scale spike, after T04e and before T06. Build a
+5. A Retrosheet-scale spike, after T04e and before T06. Build a
    realistic full event-field grammar from fourth-out's reference (the
    section below) as scratch test material, run `check` on it, and
    measure the node count, `check`'s time, and how much hand
