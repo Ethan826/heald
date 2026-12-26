@@ -21,8 +21,10 @@ def I1_index : Prop :=
 ```
 
 I1 proves one step of the argument. That `indexTable` builds buckets that
-hold exactly the rows of one hash, in the table's order, is still tested and
-not proved. No text may claim more.
+hold exactly the rows of one hash, in the table's order, rests on reading
+its grouping loop. The tests check its answers, on bounded inputs, and not
+its buckets: with each row stored twice, all eight tests of
+`test/domain/index-table.test.ts` still pass. No text may claim more.
 
 Read AGENTS.md; the design's section 10, its introduction and 10.8 above
 all; `Analysis.lean`, `Spec.lean` and `Theorems/Tables.lean` in
@@ -71,13 +73,14 @@ count that no longer holds, or a change this task does not name is one.
 
 | File | Change |
 | --- | --- |
-| the design | section 10.11 with Statement block 14; a row for I1 in 10.8; the paragraph on `indexTable` in section 10's introduction says what I1 proves and what is only tested |
+| the design | section 10.11 with Statement block 14. In 10.8, a row for I1, derived and proved. A new sentence there dates the other statuses to 2026-12-13. In the introduction to section 10, the paragraph on `indexTable` separates what I1 proves from what is tested, and from what rests on reading the code |
 | `approved-statements.json` | block 14, with its own `approvedBy`, since the file's commit and date cover blocks 1 to 13 |
 | `placement.json` | `Table.bucket` in `Heald/Analysis.lean` and `I1_index` in `Heald/Spec.lean` |
 | `Analysis.lean`, `Spec.lean` | the definition and the proposition, each last in its module |
 | `Theorems/Tables.lean` | `I1_index_holds`, last |
 | `theorems.txt`, `Axioms.lean`, `axioms-report.txt`, `proofs.ts`, `Identity.lean`, `axioms.test.ts` | the theorem, after A3n and before `Heald.Admissible.sound` |
 | `proofs/check.sh` | 39 theorems in place of 38, twice |
+| `statements.ts` | a sentence in its header comment on the later approval of block 14; no code changes |
 | `closure.ts` | block 14 among the blocks whose theorems the closure file restates, and 57 theorems |
 | `crosscheck.test.ts`, `statements.test.ts` | the counts that a fourteenth block moves, the census of the design, and I1 as the last declaration of `Spec.lean` |
 | `parsed/` | Lean's parses of the four modules that change |
@@ -100,17 +103,19 @@ In `proofs/heald/dossier/README.md`:
   coordinator traced with `#print axioms` on 2026-12-26: it mentions
   neither derivations nor `Finset`.
 - A row for `I1_index`, block 14, after A3n's and in its form: derived,
-  report line 16, no published source in the notes, proved. Its examples,
+  report line 16, proved. Its nearest published result is none, and the row
+  says that the proof rests on Lean's library lemma `List.find?_filter`. Its examples,
   which the coordinator checked in Lean on 2026-12-26: with two rows for one
   id, a bucket in reverse order gives the later row where the table gives the
   first. A bucket of another hash misses the row. A bucket that keeps one row
   fails when two ids share a hash.
 - The file table's row for `approved-statements.json` says that block 14
   was approved later than the commit it names.
-- In "The gap between the model and the code", a row for `indexTable`: that
-  it builds the buckets I1 describes is covered by its direct comparison
-  with `valueAt` in `test/domain/index-table.test.ts` and by K4 to K6, which
-  are bounded evidence.
+- In "The gap between the model and the code", a row for `indexTable`
+  against I1's buckets. Its answers are compared with `valueAt` in
+  `test/domain/index-table.test.ts`, and through the analyses in K4 to K6,
+  which is bounded evidence. No test sees a bucket's rows or their order.
+  That rests on review of the grouping loop in `src/domain/Checked.ts`.
 
 The coordinator reviews the new prose after the handoff.
 
@@ -127,8 +132,17 @@ The coordinator reviews the new prose after the handoff.
 | The design holds the approved text, and Lean holds the same. | The hash of block 14, and the statements test, which compares Lean with the block. |
 | The proposition is the type Lean gives the approved signature. | The closure check, with block 14 among its blocks. |
 | The theorem proves the approved proposition. | The identity check. |
+| The proof has no gap. | The gate's source scan refuses `sorry` and `admit`, and the report made again on every run may not list `sorryAx`. |
+| It rests on the agreed axioms alone. | The report must equal `axioms-report.txt` byte for byte, and `check.sh` and `axioms.test.ts` refuse any other axiom. |
+| Every theorem in the sources is listed. | The vendored gate compares `theorems.txt` with the theorems Lean finds. |
 | The parses are Lean's own. | The parse stage, byte for byte. |
 | Two readers agree on how many blocks the design has. | `crosscheck.test.ts`, whose second reader is the CommonMark parser. |
+
+Controls that already run show that these checks bite. The identity
+fixtures include a theorem stated with its proposition unfolded. The closure
+stage has a pair whose target is swapped, and one left out. The parse stage
+compares a copy with one byte added. `crosscheck.test.ts` leaves out one
+block, now the fourteenth, and swaps two.
 
 The coordinator planted these faults in copies on 2026-12-26, each caught
 by the check named, and repeats them after the handoff:
@@ -143,6 +157,18 @@ by the check named, and repeats them after the handoff:
 | block 14 left out of `closure.ts` | the closure generator's test |
 
 A missing run of these is not a finding against the implementer.
+
+## Task review
+
+Codex reviewed the first version at `9e45178` (`my4wwapz-b0j4la`). It applied
+the patch in a copy, where the checks and the document tests passed.
+- F1: the design and the dossier claim only what the tests see, and name
+  what rests on reading the code.
+- F2: C2 lists the comment in `statements.ts`.
+- F3: the design's row for I1 is derived and proved, and names the library
+  lemma.
+- F4: the checks table names the scan, the axioms and the inventory, and
+  the controls that already run.
 
 ## Rules
 

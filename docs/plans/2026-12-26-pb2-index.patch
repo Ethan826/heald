@@ -1,8 +1,8 @@
 diff --git a/docs/plans/2026-12-13-heald-design.md b/docs/plans/2026-12-13-heald-design.md
-index c8b5f1f..610d39f 100644
+index c8b5f1f..85195c9 100644
 --- a/docs/plans/2026-12-13-heald-design.md
 +++ b/docs/plans/2026-12-13-heald-design.md
-@@ -2067,8 +2067,10 @@ in the inventory. Every other top-level function declared in
+@@ -2067,8 +2067,12 @@ in the inventory. Every other top-level function declared in
    nodes. The lookup groups the rows once into buckets of an Effect
    `HashMap`, by a hash of the rule and path, and runs `valueAt` on one
    bucket. Equal ids share a bucket, which keeps their order, so the two
@@ -10,20 +10,34 @@ index c8b5f1f..610d39f 100644
 -  direct comparison with `valueAt` and by K4 to K6 on families E and R.
 +  agree. I1 (10.11) proves that step for every hash, for buckets that hold
 +  exactly the rows of one hash in the table's order. That `indexTable`
-+  builds such buckets is tested and not proved, by direct comparison with
-+  `valueAt` and by K4 to K6 on families E and R.
++  builds such buckets rests on reading its grouping loop. What the tests
++  check, on bounded inputs, is its answers: directly against `valueAt`, and
++  through the analyses in K4 to K6 on families E and R. A bucket that held
++  each row twice would pass them, and would answer the same.
  
  A Domain function in neither list fails the gate (11.2), so a new
  Domain function that decides something cannot stay out of the
-@@ -3431,6 +3433,7 @@ no proof has been started.
+@@ -3416,8 +3420,9 @@ citation covers the statement as stated), derived (a kernel-checked
+ theorem here), experimentally checked (an oracle run), unresolved
+ (neither yet). No heald theorem is published as stated, because each is
+ about heald's own definitions; the column "Nearest published" gives the
+-variant a source covers, as the skill asks. Every status is proposed;
+-no proof has been started.
++variant a source covers, as the skill asks. Every status but I1's is the
++one at the approval of 2026-12-13, when no proof had been started. The
++dossier's README gives the current ones.
+ 
+ | Id | Claim | Provenance | Nearest published | Status | Separating example (section 15) |
+ | --- | --- | --- | --- | --- | --- |
+@@ -3431,6 +3436,7 @@ no proof has been started.
  | A3, A4, A3n | FIRST complete; sound on productive grammars; not sound without | unresolved | entry 3, section 2 | proposed | `S -> a D`, `D -> b D`; `S -> A b`, `A -> ε \| a` |
  | A5 | FOLLOW equals its context specification on closed, productive grammars | unresolved | entry 3, section 2 | proposed | `S -> x A b \| y A c`, `A -> a \| ε`; without `Closed`, the start `star f X` with no node `X`, where end of input follows `X` (K4c) |
  | A6, A6s, A6c | Left cycles found exactly; each reported cycle real; every cycle covered | unresolved | entry 10, section 4.3.3 (title only) | proposed | `S -> A S x \| y`, `A -> ε` |
-+| I1 | Reading a node from the bucket of its own hash answers as the whole table does | unresolved | none in the notes | proposed | a bucket of another hash misses the node's row; a bucket in reverse order gives the later of two rows with one id |
++| I1 | Reading a node from the bucket of its own hash answers as the whole table does | derived | none; its proof rests on Lean's `List.find?_filter` | proved | a bucket of another hash misses the node's row; a bucket in reverse order gives the later of two rows with one id |
  | A7 | Items denote FIRST | unresolved | entry 12 (labels) | proposed | a label over a nullable grammar |
  | H1, H1l, H1c | `check` succeeds exactly on admissible grammars, and what it keeps is well formed and closed | unresolved | entry 3: a table "if such a table exists" | proposed | `S -> a R`, `R -> ε \| b` accepted; `S -> a \| a b` refused; a reference built by another rule set refused with R8 (K18) |
  | H2, H2c, H2n, H2l | Every refusal is true; conflicts, nonproductive nodes and left cycles reported completely within their stage | unresolved | none | proposed | `oneOf(pure(1), pure(2))` conflicts on end of input |
-@@ -3507,6 +3510,27 @@ Other departures from `docs/lean.md`:
+@@ -3507,6 +3513,27 @@ Other departures from `docs/lean.md`:
    Pottier and Leroy (entry 18), Danielsson (entry 17) and Mathlib's
    grammars (Mathlib note) are now checked. Aho et al. is checked for
    section titles only (entry 10).
@@ -225,7 +239,7 @@ index b68b119..d81d2fd 100644
        "Heald.Admissible.productive",
        "Heald.Admissible.reachable",
 diff --git a/test/docs/crosscheck.test.ts b/test/docs/crosscheck.test.ts
-index b648345..f916da4 100644
+index b648345..c7eb9a1 100644
 --- a/test/docs/crosscheck.test.ts
 +++ b/test/docs/crosscheck.test.ts
 @@ -145,7 +145,7 @@ const mustFail = (failing: Case, repaired: Case, findings: ReadonlyArray<string>
@@ -437,7 +451,7 @@ index b648345..f916da4 100644
  const census: Readonly<Record<string, number>> = {
 -  code: 3449,
 -  code_block: 31,
-+  code: 3451,
++  code: 3452,
 +  code_block: 32,
    document: 1,
 -  heading: 104,
@@ -448,8 +462,8 @@ index b648345..f916da4 100644
 -  softbreak: 2459,
 -  text: 7381,
 +  paragraph: 508,
-+  softbreak: 2465,
-+  text: 7395,
++  softbreak: 2468,
++  text: 7406,
  }
  
  /** Each count in `values`, by value. */
@@ -478,8 +492,8 @@ index b648345..f916da4 100644
  
 -  it("walks 14,159 entering events, each type as often as C5's census says", () => {
 -    expect(designNodes).toHaveLength(14159)
-+  it("walks 14,184 entering events, each type as often as C5's census says", () => {
-+    expect(designNodes).toHaveLength(14184)
++  it("walks 14,199 entering events, each type as often as C5's census says", () => {
++    expect(designNodes).toHaveLength(14199)
      expect(tally(designNodes.map((node) => node.type))).toEqual(census)
    })
  
@@ -489,8 +503,8 @@ index b648345..f916da4 100644
  
 -  it("walking the design to null gives 14,159 entering events, then null again, and every declared member holds", () => {
 -    expect(checkWalk(new commonmark.Parser().parse(design).walker())).toEqual({ entered: 14159, nullAgain: true, problems: [] })
-+  it("walking the design to null gives 14,184 entering events, then null again, and every declared member holds", () => {
-+    expect(checkWalk(new commonmark.Parser().parse(design).walker())).toEqual({ entered: 14184, nullAgain: true, problems: [] })
++  it("walking the design to null gives 14,199 entering events, then null again, and every declared member holds", () => {
++    expect(checkWalk(new commonmark.Parser().parse(design).walker())).toEqual({ entered: 14199, nullAgain: true, problems: [] })
    })
  
    it("the node witness is the runtime Node constructor: a parsed node is an instance, a plain copy is not", () => {
@@ -499,14 +513,14 @@ index b648345..f916da4 100644
      const document = new commonmark.Parser().parse(design)
      // The unwrapped walk is sound, so the substitution alone moves the result.
 -    expect(checkWalk(document.walker())).toEqual({ entered: 14159, nullAgain: true, problems: [] })
-+    expect(checkWalk(document.walker())).toEqual({ entered: 14184, nullAgain: true, problems: [] })
++    expect(checkWalk(document.walker())).toEqual({ entered: 14199, nullAgain: true, problems: [] })
      const replaced: Array<string> = []
      const parentOf = (node: NodeShape): NodeShape | null =>
        plainParent && node.parent !== null ? plainCopy(node.parent, node.parent.parent) : node.parent
      const walk = checkWalk(substitutingWalker(document.walker(), (node) => plainCopy(node, parentOf(node)), replaced))
      expect(replaced).toEqual(["text"])
 -    expect(walk).toEqual({ entered: 14159, nullAgain: true, problems })
-+    expect(walk).toEqual({ entered: 14184, nullAgain: true, problems })
++    expect(walk).toEqual({ entered: 14199, nullAgain: true, problems })
    })
  
    // A real node from a second parse of other text is an instance of the
@@ -515,12 +529,12 @@ index b648345..f916da4 100644
      ])
      // The unwrapped walk is sound, so the substitution alone moves the result.
 -    expect(checkWalk(document.walker())).toEqual({ entered: 14159, nullAgain: true, problems: [] })
-+    expect(checkWalk(document.walker())).toEqual({ entered: 14184, nullAgain: true, problems: [] })
++    expect(checkWalk(document.walker())).toEqual({ entered: 14199, nullAgain: true, problems: [] })
      const replaced: Array<string> = []
      const walk = foreignText === undefined ? undefined : checkWalk(substitutingWalker(document.walker(), replace(foreignText), replaced))
      expect(replaced).toEqual(["text"])
 -    expect(walk).toEqual({ entered: 14159, nullAgain: true, problems })
-+    expect(walk).toEqual({ entered: 14184, nullAgain: true, problems })
++    expect(walk).toEqual({ entered: 14199, nullAgain: true, problems })
    })
  
    // An exit event's node is never entered, so it does not join the walk's set,
@@ -529,7 +543,7 @@ index b648345..f916da4 100644
      expect([foreignParagraph?.type, isParserNode(foreignParagraph), walkSet.has(foreignParagraph)]).toEqual(["paragraph", true, false])
      // The unwrapped walk is sound, so the substitution alone moves the result.
 -    expect(checkWalk(document.walker())).toEqual({ entered: 14159, nullAgain: true, problems: [] })
-+    expect(checkWalk(document.walker())).toEqual({ entered: 14184, nullAgain: true, problems: [] })
++    expect(checkWalk(document.walker())).toEqual({ entered: 14199, nullAgain: true, problems: [] })
      const replaced: Array<string> = []
      const inner = document.walker()
      const exitSubstituting: ShapeWalker = {
@@ -538,7 +552,7 @@ index b648345..f916da4 100644
      const walk = checkWalk(exitSubstituting)
      expect(replaced).toEqual(["paragraph"])
 -    expect(walk).toEqual({ entered: 14159, nullAgain: true, problems: ["event: node"] })
-+    expect(walk).toEqual({ entered: 14184, nullAgain: true, problems: ["event: node"] })
++    expect(walk).toEqual({ entered: 14199, nullAgain: true, problems: ["event: node"] })
    })
  
    it("a node reference must be a node of the walk, and a position two integer slots with no hole", () => {
