@@ -245,6 +245,32 @@ correction moved the code. All 42 planted faults were caught, and three
 more made CI fail as they should. CI ran the landed files in 25 minutes (run
 51864230355), against 69 to 98 minutes before.
 
+T04b's draft searched each table from the front for every symbol, as the
+Lean definitions do. The coordinator timed it on 2026-12-25 on made-up
+grammars shaped like a play grammar, and `reachable` took 5,660 ms on 243
+nodes. The owner approved an indexed lookup that day, `indexTable`, tested
+equal to `valueAt` and not proved; the design's section 10 lists it. The
+later analyses use it too, and T06 should measure the parser with it.
+Because it runs `valueAt` on one bucket of the table, a short Lean lemma
+could prove the step, if the owner wants that.
+
+Long literals (owner's decision 5 above asks for a measurement;
+2026-12-25): `string` nests one level for each letter, and the rounds grow
+with the depth. In the prototype `reachable` took about 50 ms on one
+literal of 50 letters, 0.6 to 1.7 seconds on 150 and 14 to 32 seconds on
+400, on a loaded machine. Three hundred words of five letters took 0.2
+seconds. Before 1.0, decide whether `string` should nest in balance, or
+whether the documentation should give a length.
+
+A document broke a test (2026-12-25). Listing `indexTable` in the design
+changed the census that `test/docs/crosscheck.test.ts` pins, from 14,126
+nodes to 14,159, and T04b's first session stopped on the seven failures.
+The added item holds exactly the 33 nodes: one item, one paragraph, seven
+code spans, nine line breaks and 15 texts. It got through because the rule
+of that day had left the tests to CI, and the coordinator opened the
+session before CI had finished. AGENTS.md now asks for the tests in
+`test/docs` with any change to Markdown.
+
 ## Bootstrap exceptions
 
 None remain. The axioms gate checks `proofs/heald` on every run, and the

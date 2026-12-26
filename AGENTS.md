@@ -77,8 +77,10 @@ included, on a pull request from a `ci/` branch, as the six jobs that
 that counts. Its first job runs `test/suite-gates.test.ts` by name, so the
 tests that guard the list stay in that file. The owner's machine runs other work, so a time measured
 there proves nothing: every oracle batch must take at most 6 seconds in
-CI's log. Run `bun run check` locally before each commit. The Node tests
-need the version in `.node-version`.
+CI's log. Run `bun run check` locally before each commit, and for a change
+to Markdown also `bun --bun vitest run test/docs`, whose tests read the
+documents. Open no session on a commit until both have passed. The Node
+tests need the version in `.node-version`.
 
 ## Architecture
 

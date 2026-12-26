@@ -2059,6 +2059,17 @@ in the inventory. Every other top-level function declared in
   value cannot be changed. They are defense in depth, covered by K20 and
   planted defects M75 to M79, and each is added to the list by name.
 
+- `indexTable` (`src/domain/Checked.ts`), approved by the owner on
+  2026-12-25, returns a lookup that answers as `valueAt` does for the
+  same fallback and table. `Table.valueAt` searches a list from the front,
+  and the analyses read a table once for each symbol of each production
+  in each round. A draft that did so took 5.7 seconds on a grammar of 243
+  nodes. The lookup groups the rows once into buckets of an Effect
+  `HashMap`, by a hash of the rule and path, and runs `valueAt` on one
+  bucket. Equal ids share a bucket, which keeps their order, so the two
+  agree. Lean has no counterpart: that is tested and not proved, by
+  direct comparison with `valueAt` and by K4 to K6 on families E and R.
+
 A Domain function in neither list fails the gate (11.2), so a new
 Domain function that decides something cannot stay out of the
 inventory by accident.

@@ -42,9 +42,9 @@
 // ancestor with one, which for a node in a paragraph is the paragraph's
 // first line.
 //
-// Census (ruling C5): commonmark 0.31.2 on the design at 8f1a276 gives
-// 14,126 entering events: text 7,366; code 3,442; softbreak 2,450;
-// paragraph 506; item 178; heading 104; list 48; code_block 31; document
+// Census (ruling C5): commonmark 0.31.2 on the design of 2026-12-25 gives
+// 14,159 entering events: text 7,381; code 3,449; softbreak 2,459;
+// paragraph 507; item 179; heading 104; list 48; code_block 31; document
 // 1. The 31 code blocks are all fenced: 13 `lean`, 10 `ts`, 6 `text`, 1
 // `json` and 1 `toml`. 13 of them are Statement code blocks, and the
 // design has exactly 13 lines holding the marker, each the first content

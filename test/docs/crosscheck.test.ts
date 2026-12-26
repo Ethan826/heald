@@ -457,15 +457,15 @@ const designNodes = nodesOf(new commonmark.Parser().parse(design))
 
 /** C5's census: each node type of the design and its count. */
 const census: Readonly<Record<string, number>> = {
-  code: 3442,
+  code: 3449,
   code_block: 31,
   document: 1,
   heading: 104,
-  item: 178,
+  item: 179,
   list: 48,
-  paragraph: 506,
-  softbreak: 2450,
-  text: 7366,
+  paragraph: 507,
+  softbreak: 2459,
+  text: 7381,
 }
 
 /** Each count in `values`, by value. */
@@ -510,8 +510,8 @@ describe("the scan is not vacuous (ruling C8)", () => {
     expect(approved).toHaveLength(13)
   })
 
-  it("walks 14,126 entering events, each type as often as C5's census says", () => {
-    expect(designNodes).toHaveLength(14126)
+  it("walks 14,159 entering events, each type as often as C5's census says", () => {
+    expect(designNodes).toHaveLength(14159)
     expect(tally(designNodes.map((node) => node.type))).toEqual(census)
   })
 
@@ -901,8 +901,8 @@ describe("test/support/commonmark.d.ts against the installed package (ruling C3)
     expect(Object.keys(commonmark).sort()).toEqual(["HtmlRenderer", "Node", "Parser", "Renderer", "XmlRenderer"])
   })
 
-  it("walking the design to null gives 14,126 entering events, then null again, and every declared member holds", () => {
-    expect(checkWalk(new commonmark.Parser().parse(design).walker())).toEqual({ entered: 14126, nullAgain: true, problems: [] })
+  it("walking the design to null gives 14,159 entering events, then null again, and every declared member holds", () => {
+    expect(checkWalk(new commonmark.Parser().parse(design).walker())).toEqual({ entered: 14159, nullAgain: true, problems: [] })
   })
 
   it("the node witness is the runtime Node constructor: a parsed node is an instance, a plain copy is not", () => {
@@ -921,13 +921,13 @@ describe("test/support/commonmark.d.ts against the installed package (ruling C3)
   ])("refuses a plain object as the node of an entering event, with $name", ({ plainParent, problems }) => {
     const document = new commonmark.Parser().parse(design)
     // The unwrapped walk is sound, so the substitution alone moves the result.
-    expect(checkWalk(document.walker())).toEqual({ entered: 14126, nullAgain: true, problems: [] })
+    expect(checkWalk(document.walker())).toEqual({ entered: 14159, nullAgain: true, problems: [] })
     const replaced: Array<string> = []
     const parentOf = (node: NodeShape): NodeShape | null =>
       plainParent && node.parent !== null ? plainCopy(node.parent, node.parent.parent) : node.parent
     const walk = checkWalk(substitutingWalker(document.walker(), (node) => plainCopy(node, parentOf(node)), replaced))
     expect(replaced).toEqual(["text"])
-    expect(walk).toEqual({ entered: 14126, nullAgain: true, problems })
+    expect(walk).toEqual({ entered: 14159, nullAgain: true, problems })
   })
 
   // A real node from a second parse of other text is an instance of the
@@ -959,11 +959,11 @@ describe("test/support/commonmark.d.ts against the installed package (ruling C3)
       ["paragraph", true, false],
     ])
     // The unwrapped walk is sound, so the substitution alone moves the result.
-    expect(checkWalk(document.walker())).toEqual({ entered: 14126, nullAgain: true, problems: [] })
+    expect(checkWalk(document.walker())).toEqual({ entered: 14159, nullAgain: true, problems: [] })
     const replaced: Array<string> = []
     const walk = foreignText === undefined ? undefined : checkWalk(substitutingWalker(document.walker(), replace(foreignText), replaced))
     expect(replaced).toEqual(["text"])
-    expect(walk).toEqual({ entered: 14126, nullAgain: true, problems })
+    expect(walk).toEqual({ entered: 14159, nullAgain: true, problems })
   })
 
   // An exit event's node is never entered, so it does not join the walk's set,
@@ -976,7 +976,7 @@ describe("test/support/commonmark.d.ts against the installed package (ruling C3)
     // The foreign value is a real node, which the witness accepts, and lies outside the walk.
     expect([foreignParagraph?.type, isParserNode(foreignParagraph), walkSet.has(foreignParagraph)]).toEqual(["paragraph", true, false])
     // The unwrapped walk is sound, so the substitution alone moves the result.
-    expect(checkWalk(document.walker())).toEqual({ entered: 14126, nullAgain: true, problems: [] })
+    expect(checkWalk(document.walker())).toEqual({ entered: 14159, nullAgain: true, problems: [] })
     const replaced: Array<string> = []
     const inner = document.walker()
     const exitSubstituting: ShapeWalker = {
@@ -989,7 +989,7 @@ describe("test/support/commonmark.d.ts against the installed package (ruling C3)
     }
     const walk = checkWalk(exitSubstituting)
     expect(replaced).toEqual(["paragraph"])
-    expect(walk).toEqual({ entered: 14126, nullAgain: true, problems: ["event: node"] })
+    expect(walk).toEqual({ entered: 14159, nullAgain: true, problems: ["event: node"] })
   })
 
   it("a node reference must be a node of the walk, and a position two integer slots with no hole", () => {
