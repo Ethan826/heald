@@ -32,6 +32,8 @@ owner (design, section 10).
 | 18 | Tables are searched from the front, as Lean's are, through `valueAt`; the hash-lookup cost model of 7.6 is met by delta 17, and T06 measures the parser with it | T03d | 6.9, 7.6 |
 | 19 | Modules the map of section 12 does not list: `src/domain/Derived.ts`, `src/domain/Natural.ts`, `src/domain/Owner.ts`, `src/format/codePoint.ts`, `src/format/balanced.ts`, `src/format/sortedSearch.ts`. Their design targets are in `docs/source-map.md` | T03a to T08c | 12 |
 | 20 | Additions owed to the correspondence gate's exclusion list at T07, for the owner's approval: the Lowered and Natural builders with their private helpers (T03c's list); the `PersistentStack` statics; `Checked.make`; the `source` getter; the freezing helpers (T03d's list) | T03c, T03d | 11.2 |
+| 21 | `followTable` gives each row its contributions by the position of the first row with that id, found once through `indexTable`. Lean compares every contribution with every row in every round. K5 and K6 test the result | T04c | 6.4, 10.5 |
+| 22 | Unions in FIRST and FOLLOW put the earlier contribution on the left, which fixes a class's witness under `representatives`. Lean's sets have no order | T04c | 5.3, 6.3, 6.4 |
 
-The rows above were compiled from the landing notes on 2026-12-25; the
+Rows 1 to 20 were compiled from the landing notes on 2026-12-25; the
 notes themselves are in `docs/landings.md`, under each task.

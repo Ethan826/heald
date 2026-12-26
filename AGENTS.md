@@ -18,13 +18,13 @@ to Mathlib (G1, G1L, G4).
 
 In `src/` are the Domain layer, the Format layer's start (code points,
 the string cursor, positions) and the first Features code: the
-lowering, then nullable, productive and reachable, each checked
-against independent oracles on the generated families E and R.
+lowering, then nullable, productive, reachable, FIRST and FOLLOW, each
+checked against independent oracles on the generated families E and R.
 `docs/landings.md` records every landed task. `docs/design-deltas.md`
 lists each departure from the design as approved. Open work and the
 queued tasks stay in `docs/backlog.md`, with the T04 split.
 
-T04c, FIRST and FOLLOW, is in flight. The order from there (owner,
+T04c, FIRST and FOLLOW, has landed. The order from here (owner,
 2026-12-25): P-b (A1 to A4, with the `indexTable` lemma), T04d1, P-c
 (A5, A7), T04d2, T04f3, T04e, P-d (A6, H1 to H3), P-e (U1), T05 beside
 the Retrosheet spike, T06, P-f, rendering, T07, P-g, T09, P-h, T10.
@@ -45,7 +45,7 @@ give the reason, and ask the owner.
 bun run setup        # dependencies, exactly as the lockfiles record them
 bun run check        # tsc, ESLint, the lint-rule, recursion, TSDoc and prose gates, the baseline check
 bun run test         # vitest: every test, with the oracles on a fixed sample of family E, then test:node
-bun run test:node    # vitest under Node: the same files, except the five that run oracle populations
+bun run test:node    # vitest under Node: the same files, except the nine that run oracle populations
 bun run test:exhaustive    # vitest: the oracles on all of family E
 bun run test:exhaustive:o3-a      # one of the three parts CI runs; also :o3-b and :k10-o1
 bun run proofs       # the Lean axioms gate on its fixtures, then on proofs/heald

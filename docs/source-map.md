@@ -18,10 +18,10 @@ This map is for people who work on heald. The section numbers refer to
 | `src/domain/Stack.ts` | 5.2, 7.6 |
 | `src/domain/TerminalAlgebra.ts` | 5.3 |
 | `src/domain/Tree.ts` | 5.6 |
-| `src/features/lower.ts` | 5.5, 11.2 |
-| `src/features/nullable.ts` | 6.1, 6.5, 10.5 |
 | `src/features/first.ts` | 6.3, 6.5, 10.5 |
 | `src/features/follow.ts` | 6.4, 6.5, 10.5 |
+| `src/features/lower.ts` | 5.5, 11.2 |
+| `src/features/nullable.ts` | 6.1, 6.5, 10.5 |
 | `src/features/productive.ts` | 6.2, 6.5, 10.5 |
 | `src/features/reachable.ts` | 6.2, 6.5, 10.5 |
 | `src/features/support.ts` | 5.5, 6.5, 10.5 |

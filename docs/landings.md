@@ -749,6 +749,27 @@ source, and one correction closed them. All 55 planted faults are caught.
 CI ran the landed files in run 51882623325. At 3,170 nodes the slowest table,
 `reachable`, took 2.8 seconds on a loaded machine. T04c is next.
 
+T04c (`docs/plans/2026-12-25-t04c-first-follow-task.md`) landed on
+2026-12-26 as `bdb6f55`, in session `my3u88sj-emy7zp`. Codex implemented and
+corrected, and Claude reviewed. FIRST equals syntactic FIRST on all 168,510
+grammars of family E and all 2,000 of family R, and equals language FIRST
+where every node is productive (K5). FOLLOW holds every follower seen in a
+member of up to five tokens (K6). The other direction of FOLLOW rests on
+A5, which P-c is to prove. The coordinator's prototype, written apart from
+this code, gave the same totals on family R. All 70 planted faults are
+caught. At 3,170 nodes FIRST took 0.3 seconds and FOLLOW 4.5, on a loaded
+machine. CI ran the session's files in run 51900193926.
+
+The correction in T04c had two causes. The coordinator had sized the K6
+batches from times on the local machine, and CI ran the slow ones two to
+three times slower: nine batches passed six seconds, one by four. Family E
+now runs 100 grammars a batch, and family R one, with the eleven slowest
+grammars split by words. The planted tables that the task asked for were
+also all on productive grammars, so none could show the loss of the exact
+FIRST check. The coordinator's planted faults found that. The final review's
+one finding, two rows of the source map out of order, is fixed in the
+records commit.
+
 ## For the design session (before T01)
 
 - Choice semantics: unordered with a determinism check, or ordered as
