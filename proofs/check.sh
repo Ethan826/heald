@@ -53,7 +53,7 @@
 #    field accessors of Admissible and NamesSound, then the fourteen
 #    controls of dossier/controls-required.txt
 #    (task T02e, ruling C3). The gate must exit 0 with the last line `OK:
-#    own modules rebuilt, no placeholders, 32 theorems in an unchanged
+#    own modules rebuilt, no placeholders, 38 theorems in an unchanged
 #    axioms report without sorryAx`. A gate build that fails, or a placeholder the gate
 #    finds, fails with the build stand-ins' messages of step 1.
 # 6. The report (ruling C3, C4): the gate deletes the report it
@@ -267,7 +267,7 @@ echo "proofs: gate fixtures OK (gate-clean passes; gate-sorry and gate-extra fai
 build_failed="the build of proofs/heald failed"
 build_sorry="proofs/heald, or something it uses, holds a placeholder (sorry or admit)"
 closure_started="proofs: closure check"
-gate_ok="OK: own modules rebuilt, no placeholders, 32 theorems in an unchanged axioms report without sorryAx"
+gate_ok="OK: own modules rebuilt, no placeholders, 38 theorems in an unchanged axioms report without sorryAx"
 controls_ok="proofs: controls OK: 14 controls, by name, reachability, axioms, kernel and statement digest"
 stale_name="heald-stale-file"
 

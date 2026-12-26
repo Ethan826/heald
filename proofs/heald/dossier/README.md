@@ -30,15 +30,16 @@ them elaborate against Mathlib `v4.35.0`:
 
 Task T02b proved L7, L9 and L13 in `Heald/Theorems/Laws.lean`. Task P-a1
 proved G3, G3c and G2 in `Heald/Theorems/Lowering.lean`. Task P-a2
-proved G1, G1L and G4 in `Heald/Theorems/Bridge.lean`.
+proved G1, G1L and G4 in `Heald/Theorems/Bridge.lean`. Task P-b1 proved
+A1, A2, A2r, A3, A4 and A3n in `Heald/Theorems/Tables.lean`.
 `proofs/tools/Identity.lean` compares each theorem's type with its named
 proposition as a Lean expression.
 
 Every `bun run proofs` regenerates `axioms-report.txt` from
 `Heald/Axioms.lean` and compares it byte for byte. The report follows the
 order in `theorems.txt`. The theorems the proof modules prove occupy
-lines 1 to 9, the generated field accessors occupy lines 10 to 18,
-and the controls occupy lines 19 to 32.
+lines 1 to 15, the generated field accessors occupy lines 16 to 24,
+and the controls occupy lines 25 to 38.
 
 Each of the three laws depends on `propext`, `Classical.choice` and
 `Quot.sound`, the set approved in design 10.8.
@@ -70,6 +71,13 @@ supplies decidable equality. Mathlib's `Derives.append_left` and
 `mem_language_iff` also depend on all three. P-a1 also found all three
 in a single `cases` on a `Valid` hypothesis.
 
+Each of the six table theorems depends on `propext`, `Classical.choice`
+and `Quot.sound`. The coordinator traced these dependencies with
+`#print axioms` on 2026-12-26. Each statement uses `DerivesK` or `toCFG`,
+and both definitions already depend on all three axioms. The definition
+`first` also depends on all three, while `nullable` depends only on
+`propext` and `Quot.sound`.
+
 Every other statement in the table is proposed and unproved.
 
 ### Generated field accessors
@@ -78,7 +86,7 @@ The approved structures `Admissible` (`Heald/Spec.lean`) and
 `NamesSound` (`Heald/Mathlib.lean`) are propositions whose fields are
 propositions, so Lean generates a theorem for each field. Each one
 only reads a field and claims nothing of its own. The statements table
-has no row for them and marks nine rows as proved. The vendored gate
+has no row for the accessors. The vendored gate
 requires every theorem in `Heald` in `theorems.txt`, so ruling R2 of
 2026-12-14 lists them there, in `Heald/Axioms.lean` and in the report,
 after the theorems the proof modules prove and in declaration order.
@@ -89,15 +97,15 @@ not a theorem written by hand.
 
 | Accessor | Report line | Axioms the report names |
 | --- | --- | --- |
-| `Heald.Admissible.sound` | 10 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.productive` | 11 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.reachable` | 12 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.noLeftRec` | 13 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.ll1` | 14 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.NamesSound.names` | 15 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.start` | 16 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.refs` | 17 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.owned` | 18 | `propext`, `Quot.sound` |
+| `Heald.Admissible.sound` | 16 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.productive` | 17 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.reachable` | 18 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.noLeftRec` | 19 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.ll1` | 20 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.NamesSound.names` | 21 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.start` | 22 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.refs` | 23 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.owned` | 24 | `propext`, `Quot.sound` |
 
 An accessor's proof only takes a field from its argument, so these
 axioms come from the definitions its type mentions (`#print axioms`
@@ -105,15 +113,20 @@ follows the type as well as the proof). All are within the agreed set.
 
 ### Generated constants
 
-`generated.txt` lists, by module and full name, every constant Lean
-generated for the approved declarations (structure projections,
+`generated.txt` lists, by module and full name, constants Lean
+generated for approved declarations and listed theorems (structure projections,
 recursors, `match_` and equation lemmas and the like), written once
 from the build, with exactly one row for each module and constant. No
 entry may be an approved declaration, at any depth (such as
 `Heald.Shape.rules`, under the approved `Heald.Shape`), a listed theorem or the
 attribute: those are written by hand, and the check rejects them. An
-entry whose name does not start with an approved declaration's name
-names that declaration as its owner (ruling R6, which supersedes R5).
+entry omits the owner when an approved declaration's name is a proper
+prefix of the constant's name. The same rule applies to a proper prefix
+that matches a listed theorem in the entry's own module (owner ruling
+R18(2)). Four entries in `Heald.Theorems.Tables` use that rule, one
+under A2r and three under A4. Other entries give the approved
+declaration that generated them as their owner (ruling R6, which
+supersedes R5).
 The identity check requires a reference, in either direction, between
 the entry and the type or value of the owner or of a constant that
 `generated.txt` lists without an owner under the owner's name as a
@@ -269,6 +282,10 @@ What the gate leaves to review:
   cause. A proof edit that only makes them fail closed is acceptable,
   since supporting every legal proof shape is out of scope.
 
+A3n, the negative control for A4, is proved in
+`Heald/Theorems/Tables.lean`. The coordinator checked the table
+theorems' examples in Lean on 2026-12-26.
+
 The controls that wait, and why:
 
 - `Admissible` for `S -> a R`, `R -> ε | b`, the C1 grammar of 8.1, the
@@ -277,9 +294,6 @@ The controls that wait, and why:
 - `Realized` for the C1 grammar, the grammar of 14.2 and the reduced
   JSON grammar: those grammars have no Lean definition yet. They arrive
   with their `Admissible` controls.
-- A3n as the negative control for A4: A3n is itself an unproved
-  proposition of `Spec.lean`, and its proof belongs to the tranche that
-  proves it.
 
 ## Files
 
@@ -288,7 +302,7 @@ The controls that wait, and why:
 | `approved-statements.json` | The approval baseline: each Statement block's index, header, line count and SHA-256 at commit `273371e` |
 | `placement.json` | Each approved declaration's block, kind and module |
 | `syntax-changes.md` | Every syntax-only change to the approved text, with its reason |
-| `generated.txt` | Each constant Lean generated for an approved declaration, by module and full name, with an owner where the name does not show it |
+| `generated.txt` | Generated constants for approved declarations and listed theorems, by module and full name, with owners where required |
 | `../theorems.txt` | The theorems the proof modules prove, the generated field accessors, then the controls |
 | `../axioms-report.txt` | The axioms for each listed theorem, as reported by `#print axioms` |
 | `../Heald/Examples.lean` | The fourteen kernel controls of design 10.8, as the owner approved them on 2026-12-14 |
@@ -321,12 +335,12 @@ distinct rule names for G2, G3 and G3c.
 | `G3_lower_wf` | 3 | derived: [`G3_lower_wf_holds`](../Heald/Theorems/Lowering.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 4: `propext`, `Quot.sound` | none | proved | Duplicate rule names break it, and H1 refuses them. Put rule `A` first and rule `S` second. Set the start to `S`. A lowering that starts at the first rule's root can keep every id distinct while giving the wrong start. |
 | `G4_lift` | 3 | derived: [`G4_lift_holds`](../Heald/Theorems/Bridge.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 9: `propext`, `Classical.choice`, `Quot.sound` | none | proved | In [`Realized_unit`](../Heald/Examples.lean), the token type is unit, `kind` is constant at `a`, and the class `{b}` is unrealized. The kind string `b` has no token string (5.3). It separates this theorem from the variant without `Realized`. In [`Realized_identity`](../Heald/Examples.lean), the form is realized. The start `S` derives the one-kind string `a`, and the one-token string `a` has a tree there. This positive instance satisfies both G4 and the variant without `Realized`, so it does not separate them. |
 | `G3c_lower_closed` | 11 | derived: [`G3c_lower_closed_holds`](../Heald/Theorems/Lowering.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 5: `propext`, `Quot.sound` | none | proved | With two rules named `A`, the second a reference to an undefined `B`, `shape` hides the reference and the lowering fails closure. With distinct names, control R5's grammar is closed. R2's grammar lacks only a referenced rule, and R3's lacks only its start rule. Both fail closure, so dropping either condition breaks the equivalence. |
-| `A1_nullable` | 11 | unresolved | definition in entry 3, section 2; entry 1 | proposed | K4: one round too few. It separates this theorem. |
-| `A2_productive` | 11 | unresolved | none in the notes (provenance rows 2b and 2c) | proposed | The A2 and A2r group's: K4, one round too few, separates this theorem. The group's other evidence, M19, a `reachableTable` mutant that ignores the productions of `ref` nodes (15.3), is reachability evidence for A2r and does not separate this theorem. |
-| `A2r_reachable` | 11 | unresolved | none in the notes (provenance rows 2b and 2c) | proposed | The group's: without `Closed`, the start `star f X` with no node `X` makes `X` reachable in Mathlib's sense while the table has no row for it (K4c). It separates this theorem from the variant without `Closed`. M19, a `reachableTable` mutant that ignores the productions of `ref` nodes (15.3), is the group's reachability evidence for this theorem. |
-| `A3_first_complete` | 11 | unresolved | entry 3, section 2 | proposed | The A3, A4 and A3n group's: `S -> A b`, `A -> ε \| a`. It separates this theorem from a FIRST that ignores nullable prefixes. |
-| `A4_first_sound` | 11 | unresolved | entry 3, section 2 | proposed | The group's: `S -> a D`, `D -> b D`. It separates this theorem from the variant without `AllProductive`. |
-| `A3n_first_needs_productive` | 11 | unresolved | entry 3, section 2 | proposed | The group's: `S -> a D`, `D -> b D`, which is this theorem's witness. |
+| `A1_nullable` | 11 | derived: [`A1_nullable_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 10: `propext`, `Classical.choice`, `Quot.sound` | definition in entry 3, section 2; entry 1 | proved | K4: one round too few. It separates this theorem. With the single rule `S = map f (pure 0)`, `S` derives the empty string and a table stopped after one round misses it. This separates A1 from the variant requiring only that every marked node derive the empty string. With `S = ref S` as the only rule, `S` derives no string, and a table initialized to `true` keeps `S` marked. This separates A1 from the variant requiring only that every node deriving the empty string be marked. |
+| `A2_productive` | 11 | derived: [`A2_productive_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 11: `propext`, `Classical.choice`, `Quot.sound` | none in the notes (provenance rows 2b and 2c) | proved | The A2 and A2r group's: K4, one round too few, separates this theorem. The group's other evidence, M19, a `reachableTable` mutant that ignores the productions of `ref` nodes (15.3), is reachability evidence for A2r and does not separate this theorem. With the single rule `S = map f (pure 0)`, a table stopped after one round misses that `S` is productive. This separates A2 from the variant requiring only that every marked node be productive. With `S = term {}` as the only rule, `productive` is false at `S`. A test that accepts every class marks `S`, which separates A2 from the variant requiring only that every productive node be marked. |
+| `A2r_reachable` | 11 | derived: [`A2r_reachable_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 12: `propext`, `Classical.choice`, `Quot.sound` | none in the notes (provenance rows 2b and 2c) | proved | The group's: without `Closed`, the start `star f X` with no node `X` makes `X` reachable in Mathlib's sense while the table has no row for it (K4c). It separates this theorem from the variant without `Closed`. M19, a `reachableTable` mutant that ignores the productions of `ref` nodes (15.3), is the group's reachability evidence for this theorem. Take rules `S` and `U`, both `pure 0`, with start `S`. The form is closed and `U` is unreachable. A table that marks every node separates A2r from the variant requiring only that every reachable node be marked. |
+| `A3_first_complete` | 11 | derived: [`A3_first_complete_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 13: `propext`, `Classical.choice`, `Quot.sound` | entry 3, section 2 | proved | The A3, A4 and A3n group's: `S -> A b`, `A -> ε \| a`. It separates this theorem from a FIRST that ignores nullable prefixes. |
+| `A4_first_sound` | 11 | derived: [`A4_first_sound_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 14: `propext`, `Classical.choice`, `Quot.sound` | entry 3, section 2 | proved | The group's: `S -> a D`, `D -> b D`. It separates this theorem from the variant without `AllProductive`. In the lowered `S -> A b`, `A -> ε \| a`, the form is well formed, every node is productive, and `first` at `S` is `{a, b}`. This meets A4's hypotheses. |
+| `A3n_first_needs_productive` | 11 | derived: [`A3n_first_needs_productive_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 15: `propext`, `Classical.choice`, `Quot.sound` | entry 3, section 2 | proved | The group's: `S -> a D`, `D -> b D`, which is this theorem's witness. |
 | `A5_follow` | 11 | unresolved | entry 3, section 2 | proposed | `S -> x A b \| y A c`, `A -> a \| ε`; without `Closed`, the start `star f X` with no node `X`, where end of input follows `X` (K4c). It separates this theorem. |
 | `A6_leftCycles_none` | 11 | unresolved | entry 10, section 4.3.3 (title only) | proposed | The A6, A6s and A6c group's: `S -> A S x \| y`, `A -> ε`. It separates this theorem from a search that ignores nullable prefixes. |
 | `A6s_leftCycles_sound` | 11 | unresolved | entry 10, section 4.3.3 (title only) | proposed | The group's example has a single left cycle and does not separate soundness from a weaker variant; no theorem-specific separating example yet. |

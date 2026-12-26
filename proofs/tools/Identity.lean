@@ -182,7 +182,14 @@ def proofModules : List ProofModule :=
    { module := `Heald.Theorems.Bridge, imports := [`Heald.Theorems.Lowering],
      theorems := [(`Heald.G1_bridge_holds, `Heald.G1_bridge),
                   (`Heald.G1_language_holds, `Heald.G1_language),
-                  (`Heald.G4_lift_holds, `Heald.G4_lift)] }]
+                  (`Heald.G4_lift_holds, `Heald.G4_lift)] },
+   { module := `Heald.Theorems.Tables, imports := [`Heald.Theorems.Bridge],
+     theorems := [(`Heald.A1_nullable_holds, `Heald.A1_nullable),
+                  (`Heald.A2_productive_holds, `Heald.A2_productive),
+                  (`Heald.A2r_reachable_holds, `Heald.A2r_reachable),
+                  (`Heald.A3_first_complete_holds, `Heald.A3_first_complete),
+                  (`Heald.A4_first_sound_holds, `Heald.A4_first_sound),
+                  (`Heald.A3n_first_needs_productive_holds, `Heald.A3n_first_needs_productive)] }]
 
 /-- Each listed theorem of a table, with its module and the proposition it proves. -/
 def listedTheorems (table : List ProofModule) : List (Name × Name × Name) :=

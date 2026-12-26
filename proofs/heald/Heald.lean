@@ -8,4 +8,5 @@ import Heald.Spec
 import Heald.Theorems.Laws
 import Heald.Theorems.Lowering
 import Heald.Theorems.Bridge
+import Heald.Theorems.Tables
 import Heald.Examples
