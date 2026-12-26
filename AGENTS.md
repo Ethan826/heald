@@ -9,42 +9,27 @@ statement of what to build. When this file and `vision.md` disagree
 about what is being built, `vision.md` wins. When they disagree about
 how, this file wins.
 
-Status (2026-12-17): the owner approved the design,
+Status (2026-12-25): the owner approved the design,
 `docs/plans/2026-12-13-heald-design.md`, including the Lean statements
-and definitions in its section 10. Tranche T02a put those statements in
-`proofs/heald`, where they build and are checked against the approval;
-T02b turned the axioms gate on there and proved the laws L7, L9 and
-L13. T02d cross-checks the Statement blocks with the CommonMark
-reference parser, and T02c added the digests of the executable
-definitions (`proofs/heald/functions.txt`). T02e pinned the fourteen
-kernel controls the owner approved (`proofs/heald/controls.txt`), and
-T02f tested every refusal of the digest tool and its readers. T02g limits
-how many Lean probes run at once. P-a0 lets the check accept new proof
-modules and private helpers, and P-a0b refuses a hand-written declaration
-listed as generated. T03a wrote the first code in `src/`:
-grammars, rule sets and the derived combinators. P-a1 proved the first
-theorems about the lowering, G2, G3 and G3c, and T03b added the terminal
-algebras, `kinds` and `representatives`. P-a2 proved the bridge to Mathlib,
-G1, G1L and G4. T03c added the lowered form, trees, refusals and
-diagnostics, with natural numbers built from zero, and T03d the cursor,
-the parse stack and the checked grammar, which completes T03. T08a added
-the first Format code: code points, code point classes and the character
-helpers, which return a `Result`. T08b added the lazy string cursor,
-which refuses malformed text where it is reached, and positions in text.
-T04 is split in eleven slices (`docs/backlog.md`); T04a1 added the first
-Features code, the lowering, as a loop over an explicit work list, and
-T04g the generated grammar families E and R that the oracles test on,
-and T04f1 the span oracle and the bounded search that check each other
-on family E (O1), and T04a2 the source interpreter that checks the
-lowering (K10), and T04f2 the productivity and viability oracle (O2,
-O3), and T04s split the test command in two. T08c replaced the two
-recursive Format helpers with iteration, and T08d took references to
-internal records out of the comments in `src/`. T08e runs the tests under
-Node as well as Bun. T08f split CI into jobs that run side by side.
-T04b added the first three analyses, nullable, productive and reachable,
-and the indexed table lookup they read through.
-Next come the other T04 slices in the backlog's order, then T06, rendering,
-T07 and T09, with T05 before fourth-out depends on heald.
+and definitions in its section 10, on 2026-12-13. The statements are in
+`proofs/heald` under the gates of `bun run proofs`. The proved theorems
+are the laws (L7, L9, L13), the lowering (G2, G3, G3c) and the bridge
+to Mathlib (G1, G1L, G4).
+
+In `src/` are the Domain layer, the Format layer's start (code points,
+the string cursor, positions) and the first Features code: the
+lowering, then nullable, productive and reachable, each checked
+against independent oracles on the generated families E and R.
+`docs/landings.md` records every landed task. `docs/design-deltas.md`
+lists each departure from the design as approved. Open work and the
+queued tasks stay in `docs/backlog.md`, with the T04 split.
+
+T04c, FIRST and FOLLOW, is in flight. The order from there (owner,
+2026-12-25): P-b (A1 to A4, with the `indexTable` lemma), T04d1, P-c
+(A5, A7), T04d2, T04f3, T04e, P-d (A6, H1 to H3), P-e (U1), T05 beside
+the Retrosheet spike, T06, P-f, rendering, T07, P-g, T09, P-h, T10.
+T05 lands before fourth-out depends on heald. The queued small tasks
+in `docs/backlog.md` run between slices.
 
 ## Principle
 
@@ -210,7 +195,10 @@ sections. `bun run tsdoc` enforces presence; accuracy rests on review.
 Findings, follow-ups and deferred decisions go in `docs/backlog.md`
 until the owner authorizes filing issues in github.com/Ethan826/heald
 (skill `decisions-as-issues`). Design decisions and their reasons go in
-`docs/`.
+`docs/`. A landing's records commit writes the task's note in
+`docs/landings.md`, adds any departure from the design as a row in
+`docs/design-deltas.md`, and clears what the landing settled from
+`docs/backlog.md`.
 
 ## Writing
 

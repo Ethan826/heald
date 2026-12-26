@@ -1,0 +1,37 @@
+# Design deltas
+
+The design, `docs/plans/2026-12-13-heald-design.md`, is the approved
+text and does not change except by the owner. The landed code departs
+from it in the places below, each decided at the time and recorded in a
+landing note. This table is the one place that lists them all, so a
+task brief can cite rows here in place of reconstructing the deltas
+from the landing record. The records commit of a landing that adds a
+departure adds its row. A row changes what the code does; it never
+changes what an approved Lean statement means, which goes back to the
+owner (design, section 10).
+
+| # | Delta | Decided | Design sections touched |
+| --- | --- | --- | --- |
+| 1 | `Grammar<T, C, A>` has the class type as a parameter, and `Rules.define<T, C, R>()(build, start)` has two calls | owner, 2026-12-16 and 2026-12-17 (T03a) | 5.1, 5.2, 12 |
+| 2 | A rule set's `root` gives the start rule at its own type, and `lookup` is a property of the rule set; both work when taken from the object | T03a | 5.2, 10's helper table |
+| 3 | A record resolver gives `none` for a name that is not its own key | T03a | 5.2 |
+| 4 | `Owner` has a private brand, and the derived combinators live in their own module, `src/domain/Derived.ts` | T03a | 5.2, 12 |
+| 5 | `kinds` takes a record `samples` with a token for each kind, in place of the function `sample`, and returns a `Result` that lists every fault | owner, 2026-12-17 (T03b) | 5.3 |
+| 6 | Class values are built only by their module; both class types have a private field and are exported as types only | T03b | 5.3 |
+| 7 | Equivalent classes of `representatives` may differ in witness, since they may list their tokens in other orders | T03b | 5.3 |
+| 8 | Every index, path element and position is a `Natural`, built only from `zero` by `succ` (`src/domain/Natural.ts`) | T03c | 5.5, 12 |
+| 9 | `Refusal<T, C>` takes the token type, so R7 holds the concrete witness; `check`'s result type changes with it | T03c | 6.6, 6.8 |
+| 10 | Lowered shapes hold no functions; values are computed from the typed source grammar | T03c | 5.5, 10.3 |
+| 11 | `Checked` holds the terminal algebra as a seventh field, since the public `parse` takes none and `firstOf` needs the empty class | T03d | 6.9, 10.5 |
+| 12 | `makeChecked` copies and freezes every container; kept by identity: the rule set; the algebra; classes; epsilon trees. It never freezes Effect's shared `None`, and epsilon trees must be built by `Tree.ts` | T03d | 5.2 |
+| 13 | Character helpers that can refuse their argument return a `Result`, composed with Effect's `Result.all` and `Result.gen` | owner, 2026-12-18 (T08a) | 9.4 |
+| 14 | `positionAt` returns `none` past the end of the text and past a lone surrogate | T08b | 9.2 |
+| 15 | The lowering is a loop over an explicit work list; a sparse array, and a grammar too large to unfold into one array, are outside the domain and stated in TSDoc, with no refusal | T04a1 | 5.5, 7.7 |
+| 16 | A Features function that mirrors a Lean definition may exceed the declaration budget as far as its local helpers need, since design 11.2 allows no other top-level function there; its TSDoc says so. M1 splits into M1a and M1b for T07's inventory | T04a1 | 15.3 |
+| 17 | `indexTable` (`src/domain/Checked.ts`) answers as `valueAt` does and is tested equal, and the analyses read each round through it; the design's section 10 records it. A Lean lemma for it is queued (`docs/backlog.md`, "Queued tasks") | owner, 2026-12-25 (T04b) | 10's introduction |
+| 18 | Tables are searched from the front, as Lean's are, through `valueAt`; the hash-lookup cost model of 7.6 is met by delta 17, and T06 measures the parser with it | T03d | 6.9, 7.6 |
+| 19 | Modules the map of section 12 does not list: `src/domain/Derived.ts`, `src/domain/Natural.ts`, `src/domain/Owner.ts`, `src/format/codePoint.ts`, `src/format/balanced.ts`, `src/format/sortedSearch.ts`. Their design targets are in `docs/source-map.md` | T03a to T08c | 12 |
+| 20 | Additions owed to the correspondence gate's exclusion list at T07, for the owner's approval: the Lowered and Natural builders with their private helpers (T03c's list); the `PersistentStack` statics; `Checked.make`; the `source` getter; the freezing helpers (T03d's list) | T03c, T03d | 11.2 |
+
+The rows above were compiled from the landing notes on 2026-12-25; the
+notes themselves are in `docs/landings.md`, under each task.

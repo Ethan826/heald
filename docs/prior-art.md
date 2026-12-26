@@ -18,7 +18,7 @@ Versions and dates from `npm view`, checked 2026-12-13.
 | parsimmon | 1.18.1, June 2022, MIT | Monadic combinators | Little. |
 | arcsecond | 5.0.0, September 2022, MIT | Monadic combinators | Little. |
 | typescript-parsec (Microsoft) | 0.3.4, March 2023, MIT | Combinators over a separate lexer | The lexer and parser split, to consider. |
-| Chevrotain | 13.3.0, December 2026, Apache-2.0 | LL(k), grammar written as code it can inspect | Error recovery and "content assist" (expected tokens) for editors: the main competitor, and the bar heald's analysis must reach. |
+| Chevrotain | 13.3.0, December 2026, Apache-2.0 | LL(k), grammar written as code it can inspect | Error recovery and "content assist" (expected tokens) for editors: the main competitor, and the bar heald's analysis must reach. Update, 2026-12-25: its site no longer documents content assist; what the deployed tools claim is in `docs/references/expected-next-prior-art.md`. |
 | Peggy | 5.1.1, October 2026, MIT | PEG parser generator | The PEG reading of ordered choice, to contrast with heald's. |
 
 Effect 4.1.4 (checked in fourth-out's `node_modules`) has no module for
@@ -48,6 +48,11 @@ the alternatives that failed there. It cannot analyze a grammar before
 parsing, because its grammars are built with `chain`. heald should
 expect a similar size plus one interpreter: roughly 1,000 to 1,500
 source lines and as many test lines (coordinator's estimate).
+
+Update, 2026-12-25: that estimate is stale. `src/` passed 2,300 lines
+with the parser, expected-next, rendering and the facade still to
+come; the gates and the proof link cost lines the estimate never
+counted. Treat it as history, and rest nothing on it.
 
 ## Haskell and PureScript
 
