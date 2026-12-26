@@ -271,6 +271,16 @@ of that day had left the tests to CI, and the coordinator opened the
 session before CI had finished. AGENTS.md now asks for the tests in
 `test/docs` with any change to Markdown.
 
+T04b (`docs/plans/2026-12-25-t04b-analyses-task.md`) landed on
+2026-12-25 as `3d9190f`. Codex implemented and corrected, and Claude reviewed. Its
+first session, `my3pcn56-2fqjlm`, was abandoned over the broken document
+test above, and `my3q6ztl-711ksm` restored the same work. K4 agrees with
+the oracles on all 168,510 grammars of family E and all 2,000 of family R,
+under Bun and under Node. Review 1 found two gaps in tests and none in the
+source, and one correction closed them. All 55 planted faults are caught.
+CI ran the landed files in run 51882623325. At 3,170 nodes the slowest table,
+`reachable`, took 2.8 seconds on a loaded machine. T04c is next.
+
 ## Bootstrap exceptions
 
 None remain. The axioms gate checks `proofs/heald` on every run, and the

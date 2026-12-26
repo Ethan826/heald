@@ -41,6 +41,8 @@ O3), and T04s split the test command in two. T08c replaced the two
 recursive Format helpers with iteration, and T08d took references to
 internal records out of the comments in `src/`. T08e runs the tests under
 Node as well as Bun. T08f split CI into jobs that run side by side.
+T04b added the first three analyses, nullable, productive and reachable,
+and the indexed table lookup they read through.
 Next come the other T04 slices in the backlog's order, then T06, rendering,
 T07 and T09, with T05 before fourth-out depends on heald.
 
