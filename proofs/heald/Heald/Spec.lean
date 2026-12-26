@@ -392,4 +392,11 @@ def L16_seq_map_right : Prop :=
     (f : V → V → V) (g : V → V) (a b : Expr T K V),
     SSem G kind (.seq f a (.map g b)) = SSem G kind (.seq (fun x y => f x (g y)) a b)
 
+/-- I1: reading a node from the bucket of its own hash gives what reading
+the whole table gives. It holds for every hash, collisions included, and
+for tables that repeat an id. -/
+def I1_index : Prop :=
+  ∀ {α : Type} (hash : NodeId → Nat) (d : α) (tb : Table α) (n : NodeId),
+    (tb.bucket hash (hash n)).valueAt d n = tb.valueAt d n
+
 end Heald

@@ -145,7 +145,7 @@ const mustFail = (failing: Case, repaired: Case, findings: ReadonlyArray<string>
   expect(crossCheck(repaired.design, repaired.verified), "the repaired counterpart").toEqual([])
 }
 
-/** The 13 opening lines of the design as committed. */
+/** The 14 opening lines of the design as committed. */
 const committedStarts = startsOf(design, approved)
 
 /** An added Statement block's content lines. */
@@ -155,10 +155,10 @@ const addedBody = "-- Statement. Heald/Spec.lean: added.\ndef added : Nat := 1\n
 const addedIn = (open: string, close: string): string => `\n${open}\n${addedBody}${close}\n`
 
 describe("the extractor's verified blocks", () => {
-  it("are read from the unedited tree: 13 of them", () => {
+  it("are read from the unedited tree: 14 of them", () => {
     expect(verifiedRead).toEqual(Result.succeed(expect.any(Array)))
-    expect(approved).toHaveLength(13)
-    expect(committedStarts).toHaveLength(13)
+    expect(approved).toHaveLength(14)
+    expect(committedStarts).toHaveLength(14)
   })
 })
 
@@ -172,7 +172,7 @@ describe("added, hidden and reshaped Statement blocks (ruling C7)", () => {
   it("fails on an added block at the end: count", () => {
     const suffix = addedIn("```lean", "```")
     const at = appendedLine(suffix, "```lean\n-- Statement. Heald/Spec.lean: added.")
-    mustFail(appended(suffix), base, [count([...committedStarts, at], 13)])
+    mustFail(appended(suffix), base, [count([...committedStarts, at], 14)])
   })
 
   it.each([
@@ -181,7 +181,7 @@ describe("added, hidden and reshaped Statement blocks (ruling C7)", () => {
   ])("fails on a block added in $fence: opening, count", ({ open, close }) => {
     const suffix = addedIn(open, close)
     const at = appendedLine(suffix, open)
-    mustFail(appended(suffix), base, [opening(14, at), count([...committedStarts, at], 13)])
+    mustFail(appended(suffix), base, [opening(15, at), count([...committedStarts, at], 14)])
   })
 
   // C7 predicted info, opening and count here. The parser differs (ruling
@@ -197,19 +197,19 @@ describe("added, hidden and reshaped Statement blocks (ruling C7)", () => {
   it("fails on the same fence before the design's first line, outside any list: info, opening, count", () => {
     const failing: Case = { design: `${addedIn("   ```lean title", "   ```").slice(1)}\n${design}`, verified: approved }
     const at = lineOf(failing.design, "   ```lean title")
-    mustFail(failing, base, [infoIs(1, at, "lean title"), opening(1, at), count([at, ...startsOf(failing.design, approved)], 13)])
+    mustFail(failing, base, [infoIs(1, at, "lean title"), opening(1, at), count([at, ...startsOf(failing.design, approved)], 14)])
   })
 
   it("fails on a block added with a longer closing fence: closing, count", () => {
     const suffix = addedIn("```lean", "`````")
     const at = appendedLine(suffix, "```lean\n-- Statement. Heald/Spec.lean: added.")
-    mustFail(appended(suffix), base, [closing(14, at), count([...committedStarts, at], 13)])
+    mustFail(appended(suffix), base, [closing(15, at), count([...committedStarts, at], 14)])
   })
 
   it("fails on a block added and never closed: closing, count", () => {
     const suffix = `\n\`\`\`lean\n${addedBody}`
     const at = appendedLine(suffix, "```lean\n-- Statement. Heald/Spec.lean: added.")
-    mustFail(appended(suffix), base, [closing(14, at), count([...committedStarts, at], 13)])
+    mustFail(appended(suffix), base, [closing(15, at), count([...committedStarts, at], 14)])
   })
 
   it("fails on a block added in a block quote: census, top level, opening, count", () => {
@@ -217,9 +217,9 @@ describe("added, hidden and reshaped Statement blocks (ruling C7)", () => {
     const at = appendedLine(suffix, "> ```lean")
     mustFail(appended(suffix), base, [
       refused(at, "block_quote"),
-      nested(14, at, "block_quote"),
-      opening(14, at),
-      count([...committedStarts, at], 13),
+      nested(15, at, "block_quote"),
+      opening(15, at),
+      count([...committedStarts, at], 14),
     ])
   })
 
@@ -240,7 +240,7 @@ describe("added, hidden and reshaped Statement blocks (ruling C7)", () => {
     mustFail(failing, base, [
       refused(lineOf(failing.design, `${open}\n\`\`\`lean`), "html_block"),
       stray(lineOf(failing.design, `${blockAt(6).header}\n`)),
-      count(startsWithout(failing.design, 6), 13),
+      count(startsWithout(failing.design, 6), 14),
     ])
   })
 
@@ -256,7 +256,7 @@ describe("added, hidden and reshaped Statement blocks (ruling C7)", () => {
     mustFail(failing, base, [
       refused(pre, "html_block"),
       stray(lineOf(failing.design, `${blockAt(6).header}\n`)),
-      count(startsWithout(failing.design, 6), 13),
+      count(startsWithout(failing.design, 6), 14),
     ])
   })
 
@@ -275,31 +275,31 @@ describe("added, hidden and reshaped Statement blocks (ruling C7)", () => {
 
   it("fails on a tilde fence with U+2028 in its info string around the last block: marker, count", () => {
     const open = "~~~text more"
-    const failing = edited((d) => replaceOnce(d, fenceOf(blockAt(13)), `${open}\n${fenceOf(blockAt(13))}~~~\n`))
-    mustFail(failing, base, [stray(lineOf(failing.design, `${blockAt(13).header}\n`)), count(startsWithout(failing.design, 13), 13)])
+    const failing = edited((d) => replaceOnce(d, fenceOf(blockAt(14)), `${open}\n${fenceOf(blockAt(14))}~~~\n`))
+    mustFail(failing, base, [stray(lineOf(failing.design, `${blockAt(14).header}\n`)), count(startsWithout(failing.design, 14), 14)])
   })
 
   it("fails on a list item with an indented ~~~ fence, then <pre>, before the last block: census, marker, count", () => {
-    const failing = edited((d) => replaceOnce(d, fenceOf(blockAt(13)), `- item\n\n  ~~~\n<pre>\n~~~\n${fenceOf(blockAt(13))}`))
+    const failing = edited((d) => replaceOnce(d, fenceOf(blockAt(14)), `- item\n\n  ~~~\n<pre>\n~~~\n${fenceOf(blockAt(14))}`))
     mustFail(failing, base, [
       refused(lineOf(failing.design, "<pre>\n~~~"), "html_block"),
-      stray(lineOf(failing.design, `${blockAt(13).header}\n`)),
-      count(startsWithout(failing.design, 13), 13),
+      stray(lineOf(failing.design, `${blockAt(14).header}\n`)),
+      count(startsWithout(failing.design, 14), 14),
     ])
   })
 
   it("fails on block 9 removed: count", () => {
     const failing = edited((d) => replaceOnce(d, fenceOf(blockAt(9)), ""))
     const starts = startsOf(failing.design, approved)
-    expect(starts).toHaveLength(12)
-    mustFail(failing, base, [count(starts, 13)])
+    expect(starts).toHaveLength(13)
+    mustFail(failing, base, [count(starts, 14)])
   })
 
   it("fails on block 6 duplicated: count", () => {
     const failing = edited((d) => replaceOnce(d, fenceOf(blockAt(6)), `${fenceOf(blockAt(6))}\n${fenceOf(blockAt(6))}`))
     const starts = startsOf(failing.design, approved)
-    expect(starts).toHaveLength(14)
-    mustFail(failing, base, [count(starts, 13)])
+    expect(starts).toHaveLength(15)
+    mustFail(failing, base, [count(starts, 14)])
   })
 
   it("fails on blocks 6 and 7 swapped: content 6, 7", () => {
@@ -307,7 +307,7 @@ describe("added, hidden and reshaped Statement blocks (ruling C7)", () => {
     const seven = fenceOf(blockAt(7))
     const failing = edited((d) => replaceOnce(replaceOnce(d, six, "<six>"), seven, six).replace("<six>", seven))
     const starts = startsOf(failing.design, approved)
-    expect(starts).toHaveLength(13)
+    expect(starts).toHaveLength(14)
     mustFail(failing, base, [content(6, starts[5] ?? 0), content(7, starts[6] ?? 0)])
   })
 
@@ -330,7 +330,7 @@ describe("added, hidden and reshaped Statement blocks (ruling C7)", () => {
   it("fails on a block added in a list item, indented two spaces: top level, opening, count", () => {
     const suffix = `\n- item\n\n  \`\`\`lean\n  -- Statement. Heald/Spec.lean: added.\n  def added : Nat := 1\n  \`\`\`\n`
     const at = appendedLine(suffix, "  ```lean")
-    mustFail(appended(suffix), base, [nested(14, at, "item"), opening(14, at), count([...committedStarts, at], 13)])
+    mustFail(appended(suffix), base, [nested(15, at, "item"), opening(15, at), count([...committedStarts, at], 14)])
   })
 
   it("fails on a block added three containers deep: census, top level, opening, count", () => {
@@ -339,16 +339,16 @@ describe("added, hidden and reshaped Statement blocks (ruling C7)", () => {
     mustFail(appended(suffix), base, [
       refused(at, "block_quote"),
       refused(at, "block_quote"),
-      nested(14, at, "block_quote"),
-      opening(14, at),
-      count([...committedStarts, at], 13),
+      nested(15, at, "block_quote"),
+      opening(15, at),
+      count([...committedStarts, at], 14),
     ])
   })
 
   it("fails on a block added as indented code before the design's first line: indented, count", () => {
     const failing: Case = { design: `    ${addedBody.split("\n").join("\n    ").trimEnd()}\n\n${design}`, verified: approved }
     const at = lineOf(failing.design, "    -- Statement. Heald/Spec.lean: added.")
-    mustFail(failing, base, [indented(1, at), count([at, ...startsOf(failing.design, approved)], 13)])
+    mustFail(failing, base, [indented(1, at), count([at, ...startsOf(failing.design, approved)], 14)])
   })
 })
 
@@ -382,14 +382,14 @@ describe("the marker outside a Statement block's first content line (ruling C4, 
     mustFail(appended(suffix), base, [
       stray(appendedLine(suffix, "-- Statement. B")),
       stray(appendedLine(suffix, "-- Statement. C")),
-      count([...committedStarts, at], 13),
+      count([...committedStarts, at], 14),
     ])
   })
 })
 
 describe("line endings, the empty design and a parser that throws", () => {
   it("fails on the empty design with exactly the zero count", () => {
-    mustFail({ design: "", verified: approved }, base, [count([], 13)])
+    mustFail({ design: "", verified: approved }, base, [count([], 14)])
   })
 
   it("numbers CR LF lines as an LF-only count does: census", () => {
@@ -415,8 +415,8 @@ describe("the extractor's list edited, the design held fixed", () => {
     mustFail({ design, verified: changed }, base, [content(6, startOf(6))])
   })
 
-  it("fails on block 13 left out: count", () => {
-    mustFail({ design, verified: approved.slice(0, 12) }, base, [count(committedStarts, 12)])
+  it("fails on block 14 left out: count", () => {
+    mustFail({ design, verified: approved.slice(0, 13) }, base, [count(committedStarts, 13)])
   })
 
   it("fails on blocks 6 and 7 swapped: content 6, 7", () => {
@@ -457,15 +457,15 @@ const designNodes = nodesOf(new commonmark.Parser().parse(design))
 
 /** C5's census: each node type of the design and its count. */
 const census: Readonly<Record<string, number>> = {
-  code: 3449,
-  code_block: 31,
+  code: 3452,
+  code_block: 32,
   document: 1,
-  heading: 104,
+  heading: 105,
   item: 179,
   list: 48,
-  paragraph: 507,
-  softbreak: 2459,
-  text: 7381,
+  paragraph: 508,
+  softbreak: 2468,
+  text: 7406,
 }
 
 /** Each count in `values`, by value. */
@@ -498,20 +498,20 @@ describe("the scan is not vacuous (ruling C8)", () => {
   const codeBlocks = designNodes.filter((node) => node.type === "code_block")
   const statements = codeBlocks.filter((node) => (node.literal ?? "").startsWith("-- Statement."))
 
-  it("finds 31 fenced code blocks and no indented one, with their info strings", () => {
-    expect(codeBlocks).toHaveLength(31)
+  it("finds 32 fenced code blocks and no indented one, with their info strings", () => {
+    expect(codeBlocks).toHaveLength(32)
     expect(codeBlocks.filter((node) => node.info === null)).toHaveLength(0)
-    expect(tally(codeBlocks.map((node) => node.info ?? "(indented)"))).toEqual({ lean: 13, ts: 10, text: 6, json: 1, toml: 1 })
+    expect(tally(codeBlocks.map((node) => node.info ?? "(indented)"))).toEqual({ lean: 14, ts: 10, text: 6, json: 1, toml: 1 })
   })
 
-  it("finds 13 Statement code blocks, the 13th opening with Heald/Parser.lean, and the extractor verified 13", () => {
-    expect(statements).toHaveLength(13)
-    expect((statements[12]?.literal ?? "").split("\n")[0]).toBe("-- Statement. Heald/Parser.lean.")
-    expect(approved).toHaveLength(13)
+  it("finds 14 Statement code blocks, the 14th opening with the indexed lookup, and the extractor verified 14", () => {
+    expect(statements).toHaveLength(14)
+    expect((statements[13]?.literal ?? "").split("\n")[0]).toBe("-- Statement. Heald/Analysis.lean and Heald/Spec.lean: the indexed lookup.")
+    expect(approved).toHaveLength(14)
   })
 
-  it("walks 14,159 entering events, each type as often as C5's census says", () => {
-    expect(designNodes).toHaveLength(14159)
+  it("walks 14,199 entering events, each type as often as C5's census says", () => {
+    expect(designNodes).toHaveLength(14199)
     expect(tally(designNodes.map((node) => node.type))).toEqual(census)
   })
 
@@ -901,8 +901,8 @@ describe("test/support/commonmark.d.ts against the installed package (ruling C3)
     expect(Object.keys(commonmark).sort()).toEqual(["HtmlRenderer", "Node", "Parser", "Renderer", "XmlRenderer"])
   })
 
-  it("walking the design to null gives 14,159 entering events, then null again, and every declared member holds", () => {
-    expect(checkWalk(new commonmark.Parser().parse(design).walker())).toEqual({ entered: 14159, nullAgain: true, problems: [] })
+  it("walking the design to null gives 14,199 entering events, then null again, and every declared member holds", () => {
+    expect(checkWalk(new commonmark.Parser().parse(design).walker())).toEqual({ entered: 14199, nullAgain: true, problems: [] })
   })
 
   it("the node witness is the runtime Node constructor: a parsed node is an instance, a plain copy is not", () => {
@@ -921,13 +921,13 @@ describe("test/support/commonmark.d.ts against the installed package (ruling C3)
   ])("refuses a plain object as the node of an entering event, with $name", ({ plainParent, problems }) => {
     const document = new commonmark.Parser().parse(design)
     // The unwrapped walk is sound, so the substitution alone moves the result.
-    expect(checkWalk(document.walker())).toEqual({ entered: 14159, nullAgain: true, problems: [] })
+    expect(checkWalk(document.walker())).toEqual({ entered: 14199, nullAgain: true, problems: [] })
     const replaced: Array<string> = []
     const parentOf = (node: NodeShape): NodeShape | null =>
       plainParent && node.parent !== null ? plainCopy(node.parent, node.parent.parent) : node.parent
     const walk = checkWalk(substitutingWalker(document.walker(), (node) => plainCopy(node, parentOf(node)), replaced))
     expect(replaced).toEqual(["text"])
-    expect(walk).toEqual({ entered: 14159, nullAgain: true, problems })
+    expect(walk).toEqual({ entered: 14199, nullAgain: true, problems })
   })
 
   // A real node from a second parse of other text is an instance of the
@@ -959,11 +959,11 @@ describe("test/support/commonmark.d.ts against the installed package (ruling C3)
       ["paragraph", true, false],
     ])
     // The unwrapped walk is sound, so the substitution alone moves the result.
-    expect(checkWalk(document.walker())).toEqual({ entered: 14159, nullAgain: true, problems: [] })
+    expect(checkWalk(document.walker())).toEqual({ entered: 14199, nullAgain: true, problems: [] })
     const replaced: Array<string> = []
     const walk = foreignText === undefined ? undefined : checkWalk(substitutingWalker(document.walker(), replace(foreignText), replaced))
     expect(replaced).toEqual(["text"])
-    expect(walk).toEqual({ entered: 14159, nullAgain: true, problems })
+    expect(walk).toEqual({ entered: 14199, nullAgain: true, problems })
   })
 
   // An exit event's node is never entered, so it does not join the walk's set,
@@ -976,7 +976,7 @@ describe("test/support/commonmark.d.ts against the installed package (ruling C3)
     // The foreign value is a real node, which the witness accepts, and lies outside the walk.
     expect([foreignParagraph?.type, isParserNode(foreignParagraph), walkSet.has(foreignParagraph)]).toEqual(["paragraph", true, false])
     // The unwrapped walk is sound, so the substitution alone moves the result.
-    expect(checkWalk(document.walker())).toEqual({ entered: 14159, nullAgain: true, problems: [] })
+    expect(checkWalk(document.walker())).toEqual({ entered: 14199, nullAgain: true, problems: [] })
     const replaced: Array<string> = []
     const inner = document.walker()
     const exitSubstituting: ShapeWalker = {
@@ -989,7 +989,7 @@ describe("test/support/commonmark.d.ts against the installed package (ruling C3)
     }
     const walk = checkWalk(exitSubstituting)
     expect(replaced).toEqual(["paragraph"])
-    expect(walk).toEqual({ entered: 14159, nullAgain: true, problems: ["event: node"] })
+    expect(walk).toEqual({ entered: 14199, nullAgain: true, problems: ["event: node"] })
   })
 
   it("a node reference must be a node of the walk, and a position two integer slots with no hole", () => {

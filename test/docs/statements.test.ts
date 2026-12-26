@@ -2,7 +2,8 @@
 //
 // Facts:
 // - The design's Statement blocks are exactly the ones the owner approved
-//   at commit 273371e: test/support/statements.ts checks their raw text,
+//   at commit 273371e, and block 14, approved on 2026-12-26:
+//   test/support/statements.ts checks their raw text,
 //   unnormalized, against proofs/heald/dossier/approved-statements.json
 //   (count, order, header, line count, SHA-256). That module is the only
 //   reader of approved text; the closure generator uses it too.
@@ -272,7 +273,7 @@ describe("the design against the approval baseline", () => {
 
   it("fails on an added block", () => {
     const edited = withDesign(base, (d) => `${d}\n\`\`\`lean\n-- Statement. Heald/Spec.lean: added.\ndef added : Nat := 1\n\`\`\`\n`)
-    expectFindings(edited, "the design has 14 Statement blocks; the baseline approves 13")
+    expectFindings(edited, "the design has 15 Statement blocks; the baseline approves 14")
   })
 
   /** The text every fence-shape finding (ruling R16, a) carries. */
@@ -476,12 +477,12 @@ describe("the design against the approval baseline", () => {
   it("passes the design as it is: no unusual character and no fence but the allowed shape (the twin of ruling R16)", () => {
     expect(designFindings(base)).toEqual([])
     const blocks = readVerifiedBlocks(root)
-    expect(Result.isSuccess(blocks) ? blocks.success.length : 0).toBe(13)
+    expect(Result.isSuccess(blocks) ? blocks.success.length : 0).toBe(14)
   })
 
   it("fails on a removed block", () => {
     const edited = withDesign(base, (d) => replaceOnce(d, blockOf(d, headers.items), ""))
-    expectFindings(edited, "the design has 12 Statement blocks; the baseline approves 13", "Statement block 9: header is")
+    expectFindings(edited, "the design has 13 Statement blocks; the baseline approves 14", "Statement block 9: header is")
   })
 
   it("fails on a duplicated block", () => {
@@ -489,7 +490,7 @@ describe("the design against the approval baseline", () => {
       const block = blockOf(d, headers.nullable)
       return replaceOnce(d, block, `${block}\n${block}`)
     })
-    expectFindings(edited, "the design has 14 Statement blocks; the baseline approves 13", "Statement block 7: header is")
+    expectFindings(edited, "the design has 15 Statement blocks; the baseline approves 14", "Statement block 7: header is")
   })
 
   it("fails on reordered blocks", () => {
@@ -1298,7 +1299,7 @@ describe("attributes in a proof module, and the characters « and » (rulings R1
     const line = lineOf(beforeEnd(text)(source), "«x")
     expect(check(withSource(base, spec, beforeEnd(text)))).toEqual([
       guillemet(spec, line),
-      `${spec}: L16_seq_map_right differs from the approved text after C3 and the listed syntax changes`,
+      `${spec}: I1_index differs from the approved text after C3 and the listed syntax changes`,
     ])
   })
 
@@ -1613,11 +1614,11 @@ describe("the table of proof modules (task P-a0, rulings C1 and C3)", () => {
 })
 
 describe("the closure generator's inventory", () => {
-  it("passes the repository's file, with a pair for each of the 56 theorems (the twin)", () => {
+  it("passes the repository's file, with a pair for each of the 57 theorems (the twin)", () => {
     const file = generate(root, [])
     expect(Result.isSuccess(file)).toBe(true)
     const text = Result.isSuccess(file) ? file.success : ""
-    expect(text.split("\n").filter((l) => /^theorem \S+_closure : /u.test(l))).toHaveLength(56)
+    expect(text.split("\n").filter((l) => /^theorem \S+_closure : /u.test(l))).toHaveLength(57)
     expect(text).toContain(closureLine("L7_alt_comm"))
   })
 

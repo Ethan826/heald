@@ -10,13 +10,14 @@ this file.
 
 ## Status
 
-The owner approved the Statement blocks of section 10 on 2026-12-13
-(design ruling 14). On 2026-12-14 the owner approved the fourteen
-control theorems of `Heald/Examples.lean` exactly as written in the
+The owner approved blocks 1 to 13 of section 10 on 2026-12-13
+(design ruling 14) and block 14, the statement I1, on 2026-12-26.
+On 2026-12-14 the owner approved the fourteen control theorems of
+`Heald/Examples.lean` exactly as written in the
 appendix of task T02e (`docs/plans/2026-12-14-t02e-controls-task.md`,
 owner ruling R1); a change to any control's statement goes back to the
-owner. Task T02a placed the Statement blocks in `proofs/heald` and made
-them elaborate against Mathlib `v4.35.0`:
+owner. Task T02a placed the first thirteen Statement blocks in
+`proofs/heald` and made them elaborate against Mathlib `v4.35.0`:
 
 - every definition is in the module C2 of the T02a task gives it, as
   `placement.json` lists;
@@ -32,14 +33,15 @@ Task T02b proved L7, L9 and L13 in `Heald/Theorems/Laws.lean`. Task P-a1
 proved G3, G3c and G2 in `Heald/Theorems/Lowering.lean`. Task P-a2
 proved G1, G1L and G4 in `Heald/Theorems/Bridge.lean`. Task P-b1 proved
 A1, A2, A2r, A3, A4 and A3n in `Heald/Theorems/Tables.lean`.
+Task P-b2 proved I1 in the same module.
 `proofs/tools/Identity.lean` compares each theorem's type with its named
 proposition as a Lean expression.
 
 Every `bun run proofs` regenerates `axioms-report.txt` from
 `Heald/Axioms.lean` and compares it byte for byte. The report follows the
 order in `theorems.txt`. The theorems the proof modules prove occupy
-lines 1 to 15, the generated field accessors occupy lines 16 to 24,
-and the controls occupy lines 25 to 38.
+lines 1 to 16, the generated field accessors occupy lines 17 to 25,
+and the controls occupy lines 26 to 39.
 
 Each of the three laws depends on `propext`, `Classical.choice` and
 `Quot.sound`, the set approved in design 10.8.
@@ -71,12 +73,18 @@ supplies decidable equality. Mathlib's `Derives.append_left` and
 `mem_language_iff` also depend on all three. P-a1 also found all three
 in a single `cases` on a `Valid` hypothesis.
 
-Each of the six theorems of `Heald/Theorems/Tables.lean` depends on `propext`, `Classical.choice`
-and `Quot.sound`. The coordinator traced these dependencies with
-`#print axioms` on 2026-12-26. Each statement uses `DerivesK` or `toCFG`,
+The first six listed theorems in `Heald/Theorems/Tables.lean` depend on
+`propext`, `Classical.choice` and `Quot.sound`. The coordinator traced
+these dependencies with `#print axioms` on 2026-12-26. Each statement
+uses `DerivesK` or `toCFG`,
 and both definitions already depend on all three axioms. The definition
 `first` also depends on all three, while `nullable` depends only on
 `propext` and `Quot.sound`.
+
+I1, the seventh listed theorem in that module, depends on `propext` and
+`Quot.sound` alone. Its statement and proof use list lookup without
+derivations or `Finset`. The coordinator traced its dependencies with
+`#print axioms` on 2026-12-26.
 
 Every other statement in the table is proposed and unproved.
 
@@ -97,15 +105,15 @@ not a theorem written by hand.
 
 | Accessor | Report line | Axioms the report names |
 | --- | --- | --- |
-| `Heald.Admissible.sound` | 16 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.productive` | 17 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.reachable` | 18 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.noLeftRec` | 19 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.ll1` | 20 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.NamesSound.names` | 21 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.start` | 22 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.refs` | 23 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.owned` | 24 | `propext`, `Quot.sound` |
+| `Heald.Admissible.sound` | 17 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.productive` | 18 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.reachable` | 19 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.noLeftRec` | 20 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.ll1` | 21 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.NamesSound.names` | 22 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.start` | 23 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.refs` | 24 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.owned` | 25 | `propext`, `Quot.sound` |
 
 An accessor's proof only takes a field from its argument, so these
 axioms come from the definitions its type mentions (`#print axioms`
@@ -299,7 +307,7 @@ The controls that wait, and why:
 
 | File | What it holds |
 | --- | --- |
-| `approved-statements.json` | The approval baseline: each Statement block's index, header, line count and SHA-256 at commit `273371e` |
+| `approved-statements.json` | Each Statement block's index, header, line count and SHA-256. Commit `273371e` covers blocks 1 to 13. The owner approved block 14 later, on 2026-12-26. |
 | `placement.json` | Each approved declaration's block, kind and module |
 | `syntax-changes.md` | Every syntax-only change to the approved text, with its reason |
 | `generated.txt` | Each constant Lean generated for an approved declaration or a listed theorem, by module and full name, with an owner where the name does not show it |
@@ -341,6 +349,7 @@ distinct rule names for G2, G3 and G3c.
 | `A3_first_complete` | 11 | derived: [`A3_first_complete_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 13: `propext`, `Classical.choice`, `Quot.sound` | entry 3, section 2 | proved | The A3, A4 and A3n group's: `S -> A b`, `A -> ε \| a`. It separates this theorem from a FIRST that ignores nullable prefixes. |
 | `A4_first_sound` | 11 | derived: [`A4_first_sound_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 14: `propext`, `Classical.choice`, `Quot.sound` | entry 3, section 2 | proved | The group's: `S -> a D`, `D -> b D`. It separates this theorem from the variant without `AllProductive`. In the lowered `S -> A b`, `A -> ε \| a`, the form is well formed, every node is productive, and `first` at `S` is `{a, b}`. This meets A4's hypotheses. |
 | `A3n_first_needs_productive` | 11 | derived: [`A3n_first_needs_productive_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 15: `propext`, `Classical.choice`, `Quot.sound` | entry 3, section 2 | proved | The group's: `S -> a D`, `D -> b D`, which is this theorem's witness. |
+| `I1_index` | 14 | derived: [`I1_index_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 16: `propext`, `Quot.sound` | None. The proof uses Lean's `List.find?_filter`. | proved | With two rows for one id, reversing the bucket gives the later row, whereas the table gives the first. A bucket of another hash misses the row. A bucket that keeps one row loses a match when two ids share a hash. The coordinator checked these examples in Lean on 2026-12-26. |
 | `A5_follow` | 11 | unresolved | entry 3, section 2 | proposed | `S -> x A b \| y A c`, `A -> a \| ε`; without `Closed`, the start `star f X` with no node `X`, where end of input follows `X` (K4c). It separates this theorem. |
 | `A6_leftCycles_none` | 11 | unresolved | entry 10, section 4.3.3 (title only) | proposed | The A6, A6s and A6c group's: `S -> A S x \| y`, `A -> ε`. It separates this theorem from a search that ignores nullable prefixes. |
 | `A6s_leftCycles_sound` | 11 | unresolved | entry 10, section 4.3.3 (title only) | proposed | The group's example has a single left cycle and does not separate soundness from a weaker variant; no theorem-specific separating example yet. |
@@ -413,6 +422,7 @@ what no proof covers and the check that covers it:
 | Gap | Covered by |
 | --- | --- |
 | TypeScript Features functions against their Lean counterparts | differential tests on families E and R (bounded evidence); the correspondence gate; the oracle |
+| `indexTable` against I1's buckets | `test/domain/index-table.test.ts` compares lookup answers with `valueAt`, and K4 to K6 exercise them through the analyses. These checks give bounded evidence about answers. The bucket contents and order are established by reading the grouping loop in `src/domain/Checked.ts`. |
 | Bounded unfolds where Lean recurses; persistent lists where Lean has `List` | the same checks; step-count tests (K12) |
 | Fuel saturation at `Number.MAX_SAFE_INTEGER` in TypeScript | argument: unreachable below nine quadrillion steps |
 | The class algebra of each instance against `Finset K` | property tests of the laws in 5.3 per instance (K2, K3) |

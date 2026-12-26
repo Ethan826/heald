@@ -103,6 +103,7 @@ describe("the required theorems", () => {
       "Heald.A3_first_complete_holds",
       "Heald.A4_first_sound_holds",
       "Heald.A3n_first_needs_productive_holds",
+      "Heald.I1_index_holds",
       "Heald.Admissible.sound",
       "Heald.Admissible.productive",
       "Heald.Admissible.reachable",

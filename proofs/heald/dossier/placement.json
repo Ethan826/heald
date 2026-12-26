@@ -1214,6 +1214,20 @@
       "kind": "def",
       "module": "Heald/Parser.lean",
       "source": "first module its block header names"
+    },
+    {
+      "block": 14,
+      "name": "Table.bucket",
+      "kind": "def",
+      "module": "Heald/Analysis.lean",
+      "source": "first module its block header names"
+    },
+    {
+      "block": 14,
+      "name": "I1_index",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
     }
   ]
 }

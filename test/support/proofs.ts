@@ -182,6 +182,7 @@ export const proofModules: ReadonlyArray<ProofModule> = [
       { kind: "helper", head: "private def", name: "loopForm" },
       { kind: "helper", head: "private theorem", name: "loop_dead" },
       { kind: "theorem", name: "A3n_first_needs_productive_holds", proposition: "A3n_first_needs_productive" },
+      { kind: "theorem", name: "I1_index_holds", proposition: "I1_index" },
     ],
   },
 ]

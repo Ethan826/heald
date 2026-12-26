@@ -2067,8 +2067,12 @@ in the inventory. Every other top-level function declared in
   nodes. The lookup groups the rows once into buckets of an Effect
   `HashMap`, by a hash of the rule and path, and runs `valueAt` on one
   bucket. Equal ids share a bucket, which keeps their order, so the two
-  agree. Lean has no counterpart: that is tested and not proved, by
-  direct comparison with `valueAt` and by K4 to K6 on families E and R.
+  agree. I1 (10.11) proves that step for every hash, for buckets that hold
+  exactly the rows of one hash in the table's order. That `indexTable`
+  builds such buckets rests on reading its grouping loop. What the tests
+  check, on bounded inputs, is its answers: directly against `valueAt`, and
+  through the analyses in K4 to K6 on families E and R. A bucket that held
+  each row twice would pass them, and would answer the same.
 
 A Domain function in neither list fails the gate (11.2), so a new
 Domain function that decides something cannot stay out of the
@@ -3416,8 +3420,9 @@ citation covers the statement as stated), derived (a kernel-checked
 theorem here), experimentally checked (an oracle run), unresolved
 (neither yet). No heald theorem is published as stated, because each is
 about heald's own definitions; the column "Nearest published" gives the
-variant a source covers, as the skill asks. Every status is proposed;
-no proof has been started.
+variant a source covers, as the skill asks. Every status but I1's is the
+one at the approval of 2026-12-13, when no proof had been started. The
+dossier's README gives the current ones.
 
 | Id | Claim | Provenance | Nearest published | Status | Separating example (section 15) |
 | --- | --- | --- | --- | --- | --- |
@@ -3431,6 +3436,7 @@ no proof has been started.
 | A3, A4, A3n | FIRST complete; sound on productive grammars; not sound without | unresolved | entry 3, section 2 | proposed | `S -> a D`, `D -> b D`; `S -> A b`, `A -> ε \| a` |
 | A5 | FOLLOW equals its context specification on closed, productive grammars | unresolved | entry 3, section 2 | proposed | `S -> x A b \| y A c`, `A -> a \| ε`; without `Closed`, the start `star f X` with no node `X`, where end of input follows `X` (K4c) |
 | A6, A6s, A6c | Left cycles found exactly; each reported cycle real; every cycle covered | unresolved | entry 10, section 4.3.3 (title only) | proposed | `S -> A S x \| y`, `A -> ε` |
+| I1 | Reading a node from the bucket of its own hash answers as the whole table does | derived | none; its proof rests on Lean's `List.find?_filter` | proved | a bucket of another hash misses the node's row; a bucket in reverse order gives the later of two rows with one id |
 | A7 | Items denote FIRST | unresolved | entry 12 (labels) | proposed | a label over a nullable grammar |
 | H1, H1l, H1c | `check` succeeds exactly on admissible grammars, and what it keeps is well formed and closed | unresolved | entry 3: a table "if such a table exists" | proposed | `S -> a R`, `R -> ε \| b` accepted; `S -> a \| a b` refused; a reference built by another rule set refused with R8 (K18) |
 | H2, H2c, H2n, H2l | Every refusal is true; conflicts, nonproductive nodes and left cycles reported completely within their stage | unresolved | none | proposed | `oneOf(pure(1), pure(2))` conflicts on end of input |
@@ -3507,6 +3513,27 @@ Other departures from `docs/lean.md`:
   Pottier and Leroy (entry 18), Danielsson (entry 17) and Mathlib's
   grammars (Mathlib note) are now checked. Aho et al. is checked for
   section titles only (entry 10).
+### 10.11 The indexed lookup
+
+The owner approved this statement on 2026-12-26, as an addition to the
+approval text. `indexTable` reads one bucket of rows in place of the whole
+table (the introduction to this section). I1 says that the bucket of a
+node's own hash answers as the table does, for every hash.
+
+```lean
+-- Statement. Heald/Analysis.lean and Heald/Spec.lean: the indexed lookup.
+
+/-- The rows of a table whose ids have the hash `k`, in the table's order. -/
+def Table.bucket {α : Type} (hash : NodeId → Nat) (tb : Table α) (k : Nat) : Table α :=
+  tb.filter fun p => decide (hash p.1 = k)
+
+/-- I1: reading a node from the bucket of its own hash gives what reading
+the whole table gives. It holds for every hash, collisions included, and
+for tables that repeat an id. -/
+theorem I1_index {α : Type} (hash : NodeId → Nat) (d : α) (tb : Table α) (n : NodeId) :
+    (tb.bucket hash (hash n)).valueAt d n = tb.valueAt d n
+```
+
 ## 11. The link between proof and code
 
 The theorems are about Lean functions. The TypeScript in `src/features`

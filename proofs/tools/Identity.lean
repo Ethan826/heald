@@ -189,7 +189,8 @@ def proofModules : List ProofModule :=
                   (`Heald.A2r_reachable_holds, `Heald.A2r_reachable),
                   (`Heald.A3_first_complete_holds, `Heald.A3_first_complete),
                   (`Heald.A4_first_sound_holds, `Heald.A4_first_sound),
-                  (`Heald.A3n_first_needs_productive_holds, `Heald.A3n_first_needs_productive)] }]
+                  (`Heald.A3n_first_needs_productive_holds, `Heald.A3n_first_needs_productive),
+                  (`Heald.I1_index_holds, `Heald.I1_index)] }]
 
 /-- Each listed theorem of a table, with its module and the proposition it proves. -/
 def listedTheorems (table : List ProofModule) : List (Name × Name × Name) :=

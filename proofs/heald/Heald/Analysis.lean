@@ -382,4 +382,8 @@ def Item.denote (g : Lowered T K V) : Item K → Finset (Option K)
   | .label _ n => (first g n).image some
   | .endOfInput => {none}
 
+/-- The rows of a table whose ids have the hash `k`, in the table's order. -/
+def Table.bucket {α : Type} (hash : NodeId → Nat) (tb : Table α) (k : Nat) : Table α :=
+  tb.filter fun p => decide (hash p.1 = k)
+
 end Heald

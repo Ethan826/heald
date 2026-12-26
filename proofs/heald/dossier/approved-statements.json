@@ -81,6 +81,13 @@
       "header": "-- Statement. Heald/Parser.lean.",
       "lines": 179,
       "sha256": "9154c948001d84e527ac12c596405747614e2b0c193f71f5ce9ffff1110750d5"
+    },
+    {
+      "index": 14,
+      "header": "-- Statement. Heald/Analysis.lean and Heald/Spec.lean: the indexed lookup.",
+      "lines": 11,
+      "sha256": "f0cc451f8220bce3ff1b4fe7c9bc99990801fa1020b459f856b863fa069abccd",
+      "approvedBy": "owner, 2026-12-26 (I1, task P-b2)"
     }
   ]
 }

@@ -900,4 +900,12 @@ theorem A3n_first_needs_productive_holds : A3n_first_needs_productive := by
   rintro ⟨u, h⟩
   exact (loop_dead ((word_iff hwf).mp h)).2 rfl
 
+theorem I1_index_holds : I1_index := by
+  intro α hash d tb n
+  unfold Table.bucket Table.valueAt
+  rw [List.find?_filter]
+  congr 3
+  funext p
+  by_cases h : p.1 = n <;> simp [h]
+
 end Heald
