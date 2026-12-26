@@ -14,6 +14,7 @@ permissions:
 
 jobs:
   plan:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     outputs:
       parts: ${{ steps.matrix.outputs.parts }}
@@ -33,6 +34,7 @@ jobs:
           echo "parts=$parts" >> "$GITHUB_OUTPUT"
 
   part:
+    timeout-minutes: 90
     needs: plan
     strategy:
       fail-fast: false
@@ -83,6 +85,7 @@ jobs:
           PART: ${{ matrix.part }}
 
   verify:
+    timeout-minutes: 15
     needs: part
     if: always()
     runs-on: ubuntu-latest

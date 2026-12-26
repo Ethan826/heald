@@ -15,33 +15,31 @@ const oracle = (name: string) => `test/oracle/${name}.test.ts`
 
 // R6: each new test file needs an assignment independent of inventory.
 const fastFiles = [
-  "test/catalog/catalog.test.ts",
-  "test/catalog/analysis.test.ts",
+  "test/ci-workflow.test.ts", "test/suite-counts.test.ts",
+  "test/suite-reporter.test.ts", "test/oracle/work.test.ts",
+  "test/oracle/work-sites.test.ts",
+  "test/catalog/catalog.test.ts", "test/catalog/analysis.test.ts",
   "test/catalog/fixtures.test.ts",
   "test/catalog/lowering.test.ts",
   "test/catalog/occurrences.test.ts",
   "test/catalog/ownership.test.ts",
   "test/catalog/size.test.ts",
-  "test/docs/artwork.test.ts",
-  "test/docs/axioms.test.ts",
+  "test/docs/artwork.test.ts", "test/docs/axioms.test.ts",
   "test/docs/boundary-review.test.ts",
   "test/docs/controls.test.ts",
   "test/docs/crosscheck.test.ts",
   "test/docs/examples.test.ts",
   "test/docs/functions.test.ts",
-  "test/docs/identity.test.ts",
-  "test/docs/layers.test.ts",
+  "test/docs/identity.test.ts", "test/docs/layers.test.ts",
   "test/docs/source-comments.test.ts",
   "test/docs/statements.test.ts",
   "test/docs/vendored.test.ts",
   "test/docs/witness.test.ts",
   "test/domain/checked-snapshots.test.ts",
   "test/domain/checked.test.ts",
-  "test/domain/cursor.test.ts",
-  "test/domain/derived.test.ts",
+  "test/domain/cursor.test.ts", "test/domain/derived.test.ts",
   "test/domain/diagnostic.test.ts",
-  "test/domain/grammar.test.ts",
-  "test/domain/index-table.test.ts",
+  "test/domain/grammar.test.ts", "test/domain/index-table.test.ts",
   "test/domain/kinds.test.ts",
   "test/domain/lowered.test.ts",
   "test/domain/natural.test.ts",
@@ -130,8 +128,9 @@ export const exhaustiveFiles = [
 ]
 
 const nodeOnlyFiles = ["test/node/runtime.test.ts"]
-// Node runs the fast tests except the sample, K10 R and K6 R workers.
+// Node omits the Bun-only workflow test and the larger random/sample workers.
 const nodeExcludedFiles = [
+  "test/ci-workflow.test.ts", // Node has no Bun.YAML.parse.
   oracle("sample-0"), oracle("sample-1"), oracle("sample-2"),
   oracle("sample-3"), oracle("k10-r"),
   oracle("k6-r0"), oracle("k6-r1"), oracle("k6-r2"), oracle("k6-r3"),
@@ -232,6 +231,7 @@ export const partitionErrors = (files: ReadonlyArray<string>,
     if (!exhaustive.includes(file)) errors.push(`named exhaustive: ${file}`)
   }
   errors.push(...fileErrors("node exclusion", [
+    "test/ci-workflow.test.ts", // Node has no Bun.YAML.parse.
     oracle("sample-0"), oracle("sample-1"), oracle("sample-2"),
     oracle("sample-3"), oracle("k10-r"),
     oracle("k6-r0"), oracle("k6-r1"), oracle("k6-r2"), oracle("k6-r3"),

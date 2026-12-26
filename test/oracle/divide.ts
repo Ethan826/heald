@@ -1,3 +1,5 @@
+import { countStep } from "./work.ts"
+
 /**
  * Visit each division of `[start, end)` into `count` consecutive spans,
  * empty spans allowed, in ascending order of its boundaries, where
@@ -25,6 +27,7 @@ export const divide = <X>(
   const picked: Array<X> = []
   let depth = 0
   while (depth >= 0) {
+    countStep()
     const from = bounds[depth] ?? end
     const candidate = next[depth] ?? end + 1
     if (candidate > end) {

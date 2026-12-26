@@ -1,12 +1,12 @@
-import { expect, it } from "vitest"
+import { expect } from "vitest"
 import { success } from "../catalog/expected.ts"
 import { eAlgebra } from "./alphabet.ts"
-import { census, compareGenerated, report } from "./k10-generated.ts"
+import { census, checkCensus, compareGenerated } from "./k10-generated.ts"
+import { registerBatch } from "./batch.ts"
 import { assignedBatches } from "./assigned.ts"
 import { batchName, familyOrdinals, familySize, idOf, ranges, widths,
 } from "./populations.ts"
 
-const timeout = 60_000
 const groups = 8
 
 /** Half-open ranges tiling the complete reduced family E. */
@@ -20,10 +20,9 @@ export const eGroup = (group: number, ordinals = familyOrdinals,
   workers = groups): void => {
   for (const batch of assignedBatches(ordinals, widths.k10, group, workers)) {
     const [from, to] = batch.range
-    it(batchName("K10 E", from, to),
+    registerBatch(batchName("K10 E", from, to),
       () => {
         const tally = census()
-        const started = Date.now()
         const algebra = success(eAlgebra)
         const ids: Array<string> = []
         for (const generated of batch.cases) {
@@ -34,7 +33,7 @@ export const eGroup = (group: number, ordinals = familyOrdinals,
         expect([tally.cases, tally.pairs])
           .toEqual([to - from, 84 * (to - from)])
         expect(ids).toEqual(batch.ordinals.map(idOf))
-        report(batchName("E", from, to), tally, started)
-      }, timeout)
+        return checkCensus(tally)
+      })
   }
 }

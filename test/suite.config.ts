@@ -6,6 +6,7 @@ import {
   fileErrors, inventory, partitionErrors, selection,
 } from "./suite-selection.ts"
 import { batchErrors, isBatch, partFileErrors } from "./suite-registration.ts"
+import { countErrors } from "./suite-counts.ts"
 
 const fail = (errors: ReadonlyArray<string>): void => {
   if (errors.length === 0) return
@@ -32,6 +33,20 @@ const reporter = (command: Command): Reporter => ({
   },
 })
 
+/** Check step counts from every passed batch or test reporting a count. */
+export const countReporter: Reporter = {
+  onTestRunEnd: (modules) => {
+    const completed = modules.flatMap((module) =>
+      [...module.children.allTests("passed")].filter(test =>
+        isBatch(test.name) || "steps" in test.meta()).map(test => ({
+        file: module.relativeModuleId,
+        name: test.name,
+        steps: test.meta().steps,
+      })))
+    fail(countErrors(completed))
+  },
+}
+
 /** Every test command uses the file and completed-batch reporter. */
 export default defineConfig(({ mode }) => {
   const parsed = commandForMode(mode)
@@ -42,7 +57,7 @@ export default defineConfig(({ mode }) => {
   const command = parsed.success
   return { test: {
     include: [...selection()[command]],
-    reporters: ["default", reporter(command)],
+    reporters: ["default", reporter(command), countReporter],
     pool: "forks",
     // Bound contention with the unit tests' existing time limits (S3).
     maxWorkers: 4,

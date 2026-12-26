@@ -7,6 +7,7 @@ import {
 } from "../../src/domain/Natural.ts"
 import type { TerminalAlgebra } from "../../src/domain/TerminalAlgebra.ts"
 import { nodeIndex } from "./node-key.ts"
+import { countStep } from "./work.ts"
 
 type Choice = ReadonlyArray<number>
 
@@ -80,6 +81,7 @@ const solve = (
   if (height === zero) return false
   open(root, height)
   while (stack.length > 0) {
+    countStep()
     const frame = stack[stack.length - 1]
     if (frame === undefined) break
     const choice = frame.goal.choices[frame.choice]

@@ -9,6 +9,7 @@ import { reachableTable } from "../../src/features/reachable.ts"
 import { success } from "../catalog/expected.ts"
 import { eAlgebra, rAlgebra } from "./alphabet.ts"
 import { assignedBatches } from "./assigned.ts"
+import { registerBatch, registerEffectBatch } from "./batch.ts"
 import { buildGrammar } from "./build.ts"
 import type { RKind, Token } from "./description.ts"
 import { familyR, randomSeed, type GeneratedCase } from "./families.ts"
@@ -18,8 +19,8 @@ import {
 import {
   batchName, familyOrdinals, idOf, ranges, widths,
 } from "./populations.ts"
+import { batchTimeout } from "./work.ts"
 
-const timeout = 60_000
 const e = success(eAlgebra)
 const r = success(rAlgebra)
 const eTallies = new Map<number, Counts>()
@@ -44,9 +45,8 @@ const compare = <K extends RKind>(
 }
 
 const run = <K extends RKind>(
-  name: string, cases: Iterable<GeneratedCase<K>>,
+  cases: Iterable<GeneratedCase<K>>,
   algebra: KindAlgebra<Token<K>, K>, ids: ReadonlyArray<string>,
-  started: number,
 ): Counts => {
   const tally = counts()
   const actual: Array<string> = []
@@ -56,8 +56,6 @@ const run = <K extends RKind>(
   }
   expect(actual).toEqual(ids)
   expect(tally.grammars).toBe(ids.length)
-  process.stdout.write(
-    `${name}: ${JSON.stringify(tally)} ${String(Date.now() - started)} ms\n`)
   return tally
 }
 
@@ -76,9 +74,11 @@ const totals = (
 for (const { range: [from, to], cases, ordinals } of
   assignedBatches(familyOrdinals, widths.k4E, 0, 1)) {
   const name = batchName("K4 E", from, to)
-  it(name, () => {
-    eTallies.set(from, run(name, cases, e, ordinals.map(idOf), Date.now()))
-  }, timeout)
+  registerBatch(name, () => {
+    const tally = run(cases, e, ordinals.map(idOf))
+    eTallies.set(from, tally)
+    return JSON.stringify(tally)
+  })
 }
 
 it("K4 E totals", () => {
@@ -86,20 +86,21 @@ it("K4 E totals", () => {
     grammars: 168_510, rows: 960_570, nullable: 363_176,
     productive: 676_391, reachable: 614_250, open: 114,
   })
-}, timeout)
+}, batchTimeout)
 
 const randomCases = familyR(randomSeed)
 
 for (const [from, to] of ranges(2_000, widths.k4R)) {
   const name = batchName("K4 R", from, to)
-  it.effect(name, () => Effect.gen(function*() {
-    const started = Date.now()
+  registerEffectBatch(name, () => Effect.gen(function*() {
     const cases = Iterable.take(Iterable.drop(randomCases, from), to - from)
     const generated = yield* Effect.forEach(cases, identity)
     const ids = Array.from({ length: to - from }, (_, offset) =>
       `R:${String(randomSeed.length)}:${randomSeed}:${String(from + offset)}`)
-    rTallies.set(from, run(name, generated, r, ids, started))
-  }), timeout)
+    const tally = run(generated, r, ids)
+    rTallies.set(from, tally)
+    return JSON.stringify(tally)
+  }))
 }
 
 it("K4 R totals", () => {
@@ -107,4 +108,4 @@ it("K4 R totals", () => {
     grammars: 2_000, rows: 21_883, nullable: 10_839,
     productive: 15_088, reachable: 12_984, open: 431,
   })
-}, timeout)
+}, batchTimeout)

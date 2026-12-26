@@ -2,6 +2,7 @@ import { Option } from "effect"
 import { assert, expect, it } from "vitest"
 import { zero } from "../../src/domain/Natural.ts"
 import { derive } from "./derive.ts"
+import { registerBatch } from "./batch.ts"
 import { compareViability } from "./o3.ts"
 import { restrictSpan } from "./span-view.ts"
 import { algebra, grammar, pureShape, q, row, word } from "./span-support.ts"
@@ -85,12 +86,11 @@ it("O3 routes sparse queries through both reuses with equal witnesses", () => {
 })
 
 for (const [index, [name, source, symbols]] of separators.entries()) {
-  it(`O3 differential fixture [${String(index)}, ${String(index + 1)})`, () => {
-    const started = Date.now()
+  const range = `[${String(index)}, ${String(index + 1)})`
+  registerBatch(`O3 differential fixture ${range}`, () => {
     const alphabet = word(symbols)
     checkReuse(source, algebra, wordsThrough(alphabet, natural(4)),
       wordsThrough(alphabet, natural(7)), key)
-    process.stdout.write(`O3 differential fixture [${String(index)}, `
-      + `${String(index + 1)}): ${name}, ${String(Date.now() - started)} ms\n`)
-  }, 60_000)
+    return name
+  })
 }

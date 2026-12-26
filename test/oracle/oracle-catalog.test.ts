@@ -36,6 +36,7 @@ import {
 import { search } from "./search.ts"
 import { q } from "./span-support.ts"
 import { checkReuse } from "./reuse-differential.ts"
+import { registerBatch } from "./batch.ts"
 
 interface Entry {
   readonly name: string
@@ -75,17 +76,16 @@ const distinctIds = (lowered: Lowered<CodePointClass>) =>
       && other.path.join() === id.path.join()) === index)
 
 for (const [index, entry] of catalog.entries()) {
-  it(`O3 differential catalog [${String(index)}, ${String(index + 1)})`, () => {
-    const started = Date.now()
+  const range = `[${String(index)}, ${String(index + 1)})`
+  registerBatch(`O3 differential catalog ${range}`, () => {
     const inputs = [...entry.members, ...entry.nonmembers].map((text) =>
       success(codePointsOf(text)))
     const prefixes = inputs.flatMap((input) => Array.from(
       { length: input.length + 1 }, (_, end) => input.slice(0, end)))
     checkReuse(entry.lowered, codePoints, prefixes, inputs,
       (input) => input.join(","))
-    process.stdout.write(`O3 differential catalog [${String(index)}, `
-      + `${String(index + 1)}): ${String(Date.now() - started)} ms\n`)
-  }, 60_000)
+    return undefined
+  })
 }
 
 it("every catalog membership holds in both oracles, which agree", () => {

@@ -1,17 +1,17 @@
 import { Effect, Iterable } from "effect"
-import { expect, it } from "@effect/vitest"
+import { expect } from "@effect/vitest"
 import { afterAll } from "vitest"
 import { success } from "../catalog/expected.ts"
 import { rAlgebra } from "./alphabet.ts"
+import { registerEffectBatch } from "./batch.ts"
 import { familyR, randomSeed, type GeneratedCase } from "./families.ts"
 import type { RKind } from "./description.ts"
 import { rBatches, rBatchName, splitInputs,
   type RBatch } from "./r-batch-plan.ts"
 import {
-  census, compareGenerated, report, type Census,
+  census, checkCensus, compareGenerated, type Census,
 } from "./k10-generated.ts"
 
-const timeout = 60_000
 const tallies: Array<Census> = []
 
 const sliceCase = (generated: GeneratedCase<RKind>, batch: RBatch):
@@ -27,9 +27,8 @@ const sliceCase = (generated: GeneratedCase<RKind>, batch: RBatch):
 }
 
 for (const batch of rBatches) {
-  it.effect(rBatchName(batch),
+  registerEffectBatch(rBatchName(batch),
     () => Effect.gen(function*() {
-      const started = Date.now()
       const tally = census()
       const algebra = success(rAlgebra)
       const pending = yield* Effect.fromOption(Iterable.head(
@@ -50,8 +49,8 @@ for (const batch of rBatches) {
         if (batch.input[0] !== 0) tally.cases = 0
       }
       tallies.push(tally)
-      report(rBatchName(batch).slice("K10 ".length), tally, started)
-    }), timeout)
+      return checkCensus(tally)
+    }))
 }
 
 afterAll(() => {

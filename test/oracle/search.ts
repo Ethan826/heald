@@ -4,6 +4,7 @@ import type { Natural } from "../../src/domain/Natural.ts"
 import type { TerminalAlgebra } from "../../src/domain/TerminalAlgebra.ts"
 import type { SpanQuery } from "./derive.ts"
 import { cellsOf, nodeIndex } from "./node-key.ts"
+import { countStep } from "./work.ts"
 
 /** The bounded top-down derivation search of O1 (design 15.2). */
 export interface SpanSearch {
@@ -142,6 +143,7 @@ export const search = <T, C>(
     open(start, height)
     let answer = false
     while (stack.length > 0) {
+      countStep()
       const frame = stack[stack.length - 1]
       if (frame === undefined) break
       const way = frame.goal.ways[frame.way]
@@ -208,5 +210,8 @@ const binary = (first: number, second: number, stop: boolean): Offer =>
   (i, j, out) => {
     if (stop && i === j) out.push([])
     if (first < 0 || second < 0) return
-    for (let k = i; k <= j; k += 1) out.push([first, i, k, second, k, j])
+    for (let k = i; k <= j; k += 1) {
+      countStep()
+      out.push([first, i, k, second, k, j])
+    }
   }

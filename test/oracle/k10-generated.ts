@@ -64,11 +64,16 @@ export const compareGenerated = <K extends RKind>(
   }
 }
 
-/** Assert the accounting partition and print the measured batch duration. */
-export const report = (name: string, tally: Census, started: number): void => {
+/** Assert the accounting partition and format the counts. */
+export const checkCensus = (tally: Census): string => {
   expect(tally.finite + tally.tooMany + tally.infinite + tally.outside)
     .toBe(tally.pairs)
   expect(tally.outside).toBe(0)
-  process.stdout.write(`K10 ${name}: ${JSON.stringify(tally)}, `
+  return JSON.stringify(tally)
+}
+
+/** Assert the accounting partition and print the rehearsal duration. */
+export const report = (name: string, tally: Census, started: number): void => {
+  process.stdout.write(`K10 ${name}: ${checkCensus(tally)}, `
     + `${String(Date.now() - started)} ms\n`)
 }

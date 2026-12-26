@@ -8,6 +8,7 @@ import {
   concatenate, symbolWitness, type Witness,
 } from "./productive-witness.ts"
 import type { Productivity } from "./viable.ts"
+import { countStep } from "./work.ts"
 
 /** One prefix row, by exact offset (design 11.6, SeqPre). */
 export type PrefixRow<T> = ReadonlyArray<Witness<T>>
@@ -55,6 +56,7 @@ export const prefixRows = <T, C>(
     read: NodePrefix<T>,
   ): Witness<T> => {
     for (let split = start; split < end; split = succ(split)) {
+      countStep()
       const witness = tail[split]
       if (witness !== undefined && holds(symbol, start, split)) return witness
     }
@@ -65,9 +67,12 @@ export const prefixRows = <T, C>(
       offset === end ? empty : undefined)
     for (const symbol of [...symbols].reverse()) {
       const previous = tail
-      tail = endPositions.map((offset) => offset === end
-        ? concatenate(prod(symbol), previous[end])
-        : entry(symbol, offset, previous, read))
+      tail = endPositions.map((offset) => {
+        countStep()
+        return offset === end
+          ? concatenate(prod(symbol), previous[end])
+          : entry(symbol, offset, previous, read)
+      })
     }
     return tail
   }

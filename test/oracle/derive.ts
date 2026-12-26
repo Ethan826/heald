@@ -8,6 +8,7 @@ import type { TerminalAlgebra } from "../../src/domain/TerminalAlgebra.ts"
 import { divide } from "./divide.ts"
 import { cellsOf, nodeIndex } from "./node-key.ts"
 import { spanStore } from "./span-store.ts"
+import { countStep } from "./work.ts"
 
 /** Input positions `[start, end)` (design 11.6, item 1). */
 export interface Span {
@@ -170,12 +171,15 @@ export const derive = <T, C>(
   let round = zero
   let changed = true
   while (changed) {
+    countStep()
     changed = false
     round = succ(round)
     const now = round
     for (const { head, record, steps } of compiled) {
+      countStep()
       for (let start = 0; start < width; start += 1) {
         for (let end = start; end < width; end += 1) {
+          countStep()
           if (facts.get(head, start, end) !== undefined) continue
           divide(steps.length, start, end,
             (place, a, b) => steps[place]?.(a, b, now),
@@ -204,6 +208,7 @@ export const derive = <T, C>(
     const { query } = fact.witness
     const found: Array<SpanExpansion<T, C>> = []
     for (const { record, steps } of compiled) {
+      countStep()
       // Both are the oracle's own id object for the same index.
       if (record.node !== query.node) continue
       divide(steps.length, query.start, query.end,

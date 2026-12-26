@@ -13,6 +13,7 @@ import { algebra, grammar, ref, row, term, word } from "./span-support.ts"
 import { abc, long, S } from "./viable-fixtures.ts"
 import { wordsThrough } from "./inputs.ts"
 import { productivity, viability } from "./viable.ts"
+import { registerBatch } from "./batch.ts"
 
 const key = (input: ReadonlyArray<{ readonly kind: string }>) =>
   input.map((token) => token.kind).join("")
@@ -102,8 +103,7 @@ const stride = 1_681
 const firstPair = 410
 const sampleSize = 100
 
-const rehearse = (name: string, from: number, to: number): void => {
-  const started = Date.now()
+const rehearse = (from: number, to: number): undefined => {
   const firstOrdinal = firstPair + from * stride
   const isSelected = (_: unknown, ordinal: number): boolean =>
     ordinal >= firstOrdinal && (ordinal - firstOrdinal) % stride === 0
@@ -129,10 +129,13 @@ const rehearse = (name: string, from: number, to: number): void => {
   expect(ids).toHaveLength(20)
   expect(ids).toEqual(Array.from({ length: to - from }, (_, offset) =>
     idOf(firstPair + (from + offset) * stride)))
-  process.stdout.write(`${name}: ${String(Date.now() - started)} ms\n`)
+  return undefined
 }
 
 for (const [from, to] of ranges(sampleSize, 20)) {
   const name = batchName("O3 rehearsal", from, to)
-  it(name, () => { rehearse(name, from, to) }, 60_000)
+  registerBatch(name, () => {
+    rehearse(from, to)
+    return undefined
+  })
 }

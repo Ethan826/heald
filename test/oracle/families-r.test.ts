@@ -1,15 +1,16 @@
 import { Effect, Iterable, Match } from "effect"
 import { assert, expect, it } from "@effect/vitest"
 import { succ, zero } from "../../src/domain/Natural.ts"
+import { registerEffectBatch } from "./batch.ts"
 import type { Expr, RKind, Token } from "./description.ts"
 import { familyR, randomSeed, type GeneratedCase } from "./families.ts"
 import { frozenTree } from "./frozen.ts"
 import { batchName, ranges } from "./populations.ts"
 import { joinTallies, type RTally } from "./r-tally.ts"
+import { batchTimeout } from "./work.ts"
 
 const caseCount = 2_000
 const batchWidth = 200
-const timeLimit = 60_000
 const batches = ranges(caseCount, batchWidth)
 const tallies = new Map<number, RTally>()
 const kinds: ReadonlyArray<RKind> = ["a", "b", "c", "d"]
@@ -39,7 +40,7 @@ const timed = (
     const started = Date.now()
     yield* test()
     process.stdout.write(`${name}: ${String(Date.now() - started)} ms\n`)
-  }), timeLimit)
+  }), batchTimeout)
 }
 
 const effectsIn = (from: number, to: number) =>
@@ -50,7 +51,8 @@ const idsIn = (from: number) =>
     `R:${String(randomSeed.length)}:${randomSeed}:${String(from + offset)}`)
 
 for (const [from, to] of batches) {
-  timed(batchName("R corpus", from, to), () => Effect.gen(function*() {
+  const name = batchName("R corpus", from, to)
+  registerEffectBatch(name, () => Effect.gen(function*() {
     const observations: Array<RTally> = []
     for (const effect of effectsIn(from, to)) {
       observations.push(inspectCase(yield* effect))
@@ -58,6 +60,7 @@ for (const [from, to] of batches) {
     expect(observations.flatMap(({ ids }) => [...ids]))
       .toEqual(idsIn(from))
     tallies.set(from, joinTallies(observations))
+    return undefined
   }))
 }
 
@@ -82,7 +85,8 @@ timed("R corpus totals", () => Effect.sync(() => {
 }))
 
 for (const [from, to] of batches) {
-  timed(batchName("R replay", from, to), () => Effect.gen(function*() {
+  const name = batchName("R replay", from, to)
+  registerEffectBatch(name, () => Effect.gen(function*() {
     const other = effectsIn(from, to)[Symbol.iterator]()
     const ids: Array<string> = []
     for (const effect of effectsIn(from, to)) {
@@ -94,6 +98,7 @@ for (const [from, to] of batches) {
     }
     expect(ids).toEqual(idsIn(from))
     expect(other.next().done).toBe(true)
+    return undefined
   }))
 }
 

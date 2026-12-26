@@ -12,6 +12,7 @@ import { compareViability } from "./o3.ts"
 import { algebra, id, word } from "./span-support.ts"
 import { separators } from "./viable-fixtures.ts"
 import { viability } from "./viable.ts"
+import { registerBatch } from "./batch.ts"
 
 for (const [name, grammar, symbols] of separators) {
   it(`O3 separating grammar: ${name}`, () => {
@@ -126,8 +127,8 @@ it("O3 context batches partition the pinned populations", () => {
 })
 
 for (const [index, batch] of contextBatches.entries()) {
-  it(`O3 context [${String(index)}, ${String(index + 1)})`, () => {
-    const started = Date.now()
+  const range = `[${String(index)}, ${String(index + 1)})`
+  registerBatch(`O3 context ${range}`, () => {
     const result = compareViability(contextGrammar, contextAlgebra,
       batch.prefixes, batch.inputs, (input) => input.join(""))
     assert(Option.isSome(result))
@@ -135,8 +136,6 @@ for (const [index, batch] of contextBatches.entries()) {
     expect(result.value.members).toBe(batch.inputs.length)
     expect(result.value.productive).toBe(contextGrammar.nodes.length)
     expect(result.value.prefixes).toBeGreaterThanOrEqual(batch.prefixes.length)
-    process.stdout.write(`O3 context [${String(index)}, ${String(index + 1)}): `
-      + JSON.stringify(result.value)
-      + `, ${String(Date.now() - started)} ms\n`)
-  }, 60_000)
+    return JSON.stringify(result.value)
+  })
 }

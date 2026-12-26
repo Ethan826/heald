@@ -6,6 +6,7 @@ import { lower } from "../../src/features/lower.ts"
 import { natural, success } from "../catalog/expected.ts"
 import { eAlgebra, eKinds, rAlgebra, rKinds } from "./alphabet.ts"
 import { assignedBatches } from "./assigned.ts"
+import { registerBatch, registerEffectBatch } from "./batch.ts"
 import { buildGrammar } from "./build.ts"
 import type { RKind, Token } from "./description.ts"
 import type { GeneratedCase } from "./families.ts"
@@ -15,12 +16,13 @@ import {
 import { prefixGroups, type PrefixGroup } from "./follow-evidence.ts"
 import { k6RBatches, k6RBatchName, k6RWordGroups } from "./k6-r-batch-plan.ts"
 import {
-  kindSamples, lookaheadRandomCases, lookaheadTimeout, lookaheadTotals,
+  kindSamples, lookaheadRandomCases, lookaheadTotals,
   runLookaheadBatch,
 } from "./lookahead-batches.ts"
 import {
   batchName, familyOrdinals, idOf, sampleGroups, sampleOrdinals, widths,
 } from "./populations.ts"
+import { batchTimeout } from "./work.ts"
 
 const e = success(eAlgebra)
 const r = success(rAlgebra)
@@ -50,17 +52,18 @@ export const followEGroup = (
   const compareCase = compare(prefixGroups(kindSamples(eKinds), natural(5)), 1)
   for (const { range: [from, to], cases, ordinals } of batches) {
     const name = batchName("K6 E", from, to)
-    it(name, () => {
-      const started = Date.now()
-      tallies.set(from, runLookaheadBatch(name, cases, e, ordinals.map(idOf),
-        started, counts(), compareCase, add))
-    }, lookaheadTimeout)
+    registerBatch(name, () => {
+      const tally = runLookaheadBatch(cases, e, ordinals.map(idOf),
+        counts(), compareCase, add)
+      tallies.set(from, tally)
+      return JSON.stringify(tally)
+    })
   }
   const name = `K6 E${sample ? " sample" : ""} totals ${String(worker)}`
   it(name, () => {
     lookaheadTotals(name, tallies, batches.map(({ range: [from] }) => from),
       counts(), expected, add)
-  }, lookaheadTimeout)
+  }, batchTimeout)
 }
 
 /** Register each assigned R grammar, counting it only in its first batch. */
@@ -75,17 +78,18 @@ export const followRGroup = (worker: number, expected: FollowCounts): void => {
     const selected = k6RWordGroups(batch, groups)
     const grammars = Number(words === undefined || words[0] === 0)
     const compareCase = compare(selected, grammars)
-    it.effect(name, () => Effect.gen(function*() {
-      const started = Date.now()
+    registerEffectBatch(name, () => Effect.gen(function*() {
       const { generated, ids } = yield* lookaheadRandomCases(ordinal,
         ordinal + 1)
-      tallies.set(index, runLookaheadBatch(name, generated, r, ids, started,
-        counts(), compareCase, add, grammars))
-    }), lookaheadTimeout)
+      const tally = runLookaheadBatch(generated, r, ids,
+        counts(), compareCase, add, grammars)
+      tallies.set(index, tally)
+      return JSON.stringify(tally)
+    }))
   }
   const name = `K6 R totals ${String(worker)}`
   it(name, () => {
     lookaheadTotals(name, tallies, batches.map((_, index) => index),
       counts(), expected, add)
-  }, lookaheadTimeout)
+  }, batchTimeout)
 }

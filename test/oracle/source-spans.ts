@@ -10,6 +10,7 @@ import {
   choiceTree, repeatTree, sequenceTree, stopTree, unaryTree,
 } from "./tree-building.ts"
 import type { Applications, TreeApplication, TreeFact } from "./tree-graph.ts"
+import { countStep } from "./work.ts"
 
 type Emit<T> = (application: TreeApplication<T>) => boolean
 type Offer<T> = (start: Natural, end: Natural, emit: Emit<T>) => boolean
@@ -82,6 +83,7 @@ const saturate = <T>(
   const reversed = enumerate(offers).slice().reverse()
   let changed = true
   while (changed) {
+    countStep()
     changed = false
     for (const [offer, node] of reversed) {
       if (scanNode(offer, node, positions, facts)) changed = true
@@ -97,6 +99,7 @@ const scanNode = <T>(
   let changed = false
   for (const start of positions) {
     for (let end = start; end < positions.length; end = succ(end)) {
+      countStep()
       if (facts.get(node, start, end) === true) continue
       if (offer(start, end, () => true)) {
         facts.set(node, start, end, true)
@@ -141,6 +144,7 @@ const alternatives = <T>(
   const indexed = enumerate(children)
   return (start, end, emit) => {
     for (const [child, index] of indexed) {
+      countStep()
       if (holds(child, start, end) && emit({
         dependencies: [{ node: child, start, end }], build: choiceTree(index),
       })) return true
@@ -155,6 +159,7 @@ const binary = <T>(
 ): Offer<T> => (start, end, emit) => {
   if (left === undefined || right === undefined) return false
   for (let split = start; split <= end; split = succ(split)) {
+    countStep()
     if (holds(left, start, split) && holds(right, split, end) && emit({
       dependencies: [
         { node: left, start, end: split }, { node: right, start: split, end },

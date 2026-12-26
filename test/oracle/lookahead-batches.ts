@@ -6,9 +6,6 @@ import type { KindAlgebra } from "../../src/domain/TerminalAlgebra.ts"
 import type { RKind, Token } from "./description.ts"
 import { familyR, randomSeed, type GeneratedCase } from "./families.ts"
 
-/** The maximum duration of a single generated comparison batch. */
-export const lookaheadTimeout = 60_000
-
 /** The kind samples with payload zero used by the lookahead comparisons. */
 export const kindSamples = <K extends RKind>(
   kinds: ReadonlyArray<K>,
@@ -30,9 +27,9 @@ export const lookaheadRandomCases = (from: number, to: number) =>
 export const runLookaheadBatch = <
   K extends RKind, Counts extends { grammars: number },
 >(
-  name: string, cases: ReadonlyArray<GeneratedCase<K>>,
+  cases: ReadonlyArray<GeneratedCase<K>>,
   alphabet: KindAlgebra<Token<K>, K>, ids: ReadonlyArray<string>,
-  started: number, initial: Counts,
+  initial: Counts,
   compare: (
     item: GeneratedCase<K>, alphabet: KindAlgebra<Token<K>, K>,
   ) => Counts,
@@ -46,8 +43,6 @@ export const runLookaheadBatch = <
   }
   expect(actual).toEqual(ids)
   expect(initial.grammars).toBe(expectedGrammars)
-  process.stdout.write(
-    `${name}: ${JSON.stringify(initial)} ${String(Date.now() - started)} ms\n`)
   return initial
 }
 

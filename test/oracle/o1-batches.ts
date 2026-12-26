@@ -1,9 +1,10 @@
 import { Result } from "effect"
-import { assert, expect, it } from "vitest"
+import { assert, expect } from "vitest"
 import type { EKind } from "./description.ts"
 import type { GeneratedCase } from "./families.ts"
 import { compareCases, diagnostic, type Tally } from "./o1.ts"
 import { assignedBatches } from "./assigned.ts"
+import { registerBatch } from "./batch.ts"
 import { batchName, familyOrdinals, familySize, idOf, ranges, widths,
 } from "./populations.ts"
 
@@ -12,9 +13,6 @@ export { pool, familySize, idOf } from "./populations.ts"
 
 /** The deterministic batches `[from, to)` of family E's ordinals (F11). */
 export const batches = ranges(familySize, widths.o1)
-
-/** The per-batch timeout, the 60-second ceiling of C8 (C8, F11). */
-export const batchTimeout = 60_000
 
 /** The number of worker files the batches are spread over. */
 export const o1Groups = 4
@@ -52,12 +50,10 @@ export const o1Group = (group: number, ordinals = familyOrdinals,
   groups = o1Groups): void => {
   for (const batch of assignedBatches(ordinals, widths.o1, group, groups)) {
     const name = batchName("O1", ...batch.range)
-    it(name, () => {
-      const started = Date.now()
+    registerBatch(name, () => {
       const tally = compared(batch.cases)
       checkTally(tally, batch.ordinals)
-      process.stdout.write(`${name}: ${String(tally.queries)} queries, `
-        + `${String(Date.now() - started)} ms\n`)
-    }, batchTimeout)
+      return `${String(tally.queries)} queries`
+    })
   }
 }

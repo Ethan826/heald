@@ -5,11 +5,12 @@ import { lower } from "../../src/features/lower.ts"
 import { success } from "../catalog/expected.ts"
 import { eAlgebra, eKinds, rAlgebra, rKinds } from "./alphabet.ts"
 import { assignedBatches } from "./assigned.ts"
+import { registerBatch, registerEffectBatch } from "./batch.ts"
 import { buildGrammar } from "./build.ts"
 import type { RKind, Token } from "./description.ts"
 import { compareFirst, type FirstCounts } from "./first-follow-comparisons.ts"
 import {
-  kindSamples, lookaheadRandomCases, lookaheadTimeout, lookaheadTotals,
+  kindSamples, lookaheadRandomCases, lookaheadTotals,
   runLookaheadBatch,
 } from "./lookahead-batches.ts"
 import {
@@ -17,6 +18,7 @@ import {
 } from "./populations.ts"
 import type { KindAlgebra } from "../../src/domain/TerminalAlgebra.ts"
 import type { GeneratedCase } from "./families.ts"
+import { batchTimeout } from "./work.ts"
 
 const e = success(eAlgebra)
 const r = success(rAlgebra)
@@ -45,10 +47,12 @@ const compare = <K extends RKind>(samples: ReadonlyArray<Token<K>>) =>
 const batches = assignedBatches(familyOrdinals, widths.k5E, 0, 1)
 for (const { range: [from, to], cases, ordinals } of batches) {
   const name = batchName("K5 E", from, to)
-  it(name, () => {
-    eTallies.set(from, runLookaheadBatch(name, cases, e, ordinals.map(idOf),
-      Date.now(), counts(), compare(eSamples), add))
-  }, lookaheadTimeout)
+  registerBatch(name, () => {
+    const tally = runLookaheadBatch(cases, e, ordinals.map(idOf),
+      counts(), compare(eSamples), add)
+    eTallies.set(from, tally)
+    return JSON.stringify(tally)
+  })
 }
 
 it("K5 E totals", () => {
@@ -57,17 +61,18 @@ it("K5 E totals", () => {
       grammars: 168_510, rows: 960_570, open: 114,
       nonproductive: 88_642, syntactic: 549_876, language: 516_808,
     }, add)
-}, lookaheadTimeout)
+}, batchTimeout)
 
 const random = ranges(2_000, widths.k5R)
 for (const [from, to] of random) {
   const name = batchName("K5 R", from, to)
-  it.effect(name, () => Effect.gen(function*() {
-    const started = Date.now()
+  registerEffectBatch(name, () => Effect.gen(function*() {
     const { generated, ids } = yield* lookaheadRandomCases(from, to)
-    rTallies.set(from, runLookaheadBatch(name, generated, r, ids, started,
-      counts(), compare(rSamples), add))
-  }), lookaheadTimeout)
+    const tally = runLookaheadBatch(generated, r, ids,
+      counts(), compare(rSamples), add)
+    rTallies.set(from, tally)
+    return JSON.stringify(tally)
+  }))
 }
 
 it("K5 R totals", () => {
@@ -76,4 +81,4 @@ it("K5 R totals", () => {
       grammars: 2_000, rows: 21_883, open: 431,
       nonproductive: 1_590, syntactic: 18_252, language: 16_792,
     }, add)
-}, lookaheadTimeout)
+}, batchTimeout)

@@ -3,6 +3,7 @@ import type { Natural } from "../../src/domain/Natural.ts"
 import type { Tree } from "../../src/domain/Tree.ts"
 import type { TreeEnumeration } from "./source.ts"
 import { spanStore } from "./span-store.ts"
+import { countStep } from "./work.ts"
 
 /** Exact coordinates of a successful expression-span or node-span fact. */
 export interface TreeFact {
@@ -91,6 +92,7 @@ const reachable = <T>(root: TreeFact, applications: Applications<T>) => {
   const top = intern(root)
   for (const vertex of vertices) {
     for (const application of applications(vertex.fact)) {
+      countStep()
       const premises = application.dependencies.map(intern)
       vertex.applications.push({ premises, build: application.build })
       for (const premise of premises) {
@@ -130,7 +132,10 @@ const expand = <T>(
   for (const premise of premises) {
     assert(premise.trees.length > 0)
     products = products.flatMap(prefix =>
-      premise.trees.map(tree => [...prefix, tree]))
+      premise.trees.map(tree => {
+        countStep()
+        return [...prefix, tree]
+      }))
   }
   return products.map(build)
 }

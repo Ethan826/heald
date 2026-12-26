@@ -1,7 +1,8 @@
-import { expect, it } from "vitest"
+import { expect } from "vitest"
 import { lower } from "../../src/features/lower.ts"
 import { natural } from "../catalog/expected.ts"
 import { assignedBatches } from "./assigned.ts"
+import { registerBatch } from "./batch.ts"
 import { buildGrammar } from "./build.ts"
 import type { EKind, Token } from "./description.ts"
 import { wordsThrough } from "./inputs.ts"
@@ -26,8 +27,7 @@ export const sampleGroup = (group: number): void => {
   for (const batch of assignedBatches(sampleOrdinals, widths.differential,
     group, sampleGroups)) {
     const name = batchName("O3 differential", ...batch.range)
-    it(name, () => {
-      const started = Date.now()
+    registerBatch(name, () => {
       expect(batch.cases.map((item) => item.id))
         .toEqual(batch.ordinals.map(idOf))
       for (const item of batch.cases) {
@@ -36,7 +36,7 @@ export const sampleGroup = (group: number): void => {
         const grammar = lower(buildGrammar(item.grammar, familyAlgebra))
         checkReuse(grammar, familyAlgebra, item.prefixes, inputs, key)
       }
-      process.stdout.write(`${name}: ${String(Date.now() - started)} ms\n`)
-    }, 60_000)
+      return undefined
+    })
   }
 }
