@@ -15,7 +15,7 @@ it("the Node gate checks each O3 context batch exactly once", () => {
     file: "test/oracle/o3-separators.test.ts", name: "O3 context [0, 1)",
   }
   const expected = expectedBatches("node")
-  expect(expected).toHaveLength(677)
+  expect(expected).toHaveLength(863)
   const others = expected.filter((batch) => key(batch) !== key(context))
   expect(batchErrors("node", others)).toEqual([
     "missing: test/oracle/o3-separators.test.ts: O3 context [0, 1)",
@@ -125,5 +125,45 @@ it("reports missing and repeated family R registrations in Bun and Node",
       }
       expect(batchErrors(command, [...expected, { file, name: replay }]))
         .toEqual([unexpected({ file, name: replay })])
+    }
+  })
+
+it("pins the K4 and rehearsal registrations independently in both commands",
+  () => {
+    const k4 = "test/oracle/k4.test.ts"
+    const rehearsal = "test/oracle/o3-rehearsal.test.ts"
+    const groups = [
+      { file: k4, prefix: "K4 E [", count: 169, first: "K4 E [0, 1000)",
+        last: "K4 E [168000, 168510)" },
+      { file: k4, prefix: "K4 R [", count: 10, first: "K4 R [0, 200)",
+        last: "K4 R [1800, 2000)" },
+      { file: rehearsal, prefix: "O3 rehearsal [", count: 5,
+        first: "O3 rehearsal [0, 20)", last: "O3 rehearsal [80, 100)" },
+    ]
+    for (const command of ["fast", "node"] as const) {
+      const expected = expectedBatches(command)
+      const totals = expected.filter(({ file, name }) =>
+        file === k4 && name.endsWith(" totals"))
+      expect(totals.map(({ name }) => name))
+        .toEqual(["K4 E totals", "K4 R totals"])
+      for (const { file, prefix, count, first, last } of groups) {
+        const own = expected.filter((batch) =>
+          batch.file === file && batch.name.startsWith(prefix))
+        expect(own).toHaveLength(count)
+        expect(own.every(({ name }) => isBatch(name))).toBe(true)
+        expect(own.at(0)?.name).toBe(first)
+        expect(own.at(-1)?.name).toBe(last)
+      }
+      const representatives = [
+        ...groups.map(({ file, first: name }) => ({ file, name })), ...totals,
+      ]
+      for (const batch of representatives) {
+        expect(isBatch(batch.name)).toBe(true)
+        expect(batchErrors(command, expected.filter((entry) =>
+          key(entry) !== key(batch)))).toEqual([missingError(batch)])
+        expect(batchErrors(command, [...expected, batch]))
+          .toEqual([unexpected(batch)])
+      }
+      expect(expected.filter(({ file }) => file === k4)).toHaveLength(181)
     }
   })

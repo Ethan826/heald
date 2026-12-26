@@ -1,4 +1,4 @@
-import { Array as Arr, Match, Option } from "effect"
+import { Array as Arr, Hash, HashMap, Match, MutableList, Option } from "effect"
 import { constant, identity } from "effect/Function"
 import type { Item } from "./Diagnostic.ts"
 import {
@@ -72,6 +72,42 @@ export const valueAt = <V>(fallback: V, table: Table<V>, node: NodeId): V => {
   return Option.getOrElse(
     Option.map(Arr.findFirst(table, matches), entry), constant(fallback),
   )
+}
+
+/**
+ * Index rows once for repeated reads. This answers as `valueAt` does and
+ * is tested equal to it, including absent ids and repeated rows. Hash
+ * buckets preserve table order so structural equality still decides a match.
+ */
+export const indexTable = <V>(
+  fallback: V, table: Table<V>,
+): (node: NodeId) => V => {
+  type Row = Table<V>[number]
+  const hashStep = (hash: number, step: number) =>
+    Hash.combine(hash, Hash.number(step))
+  const key = ({ rule, path }: NodeId) =>
+    Arr.reduce(path, Hash.string(rule), hashStep)
+  const grouped = HashMap.mutate(
+    HashMap.empty<number, MutableList.MutableList<Row>>(), (buckets) => {
+      const add = (row: Row): void => {
+        const [id] = row
+        const hash = key(id)
+        const bucket = Option.getOrElse(HashMap.get(buckets, hash), () => {
+          const fresh = MutableList.make<Row>()
+          HashMap.set(buckets, hash, fresh)
+          return fresh
+        })
+        MutableList.append(bucket, row)
+      }
+      Arr.forEach(table, add)
+    })
+  const freezeBucket = (bucket: MutableList.MutableList<Row>): Table<V> =>
+    Object.freeze(MutableList.toArray(bucket))
+  const buckets = HashMap.map(grouped, freezeBucket)
+  return (node) => Option.match(HashMap.get(buckets, key(node)), {
+    onNone: constant(fallback),
+    onSome: (bucket) => valueAt(fallback, bucket, node),
+  })
 }
 
 /**

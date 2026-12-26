@@ -5,7 +5,7 @@ This map is for people who work on heald. The section numbers refer to
 
 | Source file | Targets |
 | --- | --- |
-| `src/domain/Checked.ts` | 5.2, 6.9 |
+| `src/domain/Checked.ts` | 5.2, 6.9, 10.5 |
 | `src/domain/Cursor.ts` | 5.2, 7.4, 7.7 |
 | `src/domain/Derived.ts` | 5.1 |
 | `src/domain/Diagnostic.ts` | 7.4, 8.4 |
@@ -19,6 +19,10 @@ This map is for people who work on heald. The section numbers refer to
 | `src/domain/TerminalAlgebra.ts` | 5.3 |
 | `src/domain/Tree.ts` | 5.6 |
 | `src/features/lower.ts` | 5.5, 11.2 |
+| `src/features/nullable.ts` | 6.1, 6.5, 10.5 |
+| `src/features/productive.ts` | 6.2, 6.5, 10.5 |
+| `src/features/reachable.ts` | 6.2, 6.5, 10.5 |
+| `src/features/support.ts` | 5.5, 6.5, 10.5 |
 | `src/format/balanced.ts` | docs/references/search-and-merge.md |
 | `src/format/chars.ts` | 9.1, 9.3, 9.4 |
 | `src/format/codePoint.ts` | 9.1, 9.3, 9.4 |

@@ -7,6 +7,7 @@ import { derive } from "./derive.ts"
 import { familyE } from "./families.ts"
 import { familyAlgebra } from "./o1.ts"
 import { compareViability } from "./o3.ts"
+import { batchName, idOf, ranges } from "./populations.ts"
 import { productiveSearch } from "./productive-search.ts"
 import { algebra, grammar, ref, row, term, word } from "./span-support.ts"
 import { abc, long, S } from "./viable-fixtures.ts"
@@ -97,15 +98,25 @@ it("O3 finds shorter members even when every longest word is rejected", () => {
     }))).toEqual(Option.none())
 })
 
-it("O3 rehearsal on 100 strided two-rule family E cases", () => {
-  const sample = Iterable.filter(familyE(), (_, index) =>
-    index >= 410 && (index - 410) % 1681 === 0)
+const stride = 1_681
+const firstPair = 410
+const sampleSize = 100
+
+const rehearse = (name: string, from: number, to: number): void => {
+  const started = Date.now()
+  const firstOrdinal = firstPair + from * stride
+  const isSelected = (_: unknown, ordinal: number): boolean =>
+    ordinal >= firstOrdinal && (ordinal - firstOrdinal) % stride === 0
+  const selected = Iterable.filter(familyE(), isSelected)
+  // Exhaust the final range so its count also detects an extra strided case.
+  const sample = to === sampleSize
+    ? selected
+    : Iterable.take(selected, to - from)
   const alphabet = [{ kind: "a", payload: natural(0) },
     { kind: "b", payload: natural(0) }] satisfies ReadonlyArray<
       { kind: "a" | "b"; payload: ReturnType<typeof natural> }>
   const inputs = wordsThrough(alphabet, natural(7))
-  let count = 0
-  const started = Date.now()
+  const ids: Array<string> = []
   for (const item of sample) {
     const grammar = lower(buildGrammar(item.grammar, familyAlgebra))
     const result = compareViability(grammar, familyAlgebra,
@@ -113,8 +124,15 @@ it("O3 rehearsal on 100 strided two-rule family E cases", () => {
     assert(Option.isSome(result), item.id)
     expect(result.value.initial).toBe(31)
     expect(result.value.members).toBe(255)
-    count += 1
+    ids.push(item.id)
   }
-  expect(count).toBe(100)
-  process.stdout.write(`O3 rehearsal: ${String(Date.now() - started)} ms\n`)
-}, 60_000)
+  expect(ids).toHaveLength(20)
+  expect(ids).toEqual(Array.from({ length: to - from }, (_, offset) =>
+    idOf(firstPair + (from + offset) * stride)))
+  process.stdout.write(`${name}: ${String(Date.now() - started)} ms\n`)
+}
+
+for (const [from, to] of ranges(sampleSize, 20)) {
+  const name = batchName("O3 rehearsal", from, to)
+  it(name, () => { rehearse(name, from, to) }, 60_000)
+}
