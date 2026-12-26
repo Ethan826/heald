@@ -15,8 +15,10 @@ register it with the proofs check. It proves six approved statements of
 | `A4_first_sound_holds` | `A4_first_sound` | In a well-formed form whose nodes are all productive, `first` holds no other kind. |
 | `A3n_first_needs_productive_holds` | `A3n_first_needs_productive` | A well-formed form exists in which `first` holds a kind that begins no string of the node. |
 
-These are theorems about the Lean definitions. The dossier's last table
-names the bounded checks that compare the TypeScript with them.
+These are theorems about the Lean definitions. Today K4 and K5 compare the
+TypeScript tables with oracles written in TypeScript, on bounded families.
+The checks that compare TypeScript with Lean, which the dossier's last
+table names, are planned and not built.
 
 Read AGENTS.md; `Lowered.lean`, `Mathlib.lean`, `Analysis.lean`,
 `Spec.lean` and `Theorems/Bridge.lean` in `proofs/heald/Heald`; the
@@ -36,9 +38,10 @@ part of the trial.
 How the proofs go:
 
 - `Grows` describes one round of any of the four tables, one fact at a
-  time: a round keeps a fact when more nodes have it. A growing chain of
-  sets of nodes stops within as many rounds as there are nodes, so the
-  finished table no longer changes (`fixed`).
+  time: a round keeps a fact when more nodes have it, and decides it from
+  that fact alone. So the sets of nodes that have it grow, and equal sets
+  give equal next sets. Such a chain stops within as many rounds as there
+  are nodes, and the finished table no longer changes (`fixed`).
 - Each row is therefore rebuilt from the finished table (`row_eq`), which
   gives one direction of each theorem. The table also holds no more than
   any reading that the rows preserve (`least`), which gives the other.
@@ -46,7 +49,8 @@ How the proofs go:
   same form with each kind as its own token, connects `Word` to
   Mathlib's derivations.
 - A3n's witness is `S -> a D`, `D -> b D`, where neither node derives a
-  string. A proof module may hold no string literal, so its nodes share an
+  string. The proof evaluates `first` there and uses none of the lemmas
+  about rounds. A proof module may hold no string literal, so its nodes share an
   empty name, written `String.ofList []`, and their paths tell them apart.
 
 ## Input domain
@@ -54,7 +58,10 @@ How the proofs go:
 - The statements are fixed. Change nothing in `Heald/Spec.lean` or in
   any module it imports.
 - The worktree has Bun, `node_modules`, the Lean toolchain and every
-  Lean dependency already built, and no network. Never touch
+  Lean dependency already built, and no network. Before the launch the
+  coordinator sets `ELAN_HOME` to the owner's `~/.elan` and confirms that
+  the pinned toolchain answers in the worktree. If Lean does not start,
+  report its message and stop. Never touch
   `proofs/heald/.lake/packages`. `bun run proofs` rewrites `proofs/.tmp`
   and the `.lake/build` folders, which is expected.
 - Test with the three commands under "Done when". Never start two runs of
@@ -121,9 +128,10 @@ in the handoff and stop.
 
 ### C5. Fixtures of the identity check
 
-None changes. In the trial, every fixture of the identity check still
-failed for its own reason with the 38 new rows in place, `unlinked_prod`
-among them. If one stops failing, report it and stop.
+None changes. In the trial, with the 38 new rows in place, each fixture
+that must fail still failed with its own message, `unlinked_prod` among
+them, and each that must pass still passed. If one behaves otherwise,
+report it and stop.
 
 ### C6. The dossier
 
@@ -141,6 +149,10 @@ In `proofs/heald/dossier/README.md`:
   `propext` and `Quot.sound` alone.
 - "Generated field accessors": the accessors move to report lines 16 to
   24. Where the text counts the rows marked proved, drop the count.
+- "Generated constants": an entry may also stand under a listed theorem of
+  its own module, without naming an owner (owner ruling R18(2)). Four of
+  the rows of C3 do. Say so where the section says which entries name an
+  owner.
 - "The controls that wait": A3n is now proved, and is the negative control
   for A4. Take it off the list and say so in the section.
 - The six rows become derived and proved, in the form of G2's row, with
@@ -149,7 +161,10 @@ In `proofs/heald/dossier/README.md`:
   - `A1_nullable`: for the single rule `S = map f (pure 0)`, `S` derives
     the empty string, and a table stopped after one round misses it. It
     separates A1 from the variant requiring only that each node the table
-    marks be nullable.
+    marks be nullable. For the single rule `S = ref S`, no string is
+    derived, and a table that starts at `true` keeps `S` marked. It
+    separates A1 from the variant requiring only that each nullable node be
+    marked.
   - `A2_productive`: the same rule with the same single round misses that
     `S` is productive, which separates A2 from the variant requiring only
     that each marked node be productive. For `S = term {}`, whose class is
@@ -184,7 +199,9 @@ false. The coordinator's search found none beyond the counts in C2.
 | Fact | What shows it |
 | --- | --- |
 | Each theorem proves the approved statement itself. | The identity check compares the type with the named proposition as an expression. |
-| No proof has a gap. | Every run makes the axioms report again and fails if it lists `sorryAx`. |
+| No proof has a gap. | The gate's source scan refuses `sorry` and `admit` in every source, an unused private helper's among them. The report made again on every run fails if it lists `sorryAx`, which covers what the listed theorems rest on. |
+| The theorems rest on the agreed axioms alone. | The report must equal `axioms-report.txt` byte for byte, and `check.sh` and `axioms.test.ts` refuse any axiom outside `propext`, `Classical.choice` and `Quot.sound`. |
+| The committed parses are Lean's own. | The parse stage of `check.sh` compares each with this run's, byte for byte. |
 | The approved definitions are unchanged. | The digests in `functions.txt` and the statements test. |
 | Every constant that Lean generates and that needs a row is listed. | The identity check, with the rows of C3. It accepts a private helper and what Lean generates under it, which need no row. |
 | The module declares the listed declarations and no others at its top level. | The command check, against `test/support/proofs.ts`. |
@@ -193,7 +210,9 @@ false. The coordinator's search found none beyond the counts in C2.
 After the handoff the coordinator makes these faults in a copy, one at a
 time, and requires the stated check to fail:
 
-- one proof replaced by `sorry`: the placeholder scan of the sources;
+- one proof replaced by `sorry`: the placeholder scan of the sources. The
+  existing fixture `lake-sorry` already shows the other guard, a report
+  that lists `sorryAx`;
 - one theorem stated as its proposition unfolded: the identity check;
 - one row of C3 removed: the identity check, naming that constant;
 - an extra `private theorem` with a new name, in the module alone: the
@@ -202,18 +221,39 @@ time, and requires the stated check to fail:
 - each of the six theorems' entries left out of each table in turn: the
   check that reads that table;
 - in `Analysis.lean`, one at a time, with the module built alone. The
-  coordinator tried these on 2026-12-26, and each failed in the proofs
-  named. The statements test must fail on each as well:
+  statements test must fail on each as well.
 
-| Fault | Fails in |
-| --- | --- |
-| `Lowered.rounds` is `L - 1` in place of `L + 1` | `table_eq`, which all six theorems use |
-| `nullableTable` starts at `true` | `nullable_eq`, `nullable_of_prod`, `nullable_iff` |
-| `seqProductive` accepts an empty class | `seqProductive_iff` |
-| `reachableTable` leaves out the start | `reachable_eq`, `reachable_row`, `A2r_reachable_holds` |
-| `firstSeq` stops at a nullable node | `firstSeq_mono`, `A3_first_complete_holds`, `A4_first_sound_holds` |
+The coordinator tried the last group on 2026-12-26. A proof that stops
+building shows only that it read the old definition, so the table also
+names one statement that each fault makes false, with the grammar that
+shows it, checked in Lean. The fault may leave the others true: A4 still
+holds when `firstSeq` stops early, and A3n survives the lost rounds.
+
+| Fault | Proofs that fail | Made false |
+| --- | --- | --- |
+| `Lowered.rounds` is `L - 1` in place of `L + 1` | `table_eq`, which every theorem but A3n uses | A1, on `S = map f (pure 0)` |
+| `nullableTable` starts at `true` | `nullable_eq`, `nullable_of_prod`, `nullable_iff` | A1, on `S = ref S` |
+| `seqProductive` accepts an empty class | `seqProductive_iff` | A2, on `S = term {}` |
+| `reachableTable` leaves out the start | `reachable_eq`, `reachable_row`, `A2r_reachable_holds` | A2r, at any start |
+| `firstSeq` stops at a nullable node | `firstSeq_mono`, `A3_first_complete_holds`, `A4_first_sound_holds` | A3, on `S -> A b`, `A -> ε \| a` |
 
 A missing run of these is not a finding against the implementer.
+
+## Task review
+
+Codex reviewed the first version at `8c0a8c0` (`my4t1p3r-79046z`). It
+checked the module and its axioms in Lean and found nothing wrong in the
+proofs.
+- F1: the coordinator confirms Lean before the launch.
+- F2: the task tells today's oracle checks from the planned comparison with
+  Lean.
+- F3: C6 updates the dossier's account of generated constants.
+- F4: the summary of the proofs is exact, and the table of faults says what
+  each makes false.
+- F5: the checks table names the source scan, the agreed axioms and the
+  committed parses.
+- F6: A1 gains an example for the other direction.
+- F7: C5 tells the fixtures that must fail from those that must pass.
 
 ## Rules
 
