@@ -66,15 +66,7 @@ the usual gates. AGENTS.md states the forward order, which now
 includes the proof tranches P-b to P-h, the differential link T05
 after T04e, and the Retrosheet spike before T06.
 
-1. The `indexTable` lemma. The owner approved `indexTable` on
-   2026-12-25 tested equal to `valueAt` and not proved. Prove the step
-   in Lean: a bucketing that preserves row order, and sends every id to
-   the bucket its hash names, answers as `valueAt` does. Fold it into
-   P-b if it fits, else give it a small proof task of its own. It also
-   sets the pattern for later refinements, such as the parser lookup
-   T06 measures: the approved definition stays unedited, and the fast
-   form is proved or tested equal beside it.
-2. Balance `string`. `string(text)` nests one node per code point, so
+1. Balance `string`. `string(text)` nests one node per code point, so
    the analyses' fixpoints converge only after rounds proportional to
    the literal's length; the measurements are under "Long literals" in
    `docs/landings.md`. Build the sequence in balanced rounds with the
@@ -83,7 +75,7 @@ after T04e, and the Retrosheet spike before T06.
    denotes the same strings and values. Node ids inside string
    literals change shape; nothing published depends on them yet. This
    settles the owner's "decide before 1.0" item.
-3. Tighten the layer gate, before the rendering tranche. The standing
+2. Tighten the layer gate, before the rendering tranche. The standing
    note is under "Open items" below: AGENTS.md lets Format import only
    the result types of Features, while `eslint.layers.json` allows any
    import. Format imports nothing from Features today, so the gate can
@@ -93,7 +85,7 @@ after T04e, and the Retrosheet spike before T06.
    `src/format/sortedSearch.ts`, against Domain's `Natural` and
    `Stack`): Domain, or a base layer the owner approves. Update
    `docs/diagrams/layers.ts` and the drawing with the config.
-4. Read the missing prior art. What the deployed tools themselves
+3. Read the missing prior art. What the deployed tools themselves
    claim about expected sets is now recorded in
    `docs/references/expected-next-prior-art.md` (2026-12-25). Still
    owed, from the book itself: Grune and Jacobs, section 16.6.3,
@@ -101,7 +93,7 @@ after T04e, and the Retrosheet spike before T06.
    treatment of expected-next, read for content, so that what heald
    claims as novel in P5 rests on a reading of the section. Record the
    result in `docs/references/parsing-sources.md`, entry 11.
-5. A Retrosheet-scale spike, after T04e and before T06. Build a
+4. A Retrosheet-scale spike, after T04e and before T06. Build a
    realistic full event-field grammar from fourth-out's reference (the
    section below) as scratch test material, run `check` on it, and
    measure the node count, `check`'s time, and how much hand

@@ -803,6 +803,21 @@ string literals at first, which no proof module may. The document tests
 found them, and the next proof task runs those tests before the long proofs
 run.
 
+P-b2 (`docs/plans/2026-12-26-pb2-index-task.md`) landed on 2026-12-26 as
+`89e568b`, in session `my4x7wsx-x53rk4`. Codex implemented, and Claude reviewed.
+It adds the statement I1 to the design as block 14, approved by the owner on
+2026-12-26, and proves it: reading a node from the bucket of its own hash
+answers as reading the whole table does. The approved `Table.valueAt` is
+unedited, and the fast lookup stands beside it, which is the pattern for
+later refinements. CI ran the landed files in run 52011275420, and every planted
+fault is caught.
+
+The task review found that the tests see the lookup's answers and not its
+buckets. With each row stored twice, the lookup's eight tests pass, and so do
+the 4,095 tests of K4 to K6 in the default suite. The design and the dossier
+say so. The edits came as a patch, since a new Statement block moves about
+sixty pinned counts and four committed parses.
+
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and
 reported the owner's approval.
