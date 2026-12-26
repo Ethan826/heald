@@ -302,11 +302,16 @@ item's record is in `docs/landings.md` or under "Open items" above:
 - A formatting rule for spacing around operators and for indentation
   (`@stylistic/space-infix-ops`, or a formatter check).
 - A named-identity-values rule, so a bare `[]` or `""` fails the lint
-  rather than review.
+  rather than review. The Skills session reports (2026-12-25) that this
+  exists upstream as `rigor/named-values` in the TypeScript core
+  profile, unreleased; vendor it when released, and fix the nine bare
+  `[]` under "Open items" in the same change.
 - The gate-integrity shell rule: a script that deletes a directory is
   also run with its setup made to fail.
-- The root-only clean in `check-axioms.sh`, which retires the
-  `proofs/bin/lake` shim when it arrives by re-vendoring.
+- Settled, removed from the asks (2026-12-25): the root-only clean in
+  `check-axioms.sh` shipped in skills v2.2.0, heald's vendored copy
+  removes only `.lake/build`, and the `proofs/bin/lake` shim is
+  already gone from the repository.
 
 The skill-level updates from the owner's 2026-12-25 review (timing
 gates, proof scheduling, digest inventories and the rest) are a
