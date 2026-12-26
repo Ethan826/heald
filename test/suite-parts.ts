@@ -31,5 +31,6 @@ export const partFiles = {
   "exhaustive:k10-o1": [
     "k10-e0", "k10-e1", "k10-e2", "k10-e3", "k10-e4", "k10-e5",
     "k10-e6", "k10-e7", "o1-a", "o1-b", "o1-c", "o1-d",
+    "k6-e0", "k6-e1", "k6-e2", "k6-e3",
   ].map(oracle),
 }

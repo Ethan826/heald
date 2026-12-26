@@ -15,7 +15,7 @@ it("the Node gate checks each O3 context batch exactly once", () => {
     file: "test/oracle/o3-separators.test.ts", name: "O3 context [0, 1)",
   }
   const expected = expectedBatches("node")
-  expect(expected).toHaveLength(863)
+  expect(expected).toHaveLength(1_044)
   const others = expected.filter((batch) => key(batch) !== key(context))
   expect(batchErrors("node", others)).toEqual([
     "missing: test/oracle/o3-separators.test.ts: O3 context [0, 1)",
@@ -127,6 +127,63 @@ it("reports missing and repeated family R registrations in Bun and Node",
         .toEqual([unexpected({ file, name: replay })])
     }
   })
+
+it("pins K5 and K6 batch ranges and closing tests in their commands", () => {
+  const groups = [
+    ["node", "K5 E", 169, "K5 E [0, 1000)", "K5 E [168000, 168510)"],
+    ["node", "K5 R", 10, "K5 R [0, 200)", "K5 R [1800, 2000)"],
+    ["fast", "K5 E", 169, "K5 E [0, 1000)", "K5 E [168000, 168510)"],
+    ["fast", "K5 R", 10, "K5 R [0, 200)", "K5 R [1800, 2000)"],
+    ["fast", "K6 R", 2_033, "K6 R [0, 1)", "K6 R [1999, 2000)"],
+    ["fast", "K6 E", 110, "K6 E [0, 100)", "K6 E [10900, 10914)"],
+    [partK10O1, "K6 E", 1_686, "K6 E [0, 100)", "K6 E [168500, 168510)"],
+    ["exhaustive", "K6 E", 1_686, "K6 E [0, 100)", "K6 E [168500, 168510)"],
+  ] as const
+  for (const [command, prefix, count, first, last] of groups) {
+    const expected = expectedBatches(command)
+    const batches = expected
+      .filter(({ name }) => name.startsWith(`${prefix} [`))
+    expect(batches).toHaveLength(count)
+    expect(batches.at(0)?.name).toBe(first)
+    expect(batches.at(-1)?.name).toBe(last)
+    const totals = expected.filter(({ name }) =>
+      name.startsWith(`${prefix} `) && name.includes("totals"))
+    const wanted = prefix.startsWith("K5") ? [`${prefix} totals`]
+      : [0, 1, 2, 3].map((worker) =>
+        `${prefix}${prefix === "K6 E" && command === "fast" ? " sample" : ""}`
+        + ` totals ${String(worker)}`)
+    expect(totals.map(({ name }) => name)).toEqual(wanted)
+    const [example] = batches
+    assert(example !== undefined)
+    expect(batches.every(({ name }) => isBatch(name))).toBe(true)
+    for (const entry of [example, ...totals]) {
+      expect(isBatch(entry.name)).toBe(true)
+      expect(batchErrors(command, expected.filter(item => item !== entry)))
+        .toEqual([missingError(entry)])
+      expect(batchErrors(command, [...expected, entry]))
+        .toEqual([unexpected(entry)])
+    }
+  }
+})
+
+it("requires every K6 R word range on its grammar's worker", () => {
+  const expected = expectedBatches("fast")
+  const file = "test/oracle/k6-r2.test.ts"
+  const names = [
+    "K6 R [382, 383) words [0, 256)", "K6 R [382, 383) words [256, 512)",
+    "K6 R [382, 383) words [512, 768)", "K6 R [382, 383) words [768, 1024)",
+  ]
+  expect(expected.filter(({ name }) => name.startsWith("K6 R [382, 383)")))
+    .toEqual(names.map(name => ({ file, name })))
+  for (const name of names) {
+    const batch = { file, name }
+    expect(isBatch(name)).toBe(true)
+    expect(batchErrors("fast", expected.filter(item => item.name !== name)))
+      .toEqual([missingError(batch)])
+    expect(batchErrors("fast", [...expected, batch]))
+      .toEqual([unexpected(batch)])
+  }
+})
 
 it("pins the K4 and rehearsal registrations independently in both commands",
   () => {

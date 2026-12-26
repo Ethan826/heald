@@ -24,6 +24,7 @@ export const sampleOrdinals = familyOrdinals.filter((ordinal) => {
 /** Batch widths sized for the six-second margin in CI. */
 export const widths = {
   o1: 250, k10: 50, o3: 10, differential: 2, k4E: 1_000, k4R: 200,
+  k5E: 1_000, k5R: 200, k6E: 100,
 }
 
 /** Consecutive half-open ranges, including a possibly short last batch. */

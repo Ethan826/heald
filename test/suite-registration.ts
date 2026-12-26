@@ -1,4 +1,5 @@
 import { Result, Schema } from "effect"
+import { k6RBatches, k6RBatchName } from "./oracle/k6-r-batch-plan.ts"
 import { batchName, familySize, ranges, sampleGroups, widths,
 } from "./oracle/populations.ts"
 import {
@@ -25,6 +26,11 @@ const registrations = (oracle: string, size: number, width: number,
     name: batchName(oracle, from, to),
   }))
 
+const workerTotals = (oracle: string, files: ReadonlyArray<string>) =>
+  files.map((file, worker) => ({
+    file, name: `${oracle} totals ${String(worker)}`,
+  }))
+
 const sharedBatches = [
   ...registrations("O3 context", 625, 1, [oracleFile("o3-separators")]),
   ...registrations("O3 differential fixture", 24, 1, [oracleFile("o3-reuse")]),
@@ -38,6 +44,10 @@ const sharedBatches = [
   ...registrations("K4 R", 2_000, widths.k4R, [oracleFile("k4")]),
   { file: oracleFile("k4"), name: "K4 E totals" },
   { file: oracleFile("k4"), name: "K4 R totals" },
+  ...registrations("K5 E", familySize, widths.k5E, [oracleFile("k5")]),
+  ...registrations("K5 R", 2_000, widths.k5R, [oracleFile("k5")]),
+  { file: oracleFile("k5"), name: "K5 E totals" },
+  { file: oracleFile("k5"), name: "K5 R totals" },
   ...registrations("O3 rehearsal", 100, 20, [oracleFile("o3-rehearsal")]),
 ]
 
@@ -45,10 +55,14 @@ const o1Workers = ["a", "b", "c", "d"].map((letter) =>
   oracleFile(`o1-${letter}`))
 const k10Workers = workers("k10-e", 8)
 const o3Workers = workers("o3-e", 8)
+const k6EWorkers = workers("k6-e", 4)
+const k6RWorkers = workers("k6-r", 4)
 const exhaustiveBatches = [
   ...registrations("O1", familySize, widths.o1, o1Workers),
   ...registrations("K10 E", familySize, widths.k10, k10Workers),
   ...registrations("O3", familySize, widths.o3, o3Workers),
+  ...registrations("K6 E", familySize, widths.k6E, k6EWorkers),
+  ...workerTotals("K6 E", k6EWorkers),
 ]
 
 /** R5: the required completed batches, with independently pinned sizes. */
@@ -61,6 +75,13 @@ export const expectedBatches = (command: Command):
     ...registrations("K10 E", 10_914, widths.k10, sample),
     ...registrations("O3", 10_914, widths.o3, sample),
     ...registrations("O3 differential", 10_914, widths.differential, sample),
+    ...registrations("K6 E", 10_914, widths.k6E, sample),
+    ...workerTotals("K6 E sample", sample),
+    ...k6RBatches.map(batch => ({
+      file: oracleFile(`k6-r${String(batch.ordinal % sampleGroups)}`),
+      name: k6RBatchName(batch),
+    })),
+    ...workerTotals("K6 R", k6RWorkers),
     ...rBatches.map((batch) => ({ file: oracleFile("k10-r"),
       name: rBatchName(batch) })),
     ...sharedBatches,
@@ -73,8 +94,9 @@ export const expectedBatches = (command: Command):
 export const isBatch = (name: string): boolean =>
   /^(O1|K10 E|K10 R|O3(?: differential(?: fixture| catalog)?| context)?) \[/
     .test(name) || /^(R corpus|R replay) \[/.test(name) ||
-  /^(K4 [ER]|O3 rehearsal) \[/.test(name) ||
-  name === "K4 E totals" || name === "K4 R totals" ||
+  /^(K[456] [ER]|O3 rehearsal) \[/.test(name) ||
+  /^K[45] [ER] totals$/.test(name) ||
+  /^K6 (E(?: sample)?|R) totals [0-3]$/.test(name) ||
   name === "R corpus totals" || name === "R replay order and seeds"
 
 const key = ({ file, name }: Registration): string => `${file}: ${name}`
@@ -103,7 +125,7 @@ const batchesIn = (files: ReadonlyArray<string>) =>
 const assignedFiles = {
   "exhaustive:o3-a": o3Workers.slice(0, 4),
   "exhaustive:o3-b": o3Workers.slice(4),
-  "exhaustive:k10-o1": [...k10Workers, ...o1Workers],
+  "exhaustive:k10-o1": [...k10Workers, ...o1Workers, ...k6EWorkers],
 }
 
 /** Check complete exhaustive coverage and the assignment to each part. */

@@ -54,6 +54,8 @@ const fastFiles = [
   "test/features/analysis-directed.test.ts",
   "test/features/analysis-structure.test.ts",
   "test/features/analysis-types.test.ts",
+  "test/features/first-follow.test.ts",
+  "test/features/lookahead-order.test.ts",
   "test/features/sequence-analysis.test.ts",
   "test/features/support.test.ts",
   "test/domain/tree.test.ts",
@@ -77,6 +79,8 @@ const fastFiles = [
   "test/oracle/exhaustive.test.ts",
   "test/oracle/families-r.test.ts",
   "test/oracle/families.test.ts",
+  "test/oracle/first-follow-comparisons.test.ts",
+  "test/oracle/first-follow-evidence.test.ts",
   "test/oracle/inputs.test.ts",
   "test/oracle/k10-catalog.test.ts",
   "test/oracle/k10-r.test.ts",
@@ -84,6 +88,10 @@ const fastFiles = [
   "test/oracle/k10.test.ts",
   "test/oracle/k4-compare.test.ts",
   "test/oracle/k4.test.ts",
+  "test/oracle/k5.test.ts",
+  "test/oracle/k6-r-batch-plan.test.ts",
+  "test/oracle/k6-r0.test.ts", "test/oracle/k6-r1.test.ts",
+  "test/oracle/k6-r2.test.ts", "test/oracle/k6-r3.test.ts",
   "test/oracle/members.test.ts",
   "test/oracle/o1-rehearsal.test.ts",
   "test/oracle/o3-population.test.ts",
@@ -117,14 +125,16 @@ export const exhaustiveFiles = [
   ...["a", "b", "c", "d"].map((letter) => oracle(`o1-${letter}`)),
   ...Array.from({ length: 8 }, (_, index) => oracle(`k10-e${String(index)}`)),
   ...Array.from({ length: 8 }, (_, index) => oracle(`o3-e${String(index)}`)),
+  "test/oracle/k6-e0.test.ts", "test/oracle/k6-e1.test.ts",
+  "test/oracle/k6-e2.test.ts", "test/oracle/k6-e3.test.ts",
 ]
 
 const nodeOnlyFiles = ["test/node/runtime.test.ts"]
-
-// Node runs the fast tests except the five population workers.
+// Node runs the fast tests except the sample, K10 R and K6 R workers.
 const nodeExcludedFiles = [
   oracle("sample-0"), oracle("sample-1"), oracle("sample-2"),
   oracle("sample-3"), oracle("k10-r"),
+  oracle("k6-r0"), oracle("k6-r1"), oracle("k6-r2"), oracle("k6-r3"),
 ]
 
 /**
@@ -160,14 +170,16 @@ const namedFast = [oracle("sample-0"), oracle("sample-1"), oracle("sample-2"),
   oracle("sample-3"), oracle("sample"), oracle("o3-reuse"), oracle("k10-r"),
   oracle("o1-rehearsal"), oracle("k10-rehearsal"), oracle("o3-rehearsal"),
   oracle("oracle-catalog"), oracle("k10-catalog"), oracle("o3-separators"),
-  oracle("families-r"), oracle("k4"), "test/suite-batches.test.ts",
+  oracle("families-r"), oracle("k4"), oracle("k5"), oracle("k6-r0"),
+  oracle("k6-r1"), oracle("k6-r2"), oracle("k6-r3"),
+  "test/suite-batches.test.ts",
   "test/suite-gates.test.ts"]
 
 const namedExhaustive = ["o1-a", "o1-b", "o1-c", "o1-d", "k10-e0",
   "k10-e1", "k10-e2", "k10-e3", "k10-e4", "k10-e5", "k10-e6", "k10-e7",
   "o3-e0", "o3-e1", "o3-e2", "o3-e3", "o3-e4", "o3-e5", "o3-e6", "o3-e7",
+  "k6-e0", "k6-e1", "k6-e2", "k6-e3",
 ].map(oracle)
-
 const namedNode = [
   "test/format/position.test.ts", "test/format/chars.test.ts",
   "test/catalog/size.test.ts", "test/domain/stack.test.ts",
@@ -222,10 +234,10 @@ export const partitionErrors = (files: ReadonlyArray<string>,
   errors.push(...fileErrors("node exclusion", [
     oracle("sample-0"), oracle("sample-1"), oracle("sample-2"),
     oracle("sample-3"), oracle("k10-r"),
+    oracle("k6-r0"), oracle("k6-r1"), oracle("k6-r2"), oracle("k6-r3"),
   ], nodeExcluded))
   errors.push(...fileErrors("node-only file",
     ["test/node/runtime.test.ts"], nodeOnly))
-
   const expectedNode = new Set(nodeOnly)
   for (const file of fast) {
     if (!nodeExcluded.includes(file)) expectedNode.add(file)
