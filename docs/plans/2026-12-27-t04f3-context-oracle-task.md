@@ -46,7 +46,7 @@ registrations this follows; and the skills `effect-v4`,
 
 ```ts
 interface Context<T> {
-  /** The marked word, or none when it is longer than `most`. */
+  /** The marked word, or none when it has more than `most` entries. */
   readonly word: (most: Natural) => Option.Option<ReadonlyArray<Marked<T>>>
 }
 
@@ -65,11 +65,22 @@ declare const acceptsContext: <T, C>(
   algebra: TerminalAlgebra<T, C>, lowered: Lowered<C>, node: NodeId,
   lookahead: Lookahead<T>, word: ReadonlyArray<Marked<T>>,
 ) => boolean
+
+declare const rewriteContexts: <T, C>(
+  algebra: TerminalAlgebra<T, C>, lowered: Lowered<C>,
+  alphabet: ReadonlyArray<T>,
+  limits: { readonly symbols: number; readonly forms: number },
+) => {
+  readonly closed: boolean
+  readonly shows: (node: NodeId, lookahead: Lookahead<T>) => boolean
+}
 ```
 
 `Lookahead` is the tagged type of `src/domain/Refusal.ts`. End of input is never
 an absent token, since `undefined` can be a token. `Marked<T>` tells the hole
-from every token by a tag, and never by a value that a token could have.
+from every token by a tag, and never by a value that a token could have. `most`
+is at most 1,000,000. A larger one is outside the domain, since an array holds
+fewer than 2^32 entries.
 
 ### C2. The procedure
 
@@ -96,8 +107,10 @@ The number of nodes is not a bound: C6 has a form of 13 rows that takes 24.
 
 ### C3. Predictions
 
-For a production `p` add a start `probe -> mark p.rhs`, with `probe` and `mark`
-outside `U`, and ask step 6 about `mark`. A token follows `mark` exactly when
+For a production `p` add a start `probe -> mark p.rhs`, and ask step 6 about
+`mark`. `probe` and `mark` are symbols of a kind of their own, told from a node
+by a tag. So no node id can equal them, also none in a production that a caller
+wrote and the grammar does not have. A token follows `mark` exactly when
 the right-hand side derives a word that begins with it. End of input follows
 `mark` exactly when the right-hand side derives the empty word.
 
@@ -112,9 +125,16 @@ two modules.
 
 A pair keeps the first way it was found, as links to the pairs it came from and
 never as a joined list. On a chain of rules that each use the next one twice, a
-word doubles with every rule: 25 rules gave one of four million tokens. `word`
-walks the links with a list of its own and gives none as soon as the word passes
-`most`. No call chain grows with the grammar or the word.
+word doubles with every rule: 25 rules gave one of four million tokens. Each
+link also holds the length of its word, which stops growing at 1,000,001.
+`word` gives none at once when that length is over `most`. Otherwise it walks
+the links with a list of its own. No call chain grows with the grammar or the
+word.
+
+A pair whose word is empty holds no links, and joining an empty word to another
+gives the other's links. So each join has two parts that are not empty, and a word of
+`k` entries has `2k - 1` links. Without this the same chain over `pure` has a
+word of one entry and millions of links.
 
 ### C5. Checking a word
 
@@ -150,28 +170,49 @@ C7 for the two in `predicts`.
 | `S = ref X`, no `X` | `X` | end | an undefined node refused |
 | the same | `Z` | none | an unknown node taken as reached |
 | `S = a`, `N` empty and named by no rule | `N` | none | reach ignored |
-| `S = a`, `N` a choice of nothing, named by no rule | `N` | none | a row without productions left out of `U` |
+| `S = a`, `N` a choice of nothing, named by no rule | `N` | none | a failure where a row has no production, which the prototype had. A row silently left out of `U` gives the same answer |
 | `S = many N`, `N = a` | `N` | `a`, end | the repetition dropped |
 | `S = R b`, `R = many N`, `N = a` | `N` | `a`, `b` | the same |
-| the same | `R` | `b` | the state after the repetition lost |
+| the same | `R` | `b` | the whole repetition refused as the hole. It does not show that the repetition is there |
 | `S = R b`, `R = many N`, `N = ref N` | `N` | `b` | the same |
 | `S = many X`, no `X` | `X` | end | the same |
 | `T1` to `T10`, each a reference to the next, `T10` empty or `T1 H`, `S = ref T1` | `H` | end | rounds stopped at the number of nodes |
+| the start has no row, `A` empty | the start | end | an absent start refused |
+| `S = N E`, `N` empty, `E = a`, asked with new ids that have a field more | `N` | `a` | ids by identity |
+| the same, asked for `N` with a path | that id | none | ids by rule alone |
 | `S = N E`, `E` the class of the token `undefined`, `N` empty | `N` | that token, and not end | an absent token read as end of input |
 
 Also by hand:
 
 - `acceptsContext` takes `a hole` and `hole` for `S = many a` at `S` with end of
-  input, and `hole` for `S = ref X` at `X`. It refuses a word with no hole, both
-  `a` with the token `a` and the empty word with end of input, at a node that no
-  rule names. It refuses two holes, a wrong next token, a token after the hole
-  for end of input, and a word the grammar does not derive.
+  input, and `hole` for `S = ref X` at `X`. For `S = N E` with `N` empty and
+  `E = a` it takes `hole a` at `N` and refuses `a`. For `S = ref N` it takes
+  `hole` with end of input and refuses the empty word. In both the grammar
+  derives the word without the hole. Each other refusal differs from an accepted
+  word in one condition alone: two holes where the grammar derives both, a next
+  token that the grammar derives and that is not the lookahead, a token after
+  the hole for end of input that the grammar derives, and a right hole in a word
+  that it does not derive.
+- A token of the right kind with another payload follows `N` there, and is the
+  very object in the word.
 - With 60 rules that each use the next one twice, before `a`, the context of
-  the node in front is found, and `word` gives none for 12.
+  the node in front is found, and `word` gives none for 12. Over `pure` in place
+  of `a` the word is the hole alone. The walk visits no link in the first case
+  and one in the second, counted by `countStep`.
+- For the word `a a hole`, `word` gives it for 3 and none for 2, and the same
+  again when asked again.
 - `predicts`, for `S = a | A b`, `A` empty or `c`: the first alternative by `a`
-  alone, the second by `b` and `c`, the empty one of `A` by `b` alone. No
-  production of an unreachable `A = pure` is predicted. A production whose
-  right-hand side is unproductive is predicted by nothing.
+  alone, the second by `b` and `c`, the empty one of `A` by `b` alone. For
+  `S = ref N`, `N` empty, both by end of input alone. An unreachable `A = pure`
+  is predicted by nothing, and an unreachable `A = b` by `b`, as `PredictSpec`
+  has it. `P = B D` with `B = b` and `D = ref D` is predicted by nothing. So is a
+  production, written by the test, whose right-hand side is a node that the
+  grammar never names.
+- `rewriteContexts`: with a limit of three symbols `S = a a a` is closed and
+  `S = a a a a` is not. With a limit on forms equal to the number of forms the
+  grammar is closed, and with one less it is not. Two ways to one form add it
+  once. A node between two others is rewritten while they stand. The test
+  counts the steps of both new modules on one small form each, and pins them.
 
 ### C7. The generated runs
 
@@ -194,8 +235,14 @@ rewrites sentential forms directly from `[start]`, breadth first: each position
 from the left, each production in order, each kind in order where a class comes
 in. A form longer than six symbols is cut, and so is a new one once 3,000 are
 known. The grammar is closed if nothing was cut. A form with exactly one node
-shows a context. Every context shown must be one that the oracle finds. On a
-closed grammar the oracle finds no other.
+shows a context: that node, followed by the next kind, or by the end. Two forms
+are one when they agree symbol by symbol, nodes by rule and path and tokens by
+kind. The alphabet is each kind's sample, as for `O4 E`.
+
+The questions are each row's id with each sample and end of input. `Shown` counts
+those that rewriting shows, and the oracle must find each. `Confirmed negatives`
+counts the others on a closed grammar, and the oracle must find none. `Open`
+counts the others elsewhere, about which rewriting says nothing.
 
 The totals to pin, from the coordinator's trial. Report a difference; do not
 adjust to it.
@@ -216,8 +263,8 @@ by hand: `test/suite-selection.ts`, `test/oracle/populations.ts`,
 `test/suite-registration.ts` with `isBatch`, `test/oracle/limits.ts`,
 `test/suite-batches.test.ts` and `test/suite-counts.test.ts`.
 
-Count one step for each two pairs that composition tries to join, and each form
-taken from the rewriting's list. `derive` counts its own. The limits come from
+Count one step for each two pairs that composition tries to join, each link that
+`word` visits, and each form taken from the rewriting's list. `derive` counts its own. The limits come from
 the measured maxima, rounded as the others are.
 
 ### C8. The comparisons can fail
@@ -251,6 +298,16 @@ them. Run `bun run test:node` as well, on its own. It must pass. CI gives the
 evidence under Bun. The coordinator sets `ELAN_HOME` and confirms before the
 launch that Lean answers.
 
+## The source of the procedure
+
+Cutting a context-free grammar by a finite automaton is the construction of
+Bar-Hillel, Perles and Shamir (1961), checked in
+`docs/references/parsing-sources.md`, entry 20. The pairs of C2 are its triples
+`(i, node, j)` that derive some word. That such triples are found by adding facts
+until none is new is the usual test for productive symbols, as in the design's
+6.5. The marked occurrence, the automaton of three states and the probe of C3 are
+this project's own, and the review below covers them.
+
 ## The review of the procedure
 
 The coordinator wrote the procedure as a prototype on 2026-12-27, and an
@@ -278,6 +335,21 @@ the procedure. What it found in the prototype and the evidence is settled above:
 
 A negative answer about a repetition beside an unproductive node rests on the
 argument, the hand-written rows and the second method, which uses `followTable`.
+
+## Task review
+
+Codex reviewed the first version at `2a45421` (`my5h9rj2-kfkdzz`). It gave the
+same totals as C7's from its own checks, and found no fault in the procedure.
+- F1: `most` has a bound.
+- F2: `probe` and `mark` are no node ids, so nothing can equal them.
+- F3: empty words hold no links, links hold lengths, and a test counts the links
+  a walk visits.
+- F4: two rows say what they show and what they do not.
+- F5: the refusals start from words the grammar derives, and rows are added.
+- F6: `rewriteContexts` has a contract, its counts are defined, and its limits
+  and both step counts have tests.
+- F7: the coordinator gives Codex a Lean that answers, as for every task (C9).
+- F8: the construction has its source, in the references.
 
 ## Not here
 

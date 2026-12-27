@@ -328,9 +328,24 @@ Martin Dvorak and Jasmin Blanchette. "Closure Properties of General Grammars –
 
 ---
 
+## 20. Bar-Hillel, Perles and Shamir: a context-free grammar cut by a finite automaton
+
+Checked on 2026-12-27 by the coordinator, for task T04f3.
+
+**(a)** Yehoshua Bar-Hillel, M. Perles and E. Shamir. "On formal properties of simple phrase structure grammars." *Zeitschrift für Phonetik, Sprachwissenschaft und Kommunikationsforschung* 14, 1961, pp. 143–172. Read through Clemente Pasti, Andreas Opedal, Tiago Pimentel, Tim Vieira, Jason Eisner and Ryan Cotterell, "On the Intersection of Context-Free and Regular Languages", arXiv 2209.06809v2, 2023.
+
+**(b)**
+- https://arxiv.org/pdf/2209.06809v2 (text extracted; section 3 and Figure 2 read)
+
+**(c)** Section 3 says that the 1961 paper "showed how to construct a CFG G∩" whose language is the intersection of a grammar's with an automaton's. Figure 2, on the left, gives the rules. A nonterminal is a triple `(q0, X, qM)`. A production `X -> X1 ... XM` gives one rule for each choice of states between its symbols, an empty production gives `(q0, X, q0) -> ε`, and a terminal follows the arcs of the automaton. The original asks for an automaton without empty arcs. T04f3's pairs of states `(i, j)` for a node are the triples `(i, node, j)` that derive some word. Marking one occurrence of a node by a new terminal is not in the paper.
+
+**(d)** VERIFIED for the construction, through the secondary source. The 1961 paper itself was not read.
+
+---
+
 ## Tally
 
-- VERIFIED: 1, 2, 3, 5, 6, 7, 8, 9, 12, 13, 14, 16, 17, 18, 19. Items 1 and 9 are confirmed through secondary sources because the primary texts were not readable.
+- VERIFIED: 1, 2, 3, 5, 6, 7, 8, 9, 12, 13, 14, 16, 17, 18, 19, 20. Items 1, 9 and 20 are confirmed through secondary sources because the primary texts were not readable.
 - CORRECTED: 4.
 - Partly NOT FOUND:
   - Item 10: the claim that LL(1) grammars are unambiguous has no authoritative source.
