@@ -818,6 +818,27 @@ the 4,095 tests of K4 to K6 in the default suite. The design and the dossier
 say so. The edits came as a patch, since a new Statement block moves about
 sixty pinned counts and four committed parses.
 
+T04d1 (`docs/plans/2026-12-26-t04d1-cycles-items-task.md`) landed on
+2026-12-26 as `3b59d98`, in session `my508vfl-jlea5y`. Codex implemented and
+corrected, and Claude reviewed. On all 168,510 grammars of family E and all
+2,000 of family R, `leftCycles` reports each group of left calls that the
+oracle finds, once, with a shortest cycle: 118,535 cycles. Where a grammar has
+no cycle, the items of each row stand for its FIRST class. A6, A6s, A6c and A7
+are still to be proved.
+
+The first review found that two planted cycles had the wrong length, so no
+test of the comparison needed its check on edges. The coordinator's planted
+faults had shown it, and one correction closed it. All 45 faults are caught.
+CI ran the landed files in run 52028309414. At 3,170 nodes the cycles took 0.23
+seconds and the items 0.52, on a loaded machine.
+
+The task review found that Effect's sets compare every field of a node id,
+where heald compares its rule and path. No set or map in the analyses holds
+node ids as keys. The search for left calls grows as the cube of their depth:
+in the coordinator's trial of this code, a literal of 200 letters took 1.1
+seconds and one of 100 letters 0.15. The queued task on `string` removes
+that depth.
+
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and
 reported the owner's approval.

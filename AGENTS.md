@@ -19,14 +19,16 @@ FIRST tables (A1, A2, A2r, A3, A4, A3n) and the indexed lookup (I1).
 
 In `src/` are the Domain layer, the Format layer's start (code points,
 the string cursor, positions) and the first Features code: the
-lowering, then nullable, productive, reachable, FIRST and FOLLOW, each
-checked against independent oracles on the generated families E and R.
+lowering, then nullable, productive, reachable, FIRST, FOLLOW, left
+cycles and expectation items, each checked against independent oracles
+on the generated families E and R.
 `docs/landings.md` records every landed task. `docs/design-deltas.md`
 lists each departure from the design as approved. Open work and the
 queued tasks stay in `docs/backlog.md`, with the T04 split.
 
-P-b, the proofs of A1 to A4 and of I1, has landed. The order from here
-(owner, 2026-12-25): T04d1, P-c (A5, A7), T04d2, T04f3, T04e, P-d (A6, H1 to H3), P-e (U1), T05 beside
+T04d1, left cycles and items, has landed. The order from here (owner,
+2026-12-25): P-c (A5, A7), T04d2, T04f3, T04e, P-d (A6, H1 to H3),
+P-e (U1), T05 beside
 the Retrosheet spike, T06, P-f, rendering, T07, P-g, T09, P-h, T10.
 T05 lands before fourth-out depends on heald. The queued small tasks
 in `docs/backlog.md` run between slices.
