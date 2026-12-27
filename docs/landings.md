@@ -866,6 +866,26 @@ I2 is about equal tables. The TypeScript is to compare entries at their top
 node, and T04d2 must argue and test that entries which pass are equal trees.
 The early stop gets its row in `docs/design-deltas.md` when T04d2 lands.
 
+T04d2 (`docs/plans/2026-12-26-t04d2-hints-epsilon-task.md`) landed on
+2026-12-27 as `786a6f5`, in session `my5d8fhx-p81w9o`. Codex implemented and
+corrected, and Claude reviewed. On all 168,510 grammars of family E and all
+2,000 of family R, stopping early gives the same empty trees as every round.
+Each tree is a derivation that the oracle confirms, and in a grammar with no
+left cycle every nullable node has one. Of 89,579 pairs of alternatives, 7,962
+get a hint, and each is the one that a separate walk finds. H1 to H3 are still
+to be proved. CI ran the landed files in run 52065813717.
+
+The coordinator planted 64 faults, and 11 passed the tests that Codex first
+wrote. The task had listed faults for the code and too few for the comparisons
+that check it. With its five checks removed one at a time, the comparison of
+the two tables failed no test. One correction closed all 11, and the source
+did not change. At 3,170 nodes the empty trees took 57 ms, the median of five
+runs. The coordinator puts every round at about nine
+seconds, by an estimate from the smaller grammars.
+
+The task review found two tests that could not tell an early stop from every
+round. They now count the rounds by the reads of a shape.
+
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and
 reported the owner's approval.
