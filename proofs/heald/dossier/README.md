@@ -36,14 +36,16 @@ proved G1, G1L and G4 in `Heald/Theorems/Bridge.lean`. Task P-b1 proved
 A1, A2, A2r, A3, A4 and A3n in `Heald/Theorems/Tables.lean`.
 Task P-b2 proved I1 in the same module. Task P-c proved A7 and A5 there.
 Task P-i2 proved I2 in `Heald/Theorems/Tables.lean`.
+Task P-d proved A6s, A6c, A6, H1, H1l, H1c, H2, H2c, H2n, H2l, H3
+and H3k in `Heald/Theorems/Tables.lean`.
 `proofs/tools/Identity.lean` compares each theorem's type with its named
 proposition as a Lean expression.
 
 Every `bun run proofs` regenerates `axioms-report.txt` from
 `Heald/Axioms.lean` and compares it byte for byte. The report follows the
 order in `theorems.txt`. The theorems the proof modules prove occupy
-lines 1 to 19, the generated field accessors occupy lines 20 to 28,
-and the controls occupy lines 29 to 42.
+lines 1 to 31, the generated field accessors occupy lines 32 to 40,
+and the controls occupy lines 41 to 54.
 
 Each of the three laws depends on `propext`, `Classical.choice` and
 `Quot.sound`, the set approved in design 10.8.
@@ -96,6 +98,13 @@ A7 and A5 each depend on `propext`, `Classical.choice` and
 
 I2 depends on no axiom.
 
+Each of the twelve P-d theorems depends on `propext`, `Classical.choice`
+and `Quot.sound`. The coordinator traced these dependencies with
+`#print axioms` on 2026-12-27. Their statements use `LeftCalls`,
+`Admissible`, `Refusal.Holds` or `first`, which rest on `toCFG` or
+`Finset`, or their proofs use the earlier theorems that depend on
+those definitions.
+
 Every other statement in the table is proposed and unproved.
 
 ### Generated field accessors
@@ -115,15 +124,15 @@ not a theorem written by hand.
 
 | Accessor | Report line | Axioms the report names |
 | --- | --- | --- |
-| `Heald.Admissible.sound` | 20 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.productive` | 21 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.reachable` | 22 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.noLeftRec` | 23 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.ll1` | 24 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.NamesSound.names` | 25 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.start` | 26 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.refs` | 27 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.owned` | 28 | `propext`, `Quot.sound` |
+| `Heald.Admissible.sound` | 32 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.productive` | 33 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.reachable` | 34 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.noLeftRec` | 35 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.ll1` | 36 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.NamesSound.names` | 37 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.start` | 38 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.refs` | 39 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.owned` | 40 | `propext`, `Quot.sound` |
 
 An accessor's proof only takes a field from its argument, so these
 axioms come from the definitions its type mentions (`#print axioms`
@@ -311,14 +320,17 @@ controls, in
 [`docs/plans/2026-12-26-pc-witnesses.lean`](../../../docs/plans/2026-12-26-pc-witnesses.lean),
 whose header says how to check them.
 
+The coordinator checked P-d's grammar examples in Lean on 2026-12-27.
+Their proofs are in
+[`docs/plans/2026-12-27-pd-witnesses.lean`](../../../docs/plans/2026-12-27-pd-witnesses.lean).
+
 The controls that wait, and why:
 
-- `Admissible` for `S -> a R`, `R -> ε | b`, the C1 grammar of 8.1, the
-  grammar of 14.2 and a reduced JSON grammar: each needs H1, which is not
-  proved.
-- `Realized` for the C1 grammar, the grammar of 14.2 and the reduced
-  JSON grammar: those grammars have no Lean definition yet. They arrive
-  with their `Admissible` controls.
+- The P-d witnesses prove `Admissible` for `S -> a R`, `R -> ε | b`.
+  This becomes a control when the owner approves its statement.
+- The controls for the C1 grammar of 8.1, the grammar of 14.2 and the
+  reduced JSON grammar await their Lean definitions and then the owner's
+  approval of their statements.
 
 ## Files
 
@@ -366,22 +378,22 @@ distinct rule names for G2, G3 and G3c.
 | `A3_first_complete` | 11 | derived: [`A3_first_complete_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 13: `propext`, `Classical.choice`, `Quot.sound` | entry 3, section 2 | proved | The A3, A4 and A3n group's: `S -> A b`, `A -> ε \| a`. It separates this theorem from a FIRST that ignores nullable prefixes. |
 | `A4_first_sound` | 11 | derived: [`A4_first_sound_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 14: `propext`, `Classical.choice`, `Quot.sound` | entry 3, section 2 | proved | The group's: `S -> a D`, `D -> b D`. It separates this theorem from the variant without `AllProductive`. In the lowered `S -> A b`, `A -> ε \| a`, the form is well formed, every node is productive, and `first` at `S` is `{a, b}`. This meets A4's hypotheses. |
 | `A3n_first_needs_productive` | 11 | derived: [`A3n_first_needs_productive_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 15: `propext`, `Classical.choice`, `Quot.sound` | entry 3, section 2 | proved | The group's: `S -> a D`, `D -> b D`, which is this theorem's witness. |
-| `I1_index` | 14 | derived: [`I1_index_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 16: `propext`, `Quot.sound` | None. The proof uses Lean's `List.find?_filter`. | proved | With two rows for one id, reversing the bucket gives the later row, whereas the table gives the first. A bucket of another hash misses the row. A bucket that keeps one row loses a match when two ids share a hash. The coordinator checked these examples in Lean on 2026-12-26. |
+| `I1_index` | 14 | derived: [`I1_index_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 16: `propext`, `Quot.sound` | None. The proof uses Lean's `List.find?_filter`. | proved | When two rows share an id, the table gives the first row. A reversed bucket gives the later row. A bucket of another hash misses the row. A bucket that keeps one row loses a match when two ids share a hash. The coordinator checked these examples in Lean on 2026-12-26. |
 | `A5_follow` | 11 | derived: [`A5_follow_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 18: `propext`, `Classical.choice`, `Quot.sound` | entry 3, section 2 | proved | `S -> x A b \| y A c`, `A -> a \| ε`. Control `Closed_A5` covers closure. In the start `star f X` with no node `X`, end of input follows `X` (K4c). With `S = map f A` and `A` a terminal, end of input follows `A`. A table that never passes on what follows the whole misses it and can still satisfy the direction from the table to derivations. With `S = A b` and `A` the terminal `a`, only `b` follows `A`. A table that always passes on what follows the whole adds end of input and can still satisfy the direction from derivations to the table. Without `AllProductive`, take `S = a D` and `D = b D`. The table puts `b` after `a`, while the start derives no string of kinds. The form `S = A b` with `A` the terminal `a` is well formed, closed, wholly productive and has no left cycle, so it meets the hypotheses of A5 and A7 together. |
 | `I2_repeat_stops` | 15 | derived: [`I2_repeat_stops_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 19: none | Mathlib's `Function.iterate_fixed` with `Function.iterate_add_apply` for its own iteration | proved | Starting at 0 with the step `n + 1`, one round gives 1 and two give 2. The second round changes the result, so dropping the fixed-point condition makes the claim false. Starting at 0 with the step `min (n + 1) 1`, one round and three rounds both give 1 and meet both conditions of I2. Zero rounds give 0, so taking `j = 1` and `k = 0` makes the claim false without `j ≤ k`. The coordinator checked these examples in Lean on 2026-12-26. |
-| `A6_leftCycles_none` | 11 | unresolved | entry 10, section 4.3.3 (title only) | proposed | The A6, A6s and A6c group's: `S -> A S x \| y`, `A -> ε`. It separates this theorem from a search that ignores nullable prefixes. |
-| `A6s_leftCycles_sound` | 11 | unresolved | entry 10, section 4.3.3 (title only) | proposed | The group's example has a single left cycle and does not separate soundness from a weaker variant; no theorem-specific separating example yet. |
-| `A6c_leftCycles_cover` | 11 | unresolved | entry 10, section 4.3.3 (title only) | proposed | The group's example has a single left cycle and does not separate coverage from a weaker variant; no theorem-specific separating example yet. |
-| `A7_items` | 11 | derived: [`A7_items_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 17: `propext`, `Classical.choice`, `Quot.sound` | entry 12 (labels) | proved | A label over a nullable grammar. With `S = A b` and `A` matching only the empty input, a scan that stops after `A` gives `S` no item, while syntactic FIRST contains `b`. This separates A7 from the variant requiring only that each item stand for something. A label over `pure 0` shown as an item would stand for nothing, separating A7 from the variant requiring only the union. The well-formed, closed, productive form `S = A b` with `A` the terminal `a` has no left cycle and meets both A7's and A5's hypotheses. The proof leaves the hypothesis about left cycles unused. The owner approved the statement with that hypothesis, and `check` refuses grammars with left cycles. |
-| `H1_check_ok` | 11 | unresolved | entry 3: a table "if such a table exists" | proposed | The H1, H1l and H1c group's: `S -> a R`, `R -> ε \| b` accepted; `S -> a \| a b` refused; a reference built by another rule set refused with R8 (K18). They separate this theorem. |
-| `H1l_check_lowered` | 11 | unresolved | entry 3: a table "if such a table exists" | proposed | The group's examples concern acceptance only and say nothing of what `check` keeps; no theorem-specific separating example yet. |
-| `H1c_check_closed` | 11 | unresolved | entry 3: a table "if such a table exists" | proposed | The group's examples concern acceptance only and say nothing of closedness; no theorem-specific separating example yet. |
-| `H2_refusals_hold` | 11 | unresolved | none | proposed | The H2 group's: `oneOf(pure(1), pure(2))` conflicts on end of input. It does not separate this theorem from a weaker variant; no theorem-specific separating example yet. |
-| `H2c_conflicts_complete` | 11 | unresolved | none | proposed | The group's: `oneOf(pure(1), pure(2))` conflicts on end of input. It separates this theorem from a check that ignores end-of-input lookaheads. |
-| `H2n_nonproductive_complete` | 11 | unresolved | none | proposed | The group's example is a conflict and has no nonproductive node; no theorem-specific separating example yet. |
-| `H2l_leftRecursion_reported` | 11 | unresolved | none | proposed | The group's example is a conflict and has no left cycle; no theorem-specific separating example yet. |
-| `H3_factorHint_sound` | 11 | unresolved | none | proposed | The H3 and H3k group's: alternatives beginning with different rules that share a FIRST terminal get no hint. It separates this theorem. |
-| `H3k_hint_firstFirst` | 11 | unresolved | none | proposed | The group's: `zipRight(ref(A), pure(1))` against `zipRight(ref(A), pure(2))` with `A = pure(unit)` get no hint (K15). It separates this theorem. |
+| `A6_leftCycles_none` | 11 | derived: [`A6_leftCycles_none_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 22: `propext`, `Classical.choice`, `Quot.sound` | entry 10, section 4.3.3 (title only) | proved | The A6, A6s and A6c group's: `S -> A S x \| y`, `A -> ε`. It separates this theorem from a search that ignores nullable prefixes. |
+| `A6s_leftCycles_sound` | 11 | derived: [`A6s_leftCycles_sound_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 20: `propext`, `Classical.choice`, `Quot.sound` | entry 10, section 4.3.3 (title only) | proved | The grammar `S -> A S x \| y` with `A -> ε` gives a cycle. Its reversal has the same nodes and fails to follow the left calls. A check that requires only the right nodes would accept the reversed cycle. |
+| `A6c_leftCycles_cover` | 11 | derived: [`A6c_leftCycles_cover_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 21: `propext`, `Classical.choice`, `Quot.sound` | entry 10, section 4.3.3 (title only) | proved | `S -> S x \| T \| y`, `T -> T x \| z` gives two cycles. A search that stops at the first satisfies A6s and A6 but misses the group of `T`. |
+| `A7_items` | 11 | derived: [`A7_items_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 17: `propext`, `Classical.choice`, `Quot.sound` | entry 12 (labels) | proved | A label over a nullable grammar. With `S = A b` and `A` matching only the empty input, a scan that stops after `A` gives `S` no item, while syntactic FIRST contains `b`. This separates A7 from the variant requiring only that each item stand for something. A label over `pure 0` shown as an item would stand for nothing. A variant that checks only the union could still accept it. The well-formed, closed, productive form `S = A b` with `A` the terminal `a` has no left cycle and meets both A7's and A5's hypotheses. The proof leaves the hypothesis about left cycles unused. The owner approved the statement with that hypothesis, and `check` refuses grammars with left cycles. |
+| `H1_check_ok` | 11 | derived: [`H1_check_ok_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 23: `propext`, `Classical.choice`, `Quot.sound` | entry 3: a table "if such a table exists" | proved | H1 itself shows that the accepted grammar `S -> a R`, `R -> ε \| b` is admissible. The group's other examples are `S -> a \| a b`, which `check` refuses, and a reference built by another rule set, which `check` refuses with R8 (K18). `S -> a \| b \| b \| a` is inadmissible. |
+| `H1l_check_lowered` | 11 | derived: [`H1l_check_lowered_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 24: `propext`, `Classical.choice`, `Quot.sound` | entry 3: a table "if such a table exists" | proved | A `check` that keeps the lowered rows in another order accepts the same grammars and breaks H1l. |
+| `H1c_check_closed` | 11 | derived: [`H1c_check_closed_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 25: `propext`, `Classical.choice`, `Quot.sound` | entry 3: a table "if such a table exists" | proved | Take a grammar with start `S` and no rules. Its lowering is not closed. Both later stages return empty lists. A `check` without its first stage would keep it. |
+| `H2_refusals_hold` | 11 | derived: [`H2_refusals_hold_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 26: `propext`, `Classical.choice`, `Quot.sound` | none | proved | A `check` that adds a nonproductive refusal for `S` to every refusal list satisfies H2c, H2n and H2l but breaks H2. |
+| `H2c_conflicts_complete` | 11 | derived: [`H2c_conflicts_complete_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 27: `propext`, `Classical.choice`, `Quot.sound` | none | proved | The group's `oneOf(pure(1), pure(2))` conflicts on end of input. A check that ignores end of input misses it. `S -> a \| b \| b \| a` gives pairs (0,3) and (1,2). A `check` that stops at the first conflict satisfies H1 and H2 but breaks H2c. `S -> [ab] \| [abc]` gives one pair with `a` and `b` shared. Reporting a single lookahead for that pair also breaks H2c. |
+| `H2n_nonproductive_complete` | 11 | derived: [`H2n_nonproductive_complete_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 28: `propext`, `Classical.choice`, `Quot.sound` | none | proved | With `S -> a \| D` and `D` a sequence of two empty choices in `S`, three nodes are nonproductive. The sequence alone is reported. A `check` that looks only at rule roots misses all three because `S` is productive. |
+| `H2l_leftRecursion_reported` | 11 | derived: [`H2l_leftRecursion_reported_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 29: `propext`, `Classical.choice`, `Quot.sound` | none | proved | In A6c's grammar a `check` that reports just one of the two cycles satisfies H1 and H2 but breaks H2l. |
+| `H3_factorHint_sound` | 11 | derived: [`H3_factorHint_sound_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 30: `propext`, `Classical.choice`, `Quot.sound` | none | proved | The group's example gives no hint for alternatives beginning with different rules that share a FIRST terminal. For `S -> A c \| A d` with `A -> a`, the hint is `A`. With `A -> ε \| a` there is no hint. A rule that requires only a shared symbol would give a hint in both cases. |
+| `H3k_hint_firstFirst` | 11 | derived: [`H3k_hint_firstFirst_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 31: `propext`, `Classical.choice`, `Quot.sound` | none | proved | The group's `zipRight(ref(A), pure(1))` against `zipRight(ref(A), pure(2))` with `A = pure(unit)` yields no hint (K15). H3's grammar with `A -> a` gives a first/first conflict with hint `A`, so the theorem's condition is met. A `conflictKind` that gives first/follow for two nonnullable alternatives satisfies H1 to H3 but breaks H3k. |
 | `U1_unambiguous` | 12 | unresolved | entry 2 proves well-typed grammars unambiguous in its own type system; entry 10 NOT FOUND for LL(1) | proposed | `S -> a \| a b` is unambiguous and not admissible. It separates this theorem from its converse. |
 | `P1_parse_not_stuck` | 12 | unresolved | entry 3 proves termination without fuel for its parser | proposed | The P1, P1f and P1p group's: K12; the grammar `pure(0)` on the empty input needs both steps of its fuel of 2 (M23). It separates this theorem from a smaller fuel bound. |
 | `P1f_fuel` | 12 | unresolved | entry 3 proves termination without fuel for its parser | proposed | The group's example concerns the bound and says nothing of extra fuel; no theorem-specific separating example yet. |
@@ -413,6 +425,10 @@ distinct rule names for G2, G3 and G3c.
 | `L15_map_alt` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L16_seq_map_right` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 
+A6s proves that each reported cycle follows left calls. The theorem
+makes no claim about shortest length. The TypeScript test K8 checks
+shortest length on families E and R.
+
 ## Prior art
 
 Design section 10.9 compares heald with the verified LL(1) work in
@@ -439,7 +455,7 @@ what no proof covers and the check that covers it:
 
 | Gap | Covered by |
 | --- | --- |
-| TypeScript Features functions against their Lean counterparts | Differential tests on families E and R and the correspondence gate are planned. The current bounded checks are the K4 to K8 oracles. K6 checks that each follower seen in an oracle derivation of a short member appears in the TypeScript FOLLOW table. The reverse direction lies outside K6's coverage. K8 compares the lookaheads denoted by the items with the TypeScript FIRST table on grammars where its oracle finds no left cycle. Nothing compares TypeScript with Lean directly yet. |
+| TypeScript Features functions against their Lean counterparts | Differential tests on families E and R and the correspondence gate are planned. The current bounded checks are K4 to K8, K14 and O4. K6 checks that each follower seen in an oracle derivation of a short member appears in the TypeScript FOLLOW table. The reverse direction lies outside K6's coverage. K8 compares the lookaheads denoted by the items with the TypeScript FIRST table on grammars where its oracle finds no left cycle. Nothing compares TypeScript with Lean directly yet. |
 | `indexTable` against I1's buckets | `test/domain/index-table.test.ts` compares lookup answers with `valueAt`, and K4 to K6 exercise them through the analyses. These checks give bounded evidence about answers. The bucket contents and order are established by reading the grouping loop in `src/domain/Checked.ts`. |
 | Bounded unfolds where Lean recurses; persistent lists where Lean has `List` | the same checks; step-count tests (K12) |
 | Fuel saturation at `Number.MAX_SAFE_INTEGER` in TypeScript | argument: unreachable below nine quadrillion steps |
@@ -450,7 +466,7 @@ what no proof covers and the check that covers it:
 | Typed references in the record form (5.2) | the TypeScript compiler; the cross-rule example of 5.2 in the catalog |
 | Owners compared by identity in TypeScript and by number in Lean | R8 in both `check`s; the wire numbering (11.3); K18 |
 | Sharing of empty trees | equal results (D1); the allocation count of K14b |
-| Early stop for the empty-tree table | The planned TypeScript compares entries at their top node. Whether passing that comparison implies equality of the whole trees remains unproved. T04d2 will argue and test that implication. Until then the TypeScript makes no use of I2. |
+| Early stop for the empty-tree table | TypeScript's `epsilonTable` has stopped early since T04d2. That task argues that entries that pass the comparison are equal trees. K14 compares the table with the one after all `L + 1` rounds on families E and R. The comparison gives bounded evidence. The implication remains unproved. |
 | Fuel from the cursor's `bound` in place of the input length | internal, frozen cursors (7.4); theorem P1f; K17; K21 with M80 and M81 |
 | Immutability of a checked grammar | the builders' snapshots; K20 with M73 to M79; stated trust assumptions (11.7) |
 | User functions are pure and total | assumption (5.6) |

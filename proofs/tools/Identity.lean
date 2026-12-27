@@ -193,7 +193,19 @@ def proofModules : List ProofModule :=
                   (`Heald.I1_index_holds, `Heald.I1_index),
                   (`Heald.A7_items_holds, `Heald.A7_items),
                   (`Heald.A5_follow_holds, `Heald.A5_follow),
-                  (`Heald.I2_repeat_stops_holds, `Heald.I2_repeat_stops)] }]
+                  (`Heald.I2_repeat_stops_holds, `Heald.I2_repeat_stops),
+                  (`Heald.A6s_leftCycles_sound_holds, `Heald.A6s_leftCycles_sound),
+                  (`Heald.A6c_leftCycles_cover_holds, `Heald.A6c_leftCycles_cover),
+                  (`Heald.A6_leftCycles_none_holds, `Heald.A6_leftCycles_none),
+                  (`Heald.H1_check_ok_holds, `Heald.H1_check_ok),
+                  (`Heald.H1l_check_lowered_holds, `Heald.H1l_check_lowered),
+                  (`Heald.H1c_check_closed_holds, `Heald.H1c_check_closed),
+                  (`Heald.H2_refusals_hold_holds, `Heald.H2_refusals_hold),
+                  (`Heald.H2c_conflicts_complete_holds, `Heald.H2c_conflicts_complete),
+                  (`Heald.H2n_nonproductive_complete_holds, `Heald.H2n_nonproductive_complete),
+                  (`Heald.H2l_leftRecursion_reported_holds, `Heald.H2l_leftRecursion_reported),
+                  (`Heald.H3_factorHint_sound_holds, `Heald.H3_factorHint_sound),
+                  (`Heald.H3k_hint_firstFirst_holds, `Heald.H3k_hint_firstFirst)] }]
 
 /-- Each listed theorem of a table, with its module and the proposition it proves. -/
 def listedTheorems (table : List ProofModule) : List (Name × Name × Name) :=
