@@ -854,6 +854,18 @@ The statement stays as the owner approved it. A5 needs productive nodes, and
 `docs/plans/2026-12-26-pc-witnesses.lean` has a form that shows it, beside one
 that meets every hypothesis of both theorems.
 
+P-i2 (`docs/plans/2026-12-26-pi2-rounds-task.md`) landed on 2026-12-26 as
+`b66b6d6`, in session `my59wz1h-t18lpm`. Codex implemented, and Claude reviewed.
+It adds the statement I2 to the design as block 15, approved by the owner on
+2026-12-26, and proves it with no axiom: once a round of `repeatSteps` changes
+nothing, no later round does. T04d2 needs it, since its table of empty trees is
+to stop at the first such round. CI ran the landed files in run 52054678542, and
+every planted fault is caught.
+
+I2 is about equal tables. The TypeScript is to compare entries at their top
+node, and T04d2 must argue and test that entries which pass are equal trees.
+The early stop gets its row in `docs/design-deltas.md` when T04d2 lands.
+
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and
 reported the owner's approval.

@@ -11,12 +11,13 @@ how, this file wins.
 
 Status (2026-12-26): the owner approved the design,
 `docs/plans/2026-12-13-heald-design.md`, including the Lean statements
-and definitions in its section 10, on 2026-12-13, and the statement I1
-on 2026-12-26. The statements are in `proofs/heald` under the gates of `bun run proofs`. The proved theorems
+and definitions in its section 10, on 2026-12-13, and the statements I1
+and I2 on 2026-12-26. The statements are in `proofs/heald` under the gates of `bun run proofs`. The proved theorems
 are the laws (L7, L9, L13), the lowering (G2, G3, G3c), the bridge
 to Mathlib (G1, G1L, G4), the nullable, productive, reachable and
 FIRST tables (A1, A2, A2r, A3, A4, A3n), the indexed lookup (I1),
-FOLLOW (A5) and the expectation items (A7).
+FOLLOW (A5), the expectation items (A7) and the stop of repeated rounds
+(I2).
 
 In `src/` are the Domain layer, the Format layer's start (code points,
 the string cursor, positions) and the first Features code: the
@@ -27,7 +28,7 @@ on the generated families E and R.
 lists each departure from the design as approved. Open work and the
 queued tasks stay in `docs/backlog.md`, with the T04 split.
 
-P-c, the proofs of A5 and A7, has landed. The order from here (owner,
+P-i2, the proof of I2, has landed. The order from here (owner,
 2026-12-25): T04d2, T04f3, T04e, P-d (A6, H1 to H3),
 P-e (U1), T05 beside
 the Retrosheet spike, T06, P-f, rendering, T07, P-g, T09, P-h, T10.
