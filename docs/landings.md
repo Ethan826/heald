@@ -925,6 +925,20 @@ now but one, which can show only when `check` is wrong.
 `check` is slow on large grammars: `docs/backlog.md` has the times, for the
 Retrosheet spike.
 
+P-d (`docs/plans/2026-12-27-pd-check-proofs-task.md`) landed on 2026-12-27 as
+`56dac9d`, in session `my5tr2ql-jgiefj`. Codex implemented and corrected, and
+Claude reviewed. It proves twelve statements for the Lean definitions. `check`
+accepts exactly the admissible grammars, each refusal is true, and once names are
+sound no dead node and no cycle found goes unreported. Once the structure is
+sound too, no conflict does. A hint names a symbol that both alternatives begin
+with and that cannot match the empty input. The search for left cycles finds one
+in every group of nodes that has one. CI ran the landed files in run 52117851436, and
+every planted fault is caught.
+
+Three things stay open. Nothing says that a cycle is a shortest one, which K8
+tests in TypeScript. Nothing yet compares the TypeScript with Lean, which is
+T05. And U1, that an accepted grammar is unambiguous, is P-e.
+
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and
 reported the owner's approval.

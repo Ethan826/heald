@@ -140,6 +140,12 @@ is in the coordinator's checks folder (`T04/phase1-answer.md`). Decisions:
 
 ## Open items
 
+- A control for `Admissible` (P-d, 2026-12-27). H1 is proved, so `Admissible` for
+  `S -> a R`, `R -> ε | b` can join the fourteen approved controls. It is proved in
+  `docs/plans/2026-12-27-pd-witnesses.lean`. Its statement needs the owner. The
+  three other `Admissible` controls of the design's 10.8 also need Lean
+  definitions of their grammars.
+
 - `check` on a large grammar (measured on 2026-12-27, on a loaded machine, with
   the coordinator's draft of T04e over the landed analyses). A play grammar of
   1,640 nodes took 1.9 seconds, and one of 3,570 nodes 6.3. FOLLOW took 1.1 and 3.8
