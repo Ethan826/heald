@@ -57,3 +57,18 @@ export const nodeOf = <C>(symbol: ProductionSymbol<C>): Option.Option<NodeId> =>
     Node: ({ node }): Option.Option<NodeId> => Object.freeze(Option.some(node)),
     Class: () => Option.none<NodeId>(),
   })
+
+/**
+ * Apply the step exactly the given number of times, even if it returns
+ * the same value. A zero count returns the original value untouched.
+ * @mirrors Heald.repeatSteps
+ */
+export const repeatSteps = <V>(
+  step: (value: V) => V, count: Natural, initial: V,
+): V => {
+  const advance = (applied: Natural): Option.Option<readonly [Natural, Natural]> =>
+    applied >= count ? Option.none() : Option.some([applied, succ(applied)])
+  const apply = (value: V): V => step(value)
+  // The number of applications remaining decreases by one per turn.
+  return Iterable.reduce(Iterable.unfold(zero, advance), initial, apply)
+}

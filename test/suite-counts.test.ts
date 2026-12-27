@@ -27,6 +27,8 @@ it("pins every kind and its rounded limit", () => {
     "K6 R": 31_000_000,
     "K8 E": 120_000,
     "K8 R": 48_000,
+    "K14 E": 110_000,
+    "K14 R": 43_000,
     "R corpus": 0,
     "R replay": 0,
   })
@@ -95,6 +97,7 @@ const kindsByWorker = [
   { worker: /\/k4\.test\.ts$/, kinds: ["K4 E", "K4 R"] },
   { worker: /\/k5\.test\.ts$/, kinds: ["K5 E", "K5 R"] },
   { worker: /\/k8\.test\.ts$/, kinds: ["K8 E", "K8 R"] },
+  { worker: /\/k14\.test\.ts$/, kinds: ["K14 E", "K14 R"] },
   { worker: /\/k6-e[0-3]\.test\.ts$/, kinds: ["K6 E"] },
   { worker: /\/k6-r[0-3]\.test\.ts$/, kinds: ["K6 R"] },
   { worker: /\/families-r\.test\.ts$/, kinds: ["R corpus", "R replay"] },
@@ -105,6 +108,7 @@ const kindsByWorker = [
 const expectedClosing = [
   "K4 E totals", "K4 R totals", "K5 E totals", "K5 R totals",
   "K8 E totals", "K8 R totals",
+  "K14 E totals", "K14 R totals",
   "K6 E totals 0", "K6 E totals 1", "K6 E totals 2", "K6 E totals 3",
   "K6 E sample totals 0", "K6 E sample totals 1", "K6 E sample totals 2",
   "K6 E sample totals 3",
