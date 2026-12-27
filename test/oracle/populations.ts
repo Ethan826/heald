@@ -26,6 +26,7 @@ export const widths = {
   o1: 250, k10: 50, o3: 10, differential: 2, k4E: 1_000, k4R: 200,
   k5E: 1_000, k5R: 200, k6E: 100, k8E: 1_000, k8R: 200,
   k14E: 1_000, k14R: 200,
+  o4E: 1_000, o4R: 200, o4Rewriting: 200,
 }
 
 /** Consecutive half-open ranges, including a possibly short last batch. */

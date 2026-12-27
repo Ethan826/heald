@@ -56,6 +56,12 @@ const sharedBatches = [
   ...registrations("K14 R", 2_000, widths.k14R, [oracleFile("k14")]),
   { file: oracleFile("k14"), name: "K14 E totals" },
   { file: oracleFile("k14"), name: "K14 R totals" },
+  ...registrations("O4 E", familySize, widths.o4E, [oracleFile("o4")]),
+  ...registrations("O4 R", 2_000, widths.o4R, [oracleFile("o4")]),
+  ...registrations("O4 rewriting", 10_914, widths.o4Rewriting, [oracleFile("o4")]),
+  { file: oracleFile("o4"), name: "O4 E totals" },
+  { file: oracleFile("o4"), name: "O4 R totals" },
+  { file: oracleFile("o4"), name: "O4 rewriting totals" },
   ...registrations("O3 rehearsal", 100, 20, [oracleFile("o3-rehearsal")]),
 ]
 
@@ -104,6 +110,7 @@ export const isBatch = (name: string): boolean =>
     .test(name) || /^(R corpus|R replay) \[/.test(name) ||
   /^(K(?:[4568]|14) [ER]|O3 rehearsal) \[/.test(name) ||
   /^K(?:[458]|14) [ER] totals$/.test(name) ||
+  /^O4 (?:[ER]|rewriting)(?: \[| totals$)/.test(name) ||
   /^K6 (E(?: sample)?|R) totals [0-3]$/.test(name) ||
   name === "R corpus totals" || name === "R replay order and seeds"
 
