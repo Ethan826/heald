@@ -908,4 +908,664 @@ theorem I1_index_holds : I1_index := by
   funext p
   by_cases h : p.1 = n <;> simp [h]
 
+/-- The lookaheads that a list of items stands for. -/
+private def cover {T K V : Type} [DecidableEq K] (g : Lowered T K V) (l : List (Item K)) :
+    Finset (Option K) :=
+  l.foldr (fun i acc => Item.denote g i ∪ acc) ∅
+
+/-- A lookahead is covered when one item stands for it. -/
+private theorem mem_cover {T K V : Type} [DecidableEq K] {g : Lowered T K V}
+    {l : List (Item K)} {la : Option K} : la ∈ cover g l ↔ ∃ i ∈ l, la ∈ Item.denote g i := by
+  unfold cover
+  induction l with
+  | nil => simp
+  | cons i l ih => simp [ih]
+
+/-- The kinds that a list of items stands for, without end of input. -/
+private def kindsOf {T K V : Type} [DecidableEq K] (g : Lowered T K V) (l : List (Item K)) :
+    Finset K :=
+  l.foldr (fun i acc => (match i with
+    | .cls c => c
+    | .label _ n => first g n
+    | .endOfInput => ∅) ∪ acc) ∅
+
+/-- They are the lookaheads covered that are kinds. -/
+private theorem mem_kindsOf {T K V : Type} [DecidableEq K] {g : Lowered T K V}
+    {l : List (Item K)} {k : K} : k ∈ kindsOf g l ↔ some k ∈ cover g l := by
+  unfold kindsOf cover
+  induction l with
+  | nil => simp
+  | cons i l ih =>
+    rw [List.foldr_cons, List.foldr_cons, Finset.mem_union, Finset.mem_union, ih]
+    cases i <;> simp [Item.denote]
+
+/-- One row of the items table. -/
+private def itemsRow {T K V : Type} [DecidableEq K] (g : Lowered T K V)
+    (f : NodeId → List (Item K)) (p : NodeId × Shape T K V) : List (Item K) :=
+  match p.2 with
+  | .label l _ => if first g p.1 = ∅ then [] else [.label l p.1]
+  | s => ((s.prods p.1).flatMap fun q => itemsSeq (nullable g) f q.rhs).eraseDups
+
+/-- `items` reads the finished table of these rows. -/
+private theorem items_eq {T K V : Type} [DecidableEq K] (g : Lowered T K V) (n : NodeId) :
+    items g n = (tableOf g [] (itemsRow g)).valueAt [] n := rfl
+
+/-- What holds of the default, and passes from one round to the next, holds of
+the finished table. -/
+private theorem rounds_keep {T K V α : Type} [DecidableEq K] [DecidableEq α] {g : Lowered T K V}
+    {d : α} {row : (NodeId → α) → NodeId × Shape T K V → α} (hwf : g.WF)
+    (P : NodeId → α → Prop) (hd : ∀ n, P n d)
+    (hrow : ∀ f : NodeId → α, (∀ n, P n (f n)) → ∀ p ∈ g.nodes, P p.1 (row f p)) (n : NodeId) :
+    P n ((tableOf g d row).valueAt d n) := by
+  unfold tableOf
+  rw [iterate_eq]
+  generalize g.rounds = j
+  induction j generalizing n with
+  | zero => rw [Function.iterate_zero, id, blank_valueAt]; exact hd n
+  | succ j ih =>
+    rw [Function.iterate_succ_apply']
+    by_cases hn : n ∈ g.ids
+    · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hn
+      rw [roundOf, valueAt_map hwf _ _ hp]
+      exact hrow _ ih p hp
+    · rw [roundOf, valueAt_absent _ _ hn]; exact hd n
+
+/-- The items of a sequence stand for its FIRST, read from what each node's items
+stand for. -/
+private theorem kind_itemsSeq {T K V : Type} [DecidableEq K] {g : Lowered T K V}
+    {N : NodeId → Bool} {f : NodeId → List (Item K)} {k : K} : ∀ α : List (Sym K),
+    some k ∈ cover g (itemsSeq N f α) ↔ k ∈ firstSeq N (fun m => kindsOf g (f m)) α
+  | [] => by simp [itemsSeq, firstSeq, cover]
+  | .terminal c :: _ => by
+    unfold itemsSeq firstSeq
+    split
+    · next h => simp [h, cover]
+    · simp [cover, Item.denote]
+  | .nonterminal m :: rest => by
+    have ih := kind_itemsSeq (g := g) (N := N) (f := f) (k := k) rest
+    rw [mem_cover] at ih
+    unfold itemsSeq firstSeq
+    rw [mem_cover]
+    simp only [List.mem_eraseDups, List.mem_append, Finset.mem_union, mem_kindsOf]
+    rw [mem_cover]
+    cases N m <;> simp_all [or_and_right, exists_or]
+
+/-- FIRST with each label's row read from the finished FIRST table. -/
+private def labelRow {T K V : Type} [DecidableEq K] (g : Lowered T K V)
+    (f : NodeId → Finset K) (p : NodeId × Shape T K V) : Finset K :=
+  match p.2 with
+  | .label _ _ => first g p.1
+  | _ => firstRow g f p
+
+/-- These rows grow. -/
+private theorem label_grows {T K V : Type} [DecidableEq K] (g : Lowered T K V) :
+    Grows ∅ (fun (k : K) a => k ∈ a) (labelRow g) := by
+  refine ⟨(first_grows g).1, (first_grows g).2.1, fun k f f' h p => ?_⟩
+  unfold labelRow
+  split
+  · exact id
+  · exact (first_grows g).2.2 k f f' h p
+
+/-- Reading the labels' rows from FIRST changes no row of it. -/
+private theorem label_table {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
+    (n : NodeId) : (tableOf g ∅ (labelRow g)).valueAt ∅ n = first g n := by
+  have into : ∀ {f : NodeId → Finset K} {k : K}, (∀ m, k ∈ f m → k ∈ first g m) →
+      ∀ p ∈ g.nodes, k ∈ firstRow g f p → k ∈ first g p.1 := by
+    intro f k hf p hp h
+    obtain ⟨q, hq, hk⟩ := mem_firstRow.mp h
+    rw [← lhs_of_mem hq]
+    exact first_of_prod hwf (mem_prods.mpr ⟨p, hp, hq⟩) (firstSeq_mono hf _ hk)
+  ext k
+  constructor
+  · refine least (label_grows g) hwf k (fun n => k ∈ first g n) ?_ n
+    intro f hf p hp h
+    unfold labelRow at h
+    split at h
+    · exact h
+    · exact into hf p hp h
+  · intro h
+    refine (least (first_grows g) hwf k
+      (fun n => k ∈ first g n ∧ k ∈ (tableOf g ∅ (labelRow g)).valueAt ∅ n) ?_ n h).2
+    intro f hf p hp h
+    have h₁ := into (fun m hm => (hf m hm).1) p hp h
+    refine ⟨h₁, ?_⟩
+    rw [row_eq (label_grows g) hwf hp]
+    unfold labelRow
+    split
+    · exact h₁
+    · exact (first_grows g).2.2 k f _ (fun m hm => (hf m hm).2) p h
+
+/-- Round by round, the items of a node stand for its entry in that table. -/
+private theorem kinds_of_items {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
+    (n : NodeId) : kindsOf g (items g n) = first g n := by
+  rw [← label_table hwf, items_eq]
+  unfold tableOf
+  rw [iterate_eq, iterate_eq]
+  generalize g.rounds = j
+  induction j generalizing n with
+  | zero => simp [blank_valueAt, kindsOf]
+  | succ j ih =>
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+    by_cases hn : n ∈ g.ids
+    · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hn
+      rw [roundOf, valueAt_map hwf _ _ hp, roundOf, valueAt_map hwf _ _ hp]
+      simp only [← funext ih]
+      ext k
+      rw [mem_kindsOf]
+      unfold itemsRow labelRow
+      split
+      · split
+        · next h => simp [cover, h]
+        · simp [cover, Item.denote]
+      · unfold firstRow
+        rw [mem_firstRow, mem_cover]
+        simp only [List.mem_eraseDups, List.mem_flatMap, ← kind_itemsSeq, mem_cover]
+        exact ⟨fun ⟨i, ⟨q, hq, hi⟩, h⟩ => ⟨q, hq, i, hi, h⟩, fun ⟨q, hq, i, hi, h⟩ => ⟨i, ⟨q, hq, hi⟩, h⟩⟩
+    · rw [roundOf, valueAt_absent _ _ hn, roundOf, valueAt_absent _ _ hn]; simp [kindsOf]
+
+/-- An item that a grammar's own rows can hold: a nonempty class, or a label whose
+node has a nonempty FIRST. -/
+private def Shown {T K V : Type} [DecidableEq K] (g : Lowered T K V) (i : Item K) : Prop :=
+  (Item.denote g i).Nonempty ∧ none ∉ Item.denote g i
+
+/-- A sequence holds only such items when its nodes do. -/
+private theorem shown_itemsSeq {T K V : Type} [DecidableEq K] {g : Lowered T K V}
+    {N : NodeId → Bool} {f : NodeId → List (Item K)} (hf : ∀ n, ∀ i ∈ f n, Shown g i) :
+    ∀ α : List (Sym K), ∀ i ∈ itemsSeq N f α, Shown g i
+  | [], i, h => by simp [itemsSeq] at h
+  | .terminal c :: _, i, h => by
+    unfold itemsSeq at h
+    split at h
+    · simp at h
+    · next hc =>
+      obtain rfl := List.mem_singleton.mp h
+      exact ⟨(Finset.nonempty_iff_ne_empty.mpr hc).image _, by simp [Item.denote]⟩
+  | .nonterminal m :: rest, i, h => by
+    unfold itemsSeq at h
+    rcases List.mem_append.mp (List.mem_eraseDups.mp h) with h | h
+    · exact hf m i h
+    · split at h
+      · exact shown_itemsSeq hf rest i h
+      · simp at h
+
+/-- Every row of the items table holds only such items. -/
+private theorem shown_items {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
+    (n : NodeId) : ∀ i ∈ items g n, Shown g i := by
+  rw [items_eq]
+  refine rounds_keep hwf (fun _ l => ∀ i ∈ l, Shown g i) (fun _ => by simp) ?_ n
+  intro f hf p _ i h
+  unfold itemsRow at h
+  split at h
+  · split at h
+    · simp at h
+    · next hc =>
+      obtain rfl := List.mem_singleton.mp h
+      exact ⟨(Finset.nonempty_iff_ne_empty.mpr hc).image _, by simp [Item.denote]⟩
+  · obtain ⟨q, _, h⟩ := List.mem_flatMap.mp (List.mem_eraseDups.mp h)
+    exact shown_itemsSeq hf _ i h
+
+theorem A7_items_holds : A7_items := by
+  intro T K V _ g hwf _ n
+  refine ⟨?_, fun i h => (shown_items hwf n i h).1⟩
+  show cover g (items g n) = _
+  ext la
+  cases la with
+  | none =>
+    refine iff_of_false (fun h => ?_) (by simp)
+    obtain ⟨i, hi, h⟩ := mem_cover.mp h
+    exact (shown_items hwf n i hi).2 h
+  | some k => rw [← kinds_of_items hwf n, ← mem_kindsOf]; simp
+
+/-- One row of the FOLLOW table. -/
+private def followRow {T K V : Type} [DecidableEq K] (g : Lowered T K V)
+    (f : NodeId → Finset (Option K)) (p : NodeId × Shape T K V) : Finset (Option K) :=
+  (if p.1 = g.start then {none} else ∅) ∪
+    (g.prods.flatMap fun q =>
+      if reachable g q.lhs then followOf (nullable g) (first g) (f q.lhs) q.rhs else []).foldr
+        (fun x acc => if x.1 = p.1 then x.2 ∪ acc else acc) ∅
+
+/-- `follow` reads the finished table of these rows. -/
+private theorem follow_eq {T K V : Type} [DecidableEq K] (g : Lowered T K V) (n : NodeId) :
+    follow g n = (tableOf g ∅ (followRow g)).valueAt ∅ n := rfl
+
+/-- A node receives what each contribution named for it holds. -/
+private theorem mem_gifts {K : Type} [DecidableEq K] {n : NodeId} {la : Option K}
+    {l : List (NodeId × Finset (Option K))} :
+    la ∈ l.foldr (fun x acc => if x.1 = n then x.2 ∪ acc else acc) ∅ ↔
+      ∃ s, (n, s) ∈ l ∧ la ∈ s := by
+  induction l with
+  | nil => simp
+  | cons x l ih =>
+    obtain ⟨m, s⟩ := x
+    rw [List.foldr_cons]
+    split
+    · next h =>
+      obtain rfl : m = n := h
+      rw [Finset.mem_union, ih]
+      constructor
+      · rintro (h | ⟨s', h, hs⟩)
+        exacts [⟨s, List.mem_cons_self, h⟩, ⟨s', List.mem_cons_of_mem _ h, hs⟩]
+      · rintro ⟨s', h, hs⟩
+        rcases List.mem_cons.mp h with h | h
+        · cases h; exact .inl hs
+        · exact .inr ⟨s', h, hs⟩
+    · next h =>
+      rw [ih]
+      constructor
+      · exact fun ⟨s', h', hs⟩ => ⟨s', List.mem_cons_of_mem _ h', hs⟩
+      · rintro ⟨s', h', hs⟩
+        rcases List.mem_cons.mp h' with h' | h'
+        · cases h'; exact absurd rfl h
+        · exact ⟨s', h', hs⟩
+
+/-- A right-hand side gives a node on it the FIRST of what comes after, and what
+follows the whole when all that comes after is nullable. -/
+private theorem mem_followOf {K : Type} [DecidableEq K] {N : NodeId → Bool}
+    {F : NodeId → Finset K} {fl : Finset (Option K)} {n : NodeId} {la : Option K} :
+    ∀ α : List (Sym K), (∃ s, (n, s) ∈ followOf N F fl α ∧ la ∈ s) ↔
+      ∃ β γ, α = β ++ .nonterminal n :: γ ∧
+        (la ∈ (firstSeq N F γ).image some ∨ (seqNullable N γ = true ∧ la ∈ fl))
+  | [] => by simp [followOf]
+  | .terminal c :: rest => by
+    rw [followOf, mem_followOf rest]
+    constructor
+    · rintro ⟨β, γ, rfl, h⟩; exact ⟨.terminal c :: β, γ, rfl, h⟩
+    · rintro ⟨β, γ, he, h⟩
+      cases β with
+      | nil => cases he
+      | cons x β => cases he; exact ⟨β, γ, rfl, h⟩
+  | .nonterminal m :: rest => by
+    rw [followOf]
+    constructor
+    · rintro ⟨s, hs, h⟩
+      rcases List.mem_cons.mp hs with hs | hs
+      · cases hs
+        refine ⟨[], rest, rfl, ?_⟩
+        rcases Finset.mem_union.mp h with h | h
+        · exact .inl h
+        · split at h
+          · next hN => exact .inr ⟨hN, h⟩
+          · simp at h
+      · obtain ⟨β, γ, rfl, h⟩ := (mem_followOf rest).mp ⟨s, hs, h⟩
+        exact ⟨.nonterminal m :: β, γ, rfl, h⟩
+    · rintro ⟨β, γ, he, h⟩
+      cases β with
+      | nil =>
+        cases he
+        refine ⟨_, List.mem_cons_self, Finset.mem_union.mpr ?_⟩
+        rcases h with h | ⟨hN, h⟩
+        · exact .inl h
+        · right; rw [ite_eq_left hN]; exact h
+      | cons x β =>
+        cases he
+        obtain ⟨s, hs, h⟩ := (mem_followOf _).mpr ⟨β, γ, rfl, h⟩
+        exact ⟨s, List.mem_cons_of_mem _ hs, h⟩
+
+/-- What a row of the FOLLOW table holds. -/
+private theorem mem_followRow {T K V : Type} [DecidableEq K] {g : Lowered T K V}
+    {f : NodeId → Finset (Option K)} {p : NodeId × Shape T K V} {la : Option K} :
+    la ∈ followRow g f p ↔ (p.1 = g.start ∧ la = none) ∨
+      ∃ q ∈ g.prods, reachable g q.lhs = true ∧ ∃ β γ, q.rhs = β ++ .nonterminal p.1 :: γ ∧
+        (la ∈ (firstSeq (nullable g) (first g) γ).image some ∨
+          (seqNullable (nullable g) γ = true ∧ la ∈ f q.lhs)) := by
+  unfold followRow
+  rw [Finset.mem_union, mem_gifts]
+  refine or_congr (by split <;> simp_all) ?_
+  constructor
+  · rintro ⟨s, hs, h⟩
+    obtain ⟨q, hq, hs⟩ := List.mem_flatMap.mp hs
+    split at hs
+    · next hR => exact ⟨q, hq, hR, (mem_followOf _).mp ⟨s, hs, h⟩⟩
+    · simp at hs
+  · rintro ⟨q, hq, hR, h⟩
+    obtain ⟨s, hs, h⟩ := (mem_followOf _).mpr h
+    exact ⟨s, List.mem_flatMap.mpr ⟨q, hq, by rw [ite_eq_left hR]; exact hs⟩, h⟩
+
+/-- The FOLLOW rows grow, one lookahead at a time. -/
+private theorem follow_grows {T K V : Type} [DecidableEq K] (g : Lowered T K V) :
+    Grows ∅ (fun (la : Option K) a => la ∈ a) (followRow g) := by
+  refine ⟨fun _ => Finset.notMem_empty _, fun _ _ h => Finset.ext h, fun la f f' h p => ?_⟩
+  show la ∈ followRow g f p → la ∈ followRow g f' p
+  rw [mem_followRow, mem_followRow]
+  rintro (hs | ⟨q, hq, hR, β, γ, he, hl⟩)
+  · exact .inl hs
+  · exact .inr ⟨q, hq, hR, β, γ, he, hl.imp_right fun ⟨hN, hl⟩ => ⟨hN, h _ hl⟩⟩
+
+/-- A row of the finished table, for a listed node. -/
+private theorem mem_follow {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
+    {n : NodeId} (hn : n ∈ g.ids) {la : Option K} :
+    la ∈ follow g n ↔ (n = g.start ∧ la = none) ∨
+      ∃ q ∈ g.prods, reachable g q.lhs = true ∧ ∃ β γ, q.rhs = β ++ .nonterminal n :: γ ∧
+        (la ∈ (firstSeq (nullable g) (first g) γ).image some ∨
+          (seqNullable (nullable g) γ = true ∧ la ∈ follow g q.lhs)) := by
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hn
+  rw [follow_eq, row_eq (follow_grows g) hwf hp]
+  exact mem_followRow
+
+/-- The lookaheads that a sentential form begins with by syntactic FIRST, and end
+of input when all of it is nullable. -/
+private def Begins {T K V : Type} [DecidableEq K] (g : Lowered T K V) (la : Option K)
+    (γ : List (Symbol K NodeId)) : Prop :=
+  γ.foldr (fun x rest => match x with
+    | .terminal k => la = some k
+    | .nonterminal m => la ∈ (first g m).image some ∨ (nullable g m = true ∧ rest)) (la = none)
+
+/-- Putting a node in place of what its rule writes loses no lookahead. -/
+private theorem begins_back {T K V : Type} [DecidableEq K] {g : Lowered T K V} {la : Option K}
+    {m : NodeId} {out δ : List (Symbol K NodeId)}
+    (h : Begins g la (out ++ δ) → Begins g la (.nonterminal m :: δ)) :
+    ∀ γ : List (Symbol K NodeId), Begins g la (γ ++ (out ++ δ)) →
+      Begins g la (γ ++ .nonterminal m :: δ)
+  | [] => h
+  | .terminal _ :: _ => id
+  | .nonterminal _ :: γ => fun h' => h'.imp_right fun ⟨hN, h'⟩ => ⟨hN, begins_back h γ h'⟩
+
+/-- Each rule comes from one production, with the same right-hand side but for one
+kind in place of a class. -/
+private theorem prod_of_rule_form {T K V : Type} [DecidableEq K] {g : Lowered T K V}
+    {r : ContextFreeRule K NodeId} (hr : r ∈ (toCFG g).rules) : ∃ q ∈ g.prods, q.lhs = r.input ∧
+      ((∃ c, ∃ k ∈ c, q.rhs = [.terminal c] ∧ r.output = [.terminal k]) ∨
+        (q.rhs = [] ∧ r.output = []) ∨
+        (∃ m, q.rhs = [.nonterminal m] ∧ r.output = [.nonterminal m]) ∨
+        ∃ a b, q.rhs = [.nonterminal a, .nonterminal b] ∧
+          r.output = [.nonterminal a, .nonterminal b]) := by
+  have key : ∀ l : List (NodeId × Shape T K V),
+      r ∈ l.foldr (fun p acc => Shape.rules p.1 p.2 ∪ acc) ∅ →
+      ∃ p ∈ l, r ∈ Shape.rules p.1 p.2 := by
+    intro l
+    induction l with
+    | nil => intro h; simp at h
+    | cons p ps ih =>
+      intro h
+      rcases Finset.mem_union.mp h with h | h
+      · exact ⟨p, List.mem_cons_self, h⟩
+      · obtain ⟨p', hp', h'⟩ := ih h; exact ⟨p', List.mem_cons_of_mem _ hp', h'⟩
+  obtain ⟨⟨n, s⟩, hp, h⟩ := key g.nodes hr
+  have wrap : ∀ {q : Prod K} {P : Prod K → Prop}, q ∈ s.prods n → P q → ∃ q ∈ g.prods, P q :=
+    fun hq h => ⟨_, mem_prods.mpr ⟨_, hp, hq⟩, h⟩
+  cases s <;> simp only [Shape.rules, Finset.mem_image, Finset.mem_singleton,
+    Finset.mem_insert, List.mem_toFinset, List.mem_map] at h
+  case term c _ =>
+    obtain ⟨k, hk, rfl⟩ := h
+    exact wrap (q := ⟨n, 0, [.terminal c]⟩) (by simp [Shape.prods]) ⟨rfl, .inl ⟨c, k, hk, rfl, rfl⟩⟩
+  case pure =>
+    subst h; exact wrap (q := ⟨n, 0, []⟩) (by simp [Shape.prods]) ⟨rfl, .inr (.inl ⟨rfl, rfl⟩)⟩
+  case alt ms =>
+    obtain ⟨a, ha, rfl⟩ := h
+    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem ha
+    refine wrap (q := ⟨n, i, [.nonterminal ms[i]]⟩) ?_ ⟨rfl, .inr (.inr (.inl ⟨_, rfl, rfl⟩))⟩
+    simp only [Shape.prods, List.mem_map]
+    exact ⟨(ms[i], i), List.mk_mem_zipIdx_iff_getElem?.mpr (List.getElem?_eq_getElem hi), rfl⟩
+  case star f a =>
+    rcases h with rfl | rfl
+    · exact wrap (q := ⟨n, 0, []⟩) (by simp [Shape.prods]) ⟨rfl, .inr (.inl ⟨rfl, rfl⟩)⟩
+    · exact wrap (q := ⟨n, 1, [.nonterminal a, .nonterminal n]⟩) (by simp [Shape.prods])
+        ⟨rfl, .inr (.inr (.inr ⟨_, _, rfl, rfl⟩))⟩
+  case seq f a b =>
+    subst h
+    exact wrap (q := ⟨n, 0, [.nonterminal a, .nonterminal b]⟩) (by simp [Shape.prods])
+      ⟨rfl, .inr (.inr (.inr ⟨_, _, rfl, rfl⟩))⟩
+  all_goals
+    subst h
+    exact wrap (q := ⟨n, 0, [.nonterminal _]⟩) (by simp [Shape.prods])
+      ⟨rfl, .inr (.inr (.inl ⟨_, rfl, rfl⟩))⟩
+
+/-- What a rule's output can begin with, its node can. -/
+private theorem begins_rule {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
+    {r : ContextFreeRule K NodeId} (hr : r ∈ (toCFG g).rules) {la : Option K}
+    {δ : List (Symbol K NodeId)} (h : Begins g la (r.output ++ δ)) :
+    Begins g la (.nonterminal r.input :: δ) := by
+  obtain ⟨q, hq, hl, hf⟩ := prod_of_rule_form hr
+  rw [← hl]
+  have hfirst : ∀ {k}, k ∈ firstSeq (nullable g) (first g) q.rhs → some k ∈ (first g q.lhs).image some :=
+    fun hk => Finset.mem_image_of_mem _ (first_of_prod hwf hq hk)
+  rcases hf with ⟨c, k, hk, he, ho⟩ | ⟨he, ho⟩ | ⟨m, he, ho⟩ | ⟨a, b, he, ho⟩
+  · rw [ho] at h; obtain rfl : la = some k := h
+    exact .inl (hfirst (by rw [he]; exact hk))
+  · rw [ho] at h
+    exact .inr ⟨nullable_of_prod hwf hq (by rw [he]; rfl), h⟩
+  · rw [ho] at h
+    rcases h with h | ⟨hN, h⟩
+    · obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp h
+      exact .inl (hfirst (by rw [he]; simp [firstSeq, hk]))
+    · exact .inr ⟨nullable_of_prod hwf hq (by rw [he]; simp [seqNullable, hN]), h⟩
+  · rw [ho] at h
+    rcases h with h | ⟨ha, h | ⟨hb, h⟩⟩
+    · obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp h
+      exact .inl (hfirst (by rw [he]; simp [firstSeq, hk]))
+    · obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp h
+      exact .inl (hfirst (by rw [he]; simp [firstSeq, ha, hk]))
+    · exact .inr ⟨nullable_of_prod hwf hq (by rw [he]; simp [seqNullable, ha, hb]), h⟩
+
+/-- Each node of a sentential form is listed and reachable. -/
+private theorem listed_of_derives {T K V : Type} [DecidableEq K] {g : Lowered T K V}
+    (hwf : g.WF) (hc : g.Closed) {γ : List (Symbol K NodeId)}
+    (h : (toCFG g).Derives [Symbol.nonterminal g.start] γ) :
+    ∀ m, Symbol.nonterminal m ∈ γ → m ∈ g.ids ∧ reachable g m = true := by
+  intro m hm
+  obtain ⟨α, β, rfl⟩ := List.append_of_mem hm
+  have hr := (A2r_reachable_holds g hwf hc m).mpr ⟨α, β, h⟩
+  refine ⟨?_, hr⟩
+  by_contra hn
+  rw [reachable_eq] at hr
+  unfold tableOf at hr
+  rw [iterate_eq] at hr
+  generalize g.rounds = j at hr
+  cases j with
+  | zero => rw [Function.iterate_zero, id, blank_valueAt] at hr; cases hr
+  | succ j => rw [Function.iterate_succ_apply', roundOf, valueAt_absent _ _ hn] at hr; cases hr
+
+/-- Where an element of three joined lists stands. -/
+private theorem split_three {σ : Type} {p o q α β : List σ} {x : σ}
+    (h : p ++ (o ++ q) = α ++ x :: β) :
+    (∃ p', p = α ++ x :: p' ∧ β = p' ++ (o ++ q)) ∨
+      (∃ o₁ o₂, o = o₁ ++ x :: o₂ ∧ β = o₂ ++ q) ∨ ∃ q', q = q' ++ x :: β := by
+  have late : ∀ {a : List σ}, o ++ q = a ++ x :: β →
+      (∃ o₁ o₂, o = o₁ ++ x :: o₂ ∧ β = o₂ ++ q) ∨ ∃ q', q = q' ++ x :: β := by
+    intro a h₁
+    rcases List.append_eq_append_iff.mp h₁ with ⟨b, _, h₂⟩ | ⟨b, h₂, h₃⟩
+    · exact .inr ⟨b, h₂⟩
+    · cases b with
+      | nil => exact .inr ⟨[], h₃.symm⟩
+      | cons y b => cases h₃; exact .inl ⟨a, b, h₂, rfl⟩
+  rcases List.append_eq_append_iff.mp h with ⟨a, _, h₁⟩ | ⟨a, h₁, h₂⟩
+  · exact .inr (late h₁)
+  · cases a with
+    | nil => exact .inr (late (a := []) h₂.symm)
+    | cons y a => cases h₂; exact .inl ⟨a, h₁, rfl⟩
+
+/-- A node that a production names receives what can come after it there, when the
+production's own node receives what comes after the whole. -/
+private theorem follow_in_prod {T K V : Type} [DecidableEq K] {g : Lowered T K V}
+    (hwf : g.WF) (hc : g.Closed) {r : ContextFreeRule K NodeId} (hr : r ∈ (toCFG g).rules)
+    (hR : reachable g r.input = true) {δ : List (Symbol K NodeId)} {la : Option K}
+    (hin : Begins g la δ → la ∈ follow g r.input) {n : NodeId}
+    {o₁ o₂ : List (Symbol K NodeId)} (ho : r.output = o₁ ++ .nonterminal n :: o₂)
+    (hb : Begins g la (o₂ ++ δ)) : la ∈ follow g n := by
+  obtain ⟨q, hq, hl, hf⟩ := prod_of_rule_form hr
+  rw [← hl] at hR hin
+  have give : ∀ {β γ m}, q.rhs = β ++ .nonterminal m :: γ →
+      (la ∈ (firstSeq (nullable g) (first g) γ).image some ∨
+        (seqNullable (nullable g) γ = true ∧ la ∈ follow g q.lhs)) → la ∈ follow g m :=
+    fun he h => (mem_follow hwf (hc.2 q hq _ (by rw [he]; simp))).mpr
+      (.inr ⟨q, hq, hR, _, _, he, h⟩)
+  rcases hf with ⟨c, k, hk, he, ho'⟩ | ⟨he, ho'⟩ | ⟨m, he, ho'⟩ | ⟨a, b, he, ho'⟩
+  · rw [ho'] at ho
+    rcases List.cons_eq_append_iff.mp ho with ⟨rfl, h⟩ | ⟨_, _, h⟩
+    · cases h
+    · simp at h
+  · rw [ho'] at ho; simp at ho
+  · rw [ho'] at ho
+    cases o₁ with
+    | nil => cases ho; exact give (β := []) he (.inr ⟨rfl, hin hb⟩)
+    | cons x o₁ => simp at ho
+  · rw [ho'] at ho
+    cases o₁ with
+    | nil =>
+      cases ho
+      refine give (β := []) he ?_
+      rcases hb with h | ⟨hN, h⟩
+      · obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp h
+        exact .inl (Finset.mem_image_of_mem _ (by simp [firstSeq, hk]))
+      · exact .inr ⟨by simp [seqNullable, hN], hin h⟩
+    | cons x o₁ =>
+      cases o₁ with
+      | nil => cases ho; exact give (β := [.nonterminal a]) he (.inr ⟨rfl, hin hb⟩)
+      | cons y o₁ => simp at ho
+
+/-- One step replaces one node by what a rule writes. -/
+private theorem step_parts {T K V : Type} [DecidableEq K] {g : Lowered T K V}
+    {γ δ : List (Symbol K NodeId)} (h : (toCFG g).Produces γ δ) :
+    ∃ (m : NodeId) (o p q : List (Symbol K NodeId)),
+      (⟨m, o⟩ : ContextFreeRule K NodeId) ∈ (toCFG g).rules ∧
+        γ = p ++ .nonterminal m :: q ∧ δ = p ++ (o ++ q) := by
+  obtain ⟨r, hr, hw⟩ := h
+  obtain ⟨p, q, h₁, h₂⟩ := hw.exists_parts
+  exact ⟨r.input, r.output, p, q, hr, h₁.trans (List.append_assoc p [_] q),
+    h₂.trans (List.append_assoc p r.output q)⟩
+
+/-- In any sentential form, what can come after a node is in its FOLLOW set. -/
+private theorem follow_of_derives {T K V : Type} [DecidableEq K] {g : Lowered T K V}
+    (hwf : g.WF) (hc : g.Closed) {γ : List (Symbol K NodeId)}
+    (h : (toCFG g).Derives [Symbol.nonterminal g.start] γ) :
+    ∀ α n β la, γ = α ++ .nonterminal n :: β → Begins g la β → la ∈ follow g n := by
+  induction h with
+  | refl =>
+    intro α n β la he hb
+    cases α with
+    | nil => cases he; exact (mem_follow hwf hc.1).mpr (.inl ⟨rfl, hb⟩)
+    | cons x α =>
+      exact absurd (List.cons.inj he).2.symm (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _))
+  | tail hd hs ih =>
+    intro α n β la he hb
+    obtain ⟨m, o, p, q, hr, rfl, hδ⟩ := step_parts hs
+    have hR := (listed_of_derives hwf hc hd m
+      (List.mem_append_right _ List.mem_cons_self)).2
+    rcases split_three (hδ.symm.trans he) with ⟨p', rfl, rfl⟩ | ⟨o₁, o₂, ho, rfl⟩ | ⟨q', rfl⟩
+    · exact ih α n (p' ++ .nonterminal m :: q) la (by simp)
+        (begins_back (begins_rule hwf hr) p' hb)
+    · exact follow_in_prod hwf hc hr hR (fun h => ih p m q la rfl h) ho hb
+    · exact ih (p ++ .nonterminal m :: q') n β la (by simp) hb
+
+/-- In a closed form whose nodes are all productive, the nodes before and after a
+place in a sentential form can be turned into strings of kinds. -/
+private theorem word_of_form {T K V : Type} [DecidableEq K] {g : Lowered T K V}
+    (hp : AllProductive g) : ∀ γ : List (Symbol K NodeId),
+    (∀ m, Symbol.nonterminal m ∈ γ → m ∈ g.ids) →
+      ∃ u : List K, (toCFG g).Derives γ (u.map Symbol.terminal)
+  | [], _ => ⟨[], ContextFreeGrammar.Derives.refl _⟩
+  | .terminal k :: γ, h => by
+    obtain ⟨u, hu⟩ := word_of_form hp γ fun m hm => h m (List.mem_cons_of_mem _ hm)
+    exact ⟨k :: u, hu.append_left [.terminal k]⟩
+  | .nonterminal m :: γ, h => by
+    obtain ⟨u, hu⟩ := word_of_form hp γ fun m hm => h m (List.mem_cons_of_mem _ hm)
+    obtain ⟨v, hv⟩ := hp m (h m List.mem_cons_self)
+    refine ⟨v ++ u, ?_⟩
+    rw [List.map_append]
+    exact (hv.append_right γ).trans (hu.append_left _)
+
+/-- What follows a node, by contexts in which only strings of kinds surround it. -/
+private theorem followSpec_of_context {T K V : Type} [DecidableEq K] {g : Lowered T K V}
+    (hwf : g.WF) (hc : g.Closed) (hp : AllProductive g) {n : NodeId}
+    {α β : List (Symbol K NodeId)}
+    (h : (toCFG g).Derives [Symbol.nonterminal g.start] (α ++ .nonterminal n :: β)) :
+    (∀ k z, (toCFG g).Derives β ((k :: z).map Symbol.terminal) → FollowSpec g n (some k)) ∧
+      ((toCFG g).Derives β [] → FollowSpec g n none) := by
+  obtain ⟨u, hu⟩ := word_of_form hp α fun m hm =>
+    (listed_of_derives hwf hc h m (List.mem_append_left _ hm)).1
+  have go : ∀ {w : List (Symbol K NodeId)}, (toCFG g).Derives β w →
+      (toCFG g).Derives [Symbol.nonterminal g.start] (u.map Symbol.terminal ++ .nonterminal n :: w) :=
+    fun hw => (h.trans (hu.append_right _)).trans
+      ((hw.append_left [.nonterminal n]).append_left _)
+  exact ⟨fun k z hz => ⟨u, z, go hz⟩, fun hz => ⟨u, go hz⟩⟩
+
+/-- A node that a rule writes receives what follows the rule's own node, when what
+the rule writes after it derives the empty string. -/
+private theorem followSpec_inherit {T K V : Type} [DecidableEq K] {g : Lowered T K V}
+    (hwf : g.WF) (hc : g.Closed) (hp : AllProductive g) {m n : NodeId}
+    {α β : List (Symbol K NodeId)}
+    (hr : (⟨m, α ++ .nonterminal n :: β⟩ : ContextFreeRule K NodeId) ∈ (toCFG g).rules)
+    (hβ : (toCFG g).Derives β []) {la : Option K} (h : FollowSpec g m la) : FollowSpec g n la := by
+  have ctx : ∀ {u : List K} {w : List (Symbol K NodeId)},
+      (toCFG g).Derives [Symbol.nonterminal g.start] (u.map Symbol.terminal ++ .nonterminal m :: w) →
+      (toCFG g).Derives [Symbol.nonterminal g.start]
+        ((u.map Symbol.terminal ++ α) ++ .nonterminal n :: (β ++ w)) := by
+    intro u w h
+    have := ((step_of_prod hr).append_right w).append_left (u.map Symbol.terminal)
+    have e : u.map Symbol.terminal ++ (α ++ .nonterminal n :: β ++ w) =
+        (u.map Symbol.terminal ++ α) ++ .nonterminal n :: (β ++ w) := by simp
+    exact h.trans (e ▸ this)
+  cases la with
+  | none =>
+    obtain ⟨u, h⟩ := h
+    have := (followSpec_of_context hwf hc hp (ctx h)).2
+    exact this (by simpa using hβ)
+  | some k =>
+    obtain ⟨u, z, h⟩ := h
+    exact (followSpec_of_context hwf hc hp (ctx h)).1 k z (hβ.append_right _)
+
+theorem A5_follow_holds : A5_follow := by
+  intro T K V _ g hwf hc hp n la
+  constructor
+  · refine least (follow_grows g) hwf la (fun n => FollowSpec g n la) ?_ n
+    intro f hf p _ h
+    rcases mem_followRow.mp h with ⟨hs, rfl⟩ | ⟨q, hq, hR, β, γ, he, h⟩
+    · rw [hs]; exact ⟨[], ContextFreeGrammar.Derives.refl _⟩
+    · have hform := form_of_mem hq
+      generalize hr : q.rhs = ρ at he hform
+      cases hform with
+      | cls c =>
+        rcases List.cons_eq_append_iff.mp he with ⟨rfl, h⟩ | ⟨_, _, h⟩
+        · cases h
+        · simp at h
+      | nil => simp at he
+      | one m =>
+        cases β with
+        | cons x β => simp at he
+        | nil =>
+          cases he
+          rcases h with h | ⟨_, h⟩
+          · simp [firstSeq] at h
+          · exact followSpec_inherit hwf hc hp (α := []) (β := [])
+              (rule_of_prod hq (.inr (.inr (.inl ⟨_, hr, rfl⟩))))
+              (ContextFreeGrammar.Derives.refl _) (hf _ h)
+      | two a b =>
+        have hrule := rule_of_prod hq (.inr (.inr (.inr ⟨_, _, hr, rfl⟩)))
+        cases β with
+        | nil =>
+          cases he
+          rcases h with h | ⟨hN, h⟩
+          · obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp h
+            have hk : k ∈ first g b := by simpa [firstSeq] using hk
+            obtain ⟨z, hz⟩ := A4_first_sound_holds g hwf hp b k hk
+            obtain ⟨α', δ, hd⟩ := (A2r_reachable_holds g hwf hc _).mp hR
+            have hd' : (toCFG g).Derives [Symbol.nonterminal g.start]
+                (α' ++ .nonterminal p.1 :: (.nonterminal b :: δ)) := by
+              have := ((step_of_prod hrule).append_right δ).append_left α'
+              exact hd.trans this
+            obtain ⟨w, hw⟩ := word_of_form hp δ fun m hm => (listed_of_derives hwf hc hd m
+              (List.mem_append_right _ (List.mem_cons_of_mem _ hm))).1
+            refine (followSpec_of_context hwf hc hp hd').1 k (z ++ w) ?_
+            rw [← List.cons_append, List.map_append]
+            exact (hz.append_right δ).trans (hw.append_left _)
+          · have hb : nullable g b = true := by simpa [seqNullable] using hN
+            exact followSpec_inherit hwf hc hp (α := []) (β := [.nonterminal b]) hrule
+              ((A1_nullable_holds g hwf b).mp hb) (hf _ h)
+        | cons x β =>
+          cases β with
+          | nil =>
+            cases he
+            rcases h with h | ⟨_, h⟩
+            · simp [firstSeq] at h
+            · exact followSpec_inherit hwf hc hp (α := [.nonterminal a]) (β := []) hrule
+                (ContextFreeGrammar.Derives.refl _) (hf _ h)
+          | cons y β => simp at he
+  · cases la with
+    | none =>
+      rintro ⟨u, h⟩
+      exact follow_of_derives hwf hc h _ n [] none rfl rfl
+    | some k =>
+      rintro ⟨u, z, h⟩
+      exact follow_of_derives hwf hc h _ n _ (some k) rfl rfl
+
 end Heald
