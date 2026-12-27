@@ -219,6 +219,7 @@ export const proofModules: ReadonlyArray<ProofModule> = [
       { kind: "helper", head: "private theorem", name: "followSpec_of_context" },
       { kind: "helper", head: "private theorem", name: "followSpec_inherit" },
       { kind: "theorem", name: "A5_follow_holds", proposition: "A5_follow" },
+      { kind: "theorem", name: "I2_repeat_stops_holds", proposition: "I2_repeat_stops" },
     ],
   },
 ]

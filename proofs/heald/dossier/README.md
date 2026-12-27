@@ -11,7 +11,8 @@ this file.
 ## Status
 
 The owner approved blocks 1 to 13 of section 10 on 2026-12-13
-(design ruling 14) and block 14, the statement I1, on 2026-12-26.
+(design ruling 14). On 2026-12-26 the owner approved block 14, the
+statement I1, and block 15, the statement I2.
 On 2026-12-14 the owner approved the fourteen control theorems of
 `Heald/Examples.lean` exactly as written in the
 appendix of task T02e (`docs/plans/2026-12-14-t02e-controls-task.md`,
@@ -33,16 +34,16 @@ Task T02b proved L7, L9 and L13 in `Heald/Theorems/Laws.lean`. Task P-a1
 proved G3, G3c and G2 in `Heald/Theorems/Lowering.lean`. Task P-a2
 proved G1, G1L and G4 in `Heald/Theorems/Bridge.lean`. Task P-b1 proved
 A1, A2, A2r, A3, A4 and A3n in `Heald/Theorems/Tables.lean`.
-Task P-b2 proved I1 in the same module. Task P-c proved A7 and A5 in
-`Heald/Theorems/Tables.lean`.
+Task P-b2 proved I1 in the same module. Task P-c proved A7 and A5 there.
+Task P-i2 proved I2 in `Heald/Theorems/Tables.lean`.
 `proofs/tools/Identity.lean` compares each theorem's type with its named
 proposition as a Lean expression.
 
 Every `bun run proofs` regenerates `axioms-report.txt` from
 `Heald/Axioms.lean` and compares it byte for byte. The report follows the
 order in `theorems.txt`. The theorems the proof modules prove occupy
-lines 1 to 18, the generated field accessors occupy lines 19 to 27,
-and the controls occupy lines 28 to 41.
+lines 1 to 19, the generated field accessors occupy lines 20 to 28,
+and the controls occupy lines 29 to 42.
 
 Each of the three laws depends on `propext`, `Classical.choice` and
 `Quot.sound`, the set approved in design 10.8.
@@ -93,6 +94,8 @@ A7 and A5 each depend on `propext`, `Classical.choice` and
 `FollowSpec`, which rests on `toCFG`. Both `first` and
 `FollowSpec` already depend on all three axioms.
 
+I2 depends on no axiom.
+
 Every other statement in the table is proposed and unproved.
 
 ### Generated field accessors
@@ -112,15 +115,15 @@ not a theorem written by hand.
 
 | Accessor | Report line | Axioms the report names |
 | --- | --- | --- |
-| `Heald.Admissible.sound` | 19 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.productive` | 20 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.reachable` | 21 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.noLeftRec` | 22 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.ll1` | 23 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.NamesSound.names` | 24 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.start` | 25 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.refs` | 26 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.owned` | 27 | `propext`, `Quot.sound` |
+| `Heald.Admissible.sound` | 20 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.productive` | 21 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.reachable` | 22 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.noLeftRec` | 23 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.ll1` | 24 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.NamesSound.names` | 25 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.start` | 26 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.refs` | 27 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.owned` | 28 | `propext`, `Quot.sound` |
 
 An accessor's proof only takes a field from its argument, so these
 axioms come from the definitions its type mentions (`#print axioms`
@@ -321,7 +324,7 @@ The controls that wait, and why:
 
 | File | What it holds |
 | --- | --- |
-| `approved-statements.json` | Each Statement block's index, header, line count and SHA-256. Commit `273371e` covers blocks 1 to 13. The owner approved block 14 later, on 2026-12-26. |
+| `approved-statements.json` | Each Statement block's index, header, line count and SHA-256. Commit `273371e` covers blocks 1 to 13. The owner approved blocks 14 and 15 later, on 2026-12-26. |
 | `placement.json` | Each approved declaration's block, kind and module |
 | `syntax-changes.md` | Every syntax-only change to the approved text, with its reason |
 | `generated.txt` | Each constant Lean generated for an approved declaration or a listed theorem, by module and full name, with an owner where the name does not show it |
@@ -365,6 +368,7 @@ distinct rule names for G2, G3 and G3c.
 | `A3n_first_needs_productive` | 11 | derived: [`A3n_first_needs_productive_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 15: `propext`, `Classical.choice`, `Quot.sound` | entry 3, section 2 | proved | The group's: `S -> a D`, `D -> b D`, which is this theorem's witness. |
 | `I1_index` | 14 | derived: [`I1_index_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 16: `propext`, `Quot.sound` | None. The proof uses Lean's `List.find?_filter`. | proved | With two rows for one id, reversing the bucket gives the later row, whereas the table gives the first. A bucket of another hash misses the row. A bucket that keeps one row loses a match when two ids share a hash. The coordinator checked these examples in Lean on 2026-12-26. |
 | `A5_follow` | 11 | derived: [`A5_follow_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 18: `propext`, `Classical.choice`, `Quot.sound` | entry 3, section 2 | proved | `S -> x A b \| y A c`, `A -> a \| ε`. Control `Closed_A5` covers closure. In the start `star f X` with no node `X`, end of input follows `X` (K4c). With `S = map f A` and `A` a terminal, end of input follows `A`. A table that never passes on what follows the whole misses it and can still satisfy the direction from the table to derivations. With `S = A b` and `A` the terminal `a`, only `b` follows `A`. A table that always passes on what follows the whole adds end of input and can still satisfy the direction from derivations to the table. Without `AllProductive`, take `S = a D` and `D = b D`. The table puts `b` after `a`, while the start derives no string of kinds. The form `S = A b` with `A` the terminal `a` is well formed, closed, wholly productive and has no left cycle, so it meets the hypotheses of A5 and A7 together. |
+| `I2_repeat_stops` | 15 | derived: [`I2_repeat_stops_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 19: none | Mathlib's `Function.iterate_fixed` with `Function.iterate_add_apply` for its own iteration | proved | Starting at 0 with the step `n + 1`, one round gives 1 and two give 2. The second round changes the result, so dropping the fixed-point condition makes the claim false. Starting at 0 with the step `min (n + 1) 1`, one round and three rounds both give 1 and meet both conditions of I2. Zero rounds give 0, so taking `j = 1` and `k = 0` makes the claim false without `j ≤ k`. The coordinator checked these examples in Lean on 2026-12-26. |
 | `A6_leftCycles_none` | 11 | unresolved | entry 10, section 4.3.3 (title only) | proposed | The A6, A6s and A6c group's: `S -> A S x \| y`, `A -> ε`. It separates this theorem from a search that ignores nullable prefixes. |
 | `A6s_leftCycles_sound` | 11 | unresolved | entry 10, section 4.3.3 (title only) | proposed | The group's example has a single left cycle and does not separate soundness from a weaker variant; no theorem-specific separating example yet. |
 | `A6c_leftCycles_cover` | 11 | unresolved | entry 10, section 4.3.3 (title only) | proposed | The group's example has a single left cycle and does not separate coverage from a weaker variant; no theorem-specific separating example yet. |
@@ -446,6 +450,7 @@ what no proof covers and the check that covers it:
 | Typed references in the record form (5.2) | the TypeScript compiler; the cross-rule example of 5.2 in the catalog |
 | Owners compared by identity in TypeScript and by number in Lean | R8 in both `check`s; the wire numbering (11.3); K18 |
 | Sharing of empty trees | equal results (D1); the allocation count of K14b |
+| Early stop for the empty-tree table | The planned TypeScript compares entries at their top node. Whether passing that comparison implies equality of the whole trees remains unproved. T04d2 will argue and test that implication. Until then the TypeScript makes no use of I2. |
 | Fuel from the cursor's `bound` in place of the input length | internal, frozen cursors (7.4); theorem P1f; K17; K21 with M80 and M81 |
 | Immutability of a checked grammar | the builders' snapshots; K20 with M73 to M79; stated trust assumptions (11.7) |
 | User functions are pure and total | assumption (5.6) |

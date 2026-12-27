@@ -1,7 +1,8 @@
 // The one reader of approved text (task T02a, ruling C4).
 //
 // The owner approved the design's Statement blocks at commit 273371e
-// (design ruling 14), and block 14, the statement I1, on 2026-12-26.
+// (design ruling 14), and blocks 14 and 15, the statements I1 and
+// I2, on 2026-12-26.
 // proofs/heald/dossier/approved-statements.json pins them by hash: each block's index, header line, line count and SHA-256,
 // hashed over the text between the fences exactly as committed. This
 // module reads the design's fenced `lean` blocks whose first line starts

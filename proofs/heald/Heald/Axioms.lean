@@ -17,6 +17,7 @@ import Heald
 #print axioms Heald.I1_index_holds
 #print axioms Heald.A7_items_holds
 #print axioms Heald.A5_follow_holds
+#print axioms Heald.I2_repeat_stops_holds
 #print axioms Heald.Admissible.sound
 #print axioms Heald.Admissible.productive
 #print axioms Heald.Admissible.reachable

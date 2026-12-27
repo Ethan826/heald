@@ -88,6 +88,13 @@
       "lines": 11,
       "sha256": "f0cc451f8220bce3ff1b4fe7c9bc99990801fa1020b459f856b863fa069abccd",
       "approvedBy": "owner, 2026-12-26 (I1, task P-b2)"
+    },
+    {
+      "index": 15,
+      "header": "-- Statement. Heald/Spec.lean: stopping the rounds of `repeatSteps`.",
+      "lines": 7,
+      "sha256": "9dc2e8314bd4ffd25e1aa883ff80b2b27970bf06334a046a130ac871f06cdd28",
+      "approvedBy": "owner, 2026-12-26 (I2, task P-i2)"
     }
   ]
 }

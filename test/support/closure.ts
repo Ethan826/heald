@@ -4,7 +4,7 @@
 // `def N : Prop := ∀ ambient', binders, P`, by the text rule of C3. This
 // generator checks that rule against Lean itself. It writes, to standard
 // output, a Lean file that holds each approved theorem of blocks 3, 11,
-// 12 and 14 as the blocks write it, in the approved context (block 2's and
+// 12, 14 and 15 as the blocks write it, in the approved context (block 2's and
 // block 12's `variable` lines, in place), renamed `N_approved`, with any
 // syntax-change entry for it applied exactly as in Spec; and after each,
 // `theorem N_closure : type_of% @N_approved = N := rfl`. Lean accepts the
@@ -26,7 +26,7 @@
 // Heald`, block 2's `variable` line) first and in that order; each later
 // `variable` line exactly once, between the pairs of the theorems the
 // approved text puts around it; exactly one `N_approved` and one
-// `N_closure` for each of the 57 theorem names of placement.json; and
+// `N_closure` for each of the 58 theorem names of placement.json; and
 // nothing else. Then the complete ordered sequence: command by command,
 // each placeholder exactly the verified signature with its proof `sorry`,
 // its comparison right after it. Then the file must equal, byte for byte,
@@ -53,7 +53,7 @@ import { classify, commandText, normalize, splitCommands } from "./lean.ts"
 import { parseJson, readText, readVerifiedBlocks } from "./statements.ts"
 
 /** The blocks whose theorems the closure file restates (C5). */
-const theoremBlocks: ReadonlyArray<number> = [3, 11, 12, 14]
+const theoremBlocks: ReadonlyArray<number> = [3, 11, 12, 14, 15]
 
 /** The approved form of one theorem: renamed `N_approved`, its proof `sorry`. */
 const approvedForm = (text: string): Result.Result<string, string> =>

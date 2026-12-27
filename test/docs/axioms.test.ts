@@ -106,6 +106,7 @@ describe("the required theorems", () => {
       "Heald.I1_index_holds",
       "Heald.A7_items_holds",
       "Heald.A5_follow_holds",
+      "Heald.I2_repeat_stops_holds",
       "Heald.Admissible.sound",
       "Heald.Admissible.productive",
       "Heald.Admissible.reachable",

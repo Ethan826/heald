@@ -1125,9 +1125,10 @@ zero (skill `exact-and-total`, review check 1). The bound suffices:
 - Empty trees (6.9): an entry reads only entries of nodes it
   left-calls, so on a grammar without left recursion the chain of
   entries below any entry has at most `L` nodes, and round `k` makes
-  final every entry whose chain has at most `k` nodes. These rounds run
-  exactly `L + 1` times, with no early stop (`repeatSteps`, 10.5),
-  since their entries are trees.
+  final every entry whose chain has at most `k` nodes. In Lean these
+  rounds run exactly `L + 1` times, with no early stop (`repeatSteps`,
+  10.5), since their entries are trees. The TypeScript runs at most that
+  many and stops as 6.9 says.
 
 In Lean, each analysis is a function `iterate step (L + 1) init`,
 structurally recursive on the round count, which Lean's totality checker
@@ -1308,9 +1309,16 @@ children are the previous round's entries for those nodes, read from
 the table and never rebuilt (Lean `epsilonStep`, 10.5). An entry is
 final once the entries it reads are final. It reads only entries of
 nodes it left-calls, so with no left recursion every entry is final
-after at most `L` rounds; `epsilonTable` runs exactly `L + 1`. The rounds make no fixed-point test,
-because comparing two tables of trees would walk each tree as if it were
-unshared.
+after at most `L` rounds; the Lean `epsilonTable` runs exactly `L + 1`. The
+TypeScript stops at the first round that changes no entry, as the owner
+approved on 2026-12-26. Every round run to the end took about two seconds at
+1,448 nodes. The TypeScript never compares two trees in full, since that would
+walk each as if it were unshared. It compares two entries at their top node: the
+same case, the same index, and children that are the very same objects. An
+entry that passes keeps its earlier object. The stop is right for two reasons.
+Entries that pass are equal trees, so a round in which every entry passes gives
+an equal table, which T04d2 is to argue and test. And once a round gives an
+equal table, no later round changes it, which is I2 (10.12).
 
 Each round allocates at most one tree node per nullable node and
 reads each `alt` node's alternatives once, so `check` builds at most
@@ -3420,8 +3428,8 @@ citation covers the statement as stated), derived (a kernel-checked
 theorem here), experimentally checked (an oracle run), unresolved
 (neither yet). No heald theorem is published as stated, because each is
 about heald's own definitions; the column "Nearest published" gives the
-variant a source covers, as the skill asks. Every status but I1's is the
-one at the approval of 2026-12-13, when no proof had been started. The
+variant a source covers, as the skill asks. Every status but I1's and I2's is
+the one at the approval of 2026-12-13, when no proof had been started. The
 dossier's README gives the current ones.
 
 | Id | Claim | Provenance | Nearest published | Status | Separating example (section 15) |
@@ -3437,6 +3445,7 @@ dossier's README gives the current ones.
 | A5 | FOLLOW equals its context specification on closed, productive grammars | unresolved | entry 3, section 2 | proposed | `S -> x A b \| y A c`, `A -> a \| ε`; without `Closed`, the start `star f X` with no node `X`, where end of input follows `X` (K4c) |
 | A6, A6s, A6c | Left cycles found exactly; each reported cycle real; every cycle covered | unresolved | entry 10, section 4.3.3 (title only) | proposed | `S -> A S x \| y`, `A -> ε` |
 | I1 | Reading a node from the bucket of its own hash answers as the whole table does | derived | none; its proof rests on Lean's `List.find?_filter` | proved | a bucket of another hash misses the node's row; a bucket in reverse order gives the later of two rows with one id |
+| I2 | Rounds that have stopped changing give the final result | derived | Mathlib's `Function.iterate_fixed`, with `Function.iterate_add_apply`, for its own iteration | proved | a step that still changes something: `n + 1` from 0, stopped after one round of two; `min (n + 1) 1` from 0 settles after one round, and no round at all has not |
 | A7 | Items denote FIRST | unresolved | entry 12 (labels) | proposed | a label over a nullable grammar |
 | H1, H1l, H1c | `check` succeeds exactly on admissible grammars, and what it keeps is well formed and closed | unresolved | entry 3: a table "if such a table exists" | proposed | `S -> a R`, `R -> ε \| b` accepted; `S -> a \| a b` refused; a reference built by another rule set refused with R8 (K18) |
 | H2, H2c, H2n, H2l | Every refusal is true; conflicts, nonproductive nodes and left cycles reported completely within their stage | unresolved | none | proposed | `oneOf(pure(1), pure(2))` conflicts on end of input |
@@ -3532,6 +3541,23 @@ the whole table gives. It holds for every hash, collisions included, and
 for tables that repeat an id. -/
 theorem I1_index {α : Type} (hash : NodeId → Nat) (d : α) (tb : Table α) (n : NodeId) :
     (tb.bucket hash (hash n)).valueAt d n = tb.valueAt d n
+```
+
+### 10.12 Stopping the rounds of the empty trees
+
+The owner approved this statement on 2026-12-26, as an addition to the
+approval text. In Lean `epsilonTable` runs `L + 1` rounds. I2 says that a table
+which one round leaves equal to itself is the result of all of them. That the
+TypeScript's comparison of entries finds such a round is not part of I2 (6.9).
+
+```lean
+-- Statement. Heald/Spec.lean: stopping the rounds of `repeatSteps`.
+
+/-- I2: once a round changes nothing, no later round does. So the rounds may
+stop there, whatever their number was to be. -/
+theorem I2_repeat_stops {α : Type} (step : α → α) (j k : Nat) (a : α) : j ≤ k →
+    step (repeatSteps step j a) = repeatSteps step j a →
+      repeatSteps step k a = repeatSteps step j a
 ```
 
 ## 11. The link between proof and code

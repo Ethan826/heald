@@ -1568,4 +1568,18 @@ theorem A5_follow_holds : A5_follow := by
       rintro ⟨u, z, h⟩
       exact follow_of_derives hwf hc h _ n _ (some k) rfl rfl
 
+theorem I2_repeat_stops_holds : I2_repeat_stops := by
+  intro α step j k a hjk h
+  induction j generalizing k a with
+  | zero =>
+    have h : step a = a := h
+    clear hjk
+    induction k with
+    | zero => rfl
+    | succ k ih => show repeatSteps step k (step a) = a; rw [h]; exact ih
+  | succ j ih =>
+    cases k with
+    | zero => exact absurd hjk (Nat.not_succ_le_zero _)
+    | succ k => exact ih k (step a) (Nat.le_of_succ_le_succ hjk) h
+
 end Heald

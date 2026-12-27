@@ -399,4 +399,11 @@ def I1_index : Prop :=
   ∀ {α : Type} (hash : NodeId → Nat) (d : α) (tb : Table α) (n : NodeId),
     (tb.bucket hash (hash n)).valueAt d n = tb.valueAt d n
 
+/-- I2: once a round changes nothing, no later round does. So the rounds may
+stop there, whatever their number was to be. -/
+def I2_repeat_stops : Prop :=
+  ∀ {α : Type} (step : α → α) (j k : Nat) (a : α), j ≤ k →
+    step (repeatSteps step j a) = repeatSteps step j a →
+      repeatSteps step k a = repeatSteps step j a
+
 end Heald

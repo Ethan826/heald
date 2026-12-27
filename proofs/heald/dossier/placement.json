@@ -1228,6 +1228,13 @@
       "kind": "theorem",
       "module": "Heald/Spec.lean",
       "source": "C2: every theorem signature becomes a named proposition in Spec"
+    },
+    {
+      "block": 15,
+      "name": "I2_repeat_stops",
+      "kind": "theorem",
+      "module": "Heald/Spec.lean",
+      "source": "C2: every theorem signature becomes a named proposition in Spec"
     }
   ]
 }

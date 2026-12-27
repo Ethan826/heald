@@ -16,6 +16,7 @@
 'Heald.I1_index_holds' depends on axioms: [propext, Quot.sound]
 'Heald.A7_items_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Heald.A5_follow_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Heald.I2_repeat_stops_holds' does not depend on any axioms
 'Heald.Admissible.sound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Heald.Admissible.productive' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Heald.Admissible.reachable' depends on axioms: [propext, Classical.choice, Quot.sound]
