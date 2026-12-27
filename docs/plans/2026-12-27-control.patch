@@ -1,0 +1,595 @@
+diff --git a/proofs/check.sh b/proofs/check.sh
+index d1e242c..32964d0 100644
+--- a/proofs/check.sh
++++ b/proofs/check.sh
+@@ -50,10 +50,10 @@
+ #    theorems.txt and Heald/Axioms.lean must be
+ #    exact (ruling C4, as ruling R2 amends it). They list the theorems in
+ #    the proof module table in test/support/proofs.ts, then the nine
+-#    field accessors of Admissible and NamesSound, then the fourteen
++#    field accessors of Admissible and NamesSound, then the fifteen
+ #    controls of dossier/controls-required.txt
+ #    (task T02e, ruling C3). The gate must exit 0 with the last line `OK:
+-#    own modules rebuilt, no placeholders, 55 theorems in an unchanged
++#    own modules rebuilt, no placeholders, 56 theorems in an unchanged
+ #    axioms report without sorryAx`. A gate build that fails, or a placeholder the gate
+ #    finds, fails with the build stand-ins' messages of step 1.
+ # 6. The report (ruling C3, C4): the gate deletes the report it
+@@ -133,12 +133,12 @@
+ #    never cleans.
+ # 7b. The controls stage (T02e, ruling C4): proofs/controls.sh --stage,
+ #    right after the functions stage, on the gate's build, with its own
+-#    TMPDIR under this script's. It checks the fourteen kernel controls of
++#    TMPDIR under this script's. It checks the fifteen kernel controls of
+ #    Heald/Examples.lean by name, reachability, axioms and a second kernel
+ #    check, regenerates proofs/heald/controls.txt from their statements
+ #    and compares it byte for byte, and runs its fixtures; proofs/controls.sh
+ #    describes them. This script fails unless the stage exits 0 and its
+-#    last line is exactly `proofs: controls OK: 14 controls, by name,
++#    last line is exactly `proofs: controls OK: 15 controls, by name,
+ #    reachability, axioms, kernel and statement digest`.
+ # 8. The command check (T02a, ruling R10): Lean's own parser decides
+ #    where each command of Heald.lean and Heald/*.lean begins and ends.
+@@ -267,8 +267,8 @@ echo "proofs: gate fixtures OK (gate-clean passes; gate-sorry and gate-extra fai
+ build_failed="the build of proofs/heald failed"
+ build_sorry="proofs/heald, or something it uses, holds a placeholder (sorry or admit)"
+ closure_started="proofs: closure check"
+-gate_ok="OK: own modules rebuilt, no placeholders, 55 theorems in an unchanged axioms report without sorryAx"
+-controls_ok="proofs: controls OK: 14 controls, by name, reachability, axioms, kernel and statement digest"
++gate_ok="OK: own modules rebuilt, no placeholders, 56 theorems in an unchanged axioms report without sorryAx"
++controls_ok="proofs: controls OK: 15 controls, by name, reachability, axioms, kernel and statement digest"
+ stale_name="heald-stale-file"
+ 
+ # witness_before <project>: before the gate (ruling C2), the inventory of
+diff --git a/proofs/heald/Heald/Axioms.lean b/proofs/heald/Heald/Axioms.lean
+index a90cf64..fbe9323 100644
+--- a/proofs/heald/Heald/Axioms.lean
++++ b/proofs/heald/Heald/Axioms.lean
+@@ -54,3 +54,4 @@ import Heald
+ #print axioms Heald.Examples.P5_end_and_terminal
+ #print axioms Heald.Examples.Realized_identity
+ #print axioms Heald.Examples.Realized_unit
++#print axioms Heald.Examples.Admissible_aR
+diff --git a/proofs/heald/Heald/Examples.lean b/proofs/heald/Heald/Examples.lean
+index 15587d8..c18a81c 100644
+--- a/proofs/heald/Heald/Examples.lean
++++ b/proofs/heald/Heald/Examples.lean
+@@ -1,12 +1,12 @@
+-import Heald.Parser
++import Heald.Theorems.Tables
+ 
+--- The kernel controls of design 10.8 that need no unproved theorem (task
+--- T02e, `docs/plans/2026-12-14-t02e-controls-task.md`). The owner approved
+--- these fourteen statements on 2026-12-14; a change to any of them goes
+--- back to the owner. Each control is a public theorem, evaluated in the
+--- kernel by `decide`, `decide +kernel` or `rfl`, never by native code.
++-- The kernel controls of design 10.8 whose statements the owner approved:
++-- fourteen on 2026-12-14 (task T02e), and `Admissible_aR` on 2026-12-27. A
++-- change to any goes back to the owner. The first fourteen are evaluated in
++-- the kernel by `decide`, `decide +kernel` or `rfl`. The last evaluates
++-- `check` so and applies H1. None uses native code.
+ --
+--- `dossier/controls-required.txt` names the fourteen, and
++-- `dossier/controls-required.txt` names the fifteen, and
+ -- `proofs/controls.sh` pins each one by name, by the constants its type
+ -- and value reach, by its axioms, by a second kernel check and by the
+ -- digest of its statement (`controls.txt`). The comments here are line
+@@ -154,4 +154,13 @@ theorem Realized_unit : ¬ (lower gUnit).Realized (fun _ => 'a') := by
+   change 'a' = 'b' at ht
+   exact absurd ht (by decide)
+ 
++-- H1 and U1 are not vacuous: `check` accepts `S -> a R`, `R -> ε | b`, so by
++-- H1 the grammar is admissible.
++theorem Admissible_aR : Admissible gAR := by
++  have h : (check gAR).isOk = true := by decide
++  apply (H1_check_ok_holds gAR).mp
++  cases hc : check gAR with
++  | ok c => exact ⟨c, rfl⟩
++  | error rs => rw [hc] at h; cases h
++
+ end Heald.Examples
+diff --git a/proofs/heald/axioms-report.txt b/proofs/heald/axioms-report.txt
+index 345422e..73fdd62 100644
+--- a/proofs/heald/axioms-report.txt
++++ b/proofs/heald/axioms-report.txt
+@@ -53,3 +53,4 @@
+ 'Heald.Examples.P5_end_and_terminal' depends on axioms: [propext, Classical.choice, Quot.sound]
+ 'Heald.Examples.Realized_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+ 'Heald.Examples.Realized_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
++'Heald.Examples.Admissible_aR' depends on axioms: [propext, Classical.choice, Quot.sound]
+diff --git a/proofs/heald/controls.txt b/proofs/heald/controls.txt
+index 8ae5fc5..5157cbd 100644
+--- a/proofs/heald/controls.txt
++++ b/proofs/heald/controls.txt
+@@ -12,3 +12,4 @@ Heald.Examples.P2_values_differ e8c5d4a7cae504df8c96c8c3517425538e1581559a2f8048
+ Heald.Examples.P5_end_and_terminal be0a5cbb835473fdde6f35f52f8012373fce16810619c5b98d55a7cf362cc35b
+ Heald.Examples.Realized_identity 714d1a9b45b5e07bd48d2357b66a1302ed24095ad3240de15751d94d684961c1
+ Heald.Examples.Realized_unit e4c35c2336307eefaf3c797be3c3c9603412ab9eacd3fa3fab3377767a5398a2
++Heald.Examples.Admissible_aR c3c7731425461aeb7d4be3dd78bfaa8738a95a72b990f3f7d4eb24a82f4fe5f1
+diff --git a/proofs/heald/dossier/controls-required.txt b/proofs/heald/dossier/controls-required.txt
+index 3c4d6be..ca5dd73 100644
+--- a/proofs/heald/dossier/controls-required.txt
++++ b/proofs/heald/dossier/controls-required.txt
+@@ -12,3 +12,4 @@ Heald.Examples.P2_values_differ
+ Heald.Examples.P5_end_and_terminal
+ Heald.Examples.Realized_identity
+ Heald.Examples.Realized_unit
++Heald.Examples.Admissible_aR
+diff --git a/proofs/heald/theorems.txt b/proofs/heald/theorems.txt
+index 3356695..c92e915 100644
+--- a/proofs/heald/theorems.txt
++++ b/proofs/heald/theorems.txt
+@@ -53,3 +53,4 @@ Heald.Examples.P2_values_differ
+ Heald.Examples.P5_end_and_terminal
+ Heald.Examples.Realized_identity
+ Heald.Examples.Realized_unit
++Heald.Examples.Admissible_aR
+diff --git a/test/docs/axioms.test.ts b/test/docs/axioms.test.ts
+index 7a9acb2..4e5b555 100644
+--- a/test/docs/axioms.test.ts
++++ b/test/docs/axioms.test.ts
+@@ -4,7 +4,7 @@
+ //
+ // The theorem list starts with the theorems the proof modules prove, then the
+ // nine field accessors of Admissible and NamesSound, in declaration order (ruling
+-// R2), then the fourteen kernel controls of Heald.Examples, in the order
++// R2), then the fifteen kernel controls of Heald.Examples, in the order
+ // of proofs/heald/dossier/controls-required.txt (T02e, ruling C3).
+ //
+ // Facts:
+@@ -58,7 +58,7 @@ const [sound = ""] = projectionNames
+ const last = projectionNames[projectionNames.length - 1] ?? ""
+ const agreed = ["propext", "Classical.choice", "Quot.sound"]
+ 
+-/** The fourteen controls, in order (T02e, ruling C1). */
++/** The fifteen controls, in order (T02e, ruling C1). */
+ const controls = Result.isSuccess(controlNames) ? controlNames.success : []
+ const [r1 = ""] = controls
+ const r6 = "Heald.Examples.R6_leftRecursion"
+@@ -85,7 +85,7 @@ const accessorEntries = projectionNames.map((name) => entry(name, [])).join("")
+ const controlEntries = controls.map((name) => entry(name, agreed)).join("")
+ 
+ describe("the required theorems", () => {
+-  it("lists the proof modules' theorems, the nine accessors in declaration order (R2), then the fourteen controls (T02e, C3)", () => {
++  it("lists the proof modules' theorems, the nine accessors in declaration order (R2), then the fifteen controls (T02e, C3)", () => {
+     expect(controlNames).toEqual(Result.succeed(controls))
+     expect(theoremNames).toEqual([
+       "Heald.L7_alt_comm_holds",
+@@ -143,6 +143,7 @@ describe("the required theorems", () => {
+       "Heald.Examples.P5_end_and_terminal",
+       "Heald.Examples.Realized_identity",
+       "Heald.Examples.Realized_unit",
++      "Heald.Examples.Admissible_aR",
+     ])
+   })
+ })
+diff --git a/test/docs/boundary-review.test.ts b/test/docs/boundary-review.test.ts
+index 4990c7b..11685f5 100644
+--- a/test/docs/boundary-review.test.ts
++++ b/test/docs/boundary-review.test.ts
+@@ -25,7 +25,7 @@
+ import { describe, expect, it } from "@effect/vitest"
+ import { Result } from "effect"
+ import { boundaryNames, boundaryParsedDir, compareJson } from "../support/commands.ts"
+-import { placementFromJson } from "../support/controls.ts"
++import { examplesHeader, placementFromJson } from "../support/controls.ts"
+ import { readFile } from "../support/functions.ts"
+ import { contextOf, examplesModule, expectedFiles, placedOf, placementPath, plansOf, type Plan, readInputs, rootModule, sources } from "../support/modules.ts"
+ import { malformedParse, onlySource, rawExcerpt, readParseBytes, readParses, refusal, type Source } from "../support/parse.ts"
+@@ -96,9 +96,11 @@ const cpSlice = (text: string, range: ReadonlyArray<number>): string => {
+   }
+   return out.join("\n")
+ }
++/** The header a case's text must have: that of Heald/Examples.lean for its text and edits of it, or the synthetic files' own. */
++const headerFor = (text: string): string => (text.startsWith(examplesHeader) ? examplesHeader : "import Heald.Parser")
+ /** A plan that expects exactly the genuine commands' text, sliced by code points. */
+ const planFrom = (text: string, entry: Obj): Plan => ({
+-  imports: ["import Heald.Parser"],
++  imports: [headerFor(text)],
+   commands: cmds(entry).map((c) => {
+     const want = cpSlice(text, numbersOf(objOf(c).range))
+     const kind = String(objOf(c).kind)
+@@ -127,7 +129,7 @@ interface Case {
+ const textOf = (c: Case): string => c.text ?? exText
+ const pathOf = (c: Case): string => c.path ?? EX
+ const comparatorOf = (c: Case): ReadonlyArray<string> => compareJson(pathOf(c), textOf(c), c.raw, J, c.plan ?? examplesPlan)
+-const stageOf = (c: Case): Result.Result<unknown, string> => placementFromJson(textOf(c), pathOf(c), c.raw, J, c.stageSources ?? onlySource(pathOf(c), textOf(c)))
++const stageOf = (c: Case): Result.Result<unknown, string> => placementFromJson(textOf(c), pathOf(c), c.raw, J, headerFor(textOf(c)), c.stageSources ?? onlySource(pathOf(c), textOf(c)))
+ const boundaryOf = (c: Case): Result.Result<unknown, string> => readParses(c.raw, J, onlySource(pathOf(c), textOf(c)))
+ 
+ /** Each case must be refused by `readParses` itself, with the raw parse in the refusal (item R29-13), and by both consumers. */
+@@ -240,13 +242,13 @@ describe("R: raw bytes and text", () => {
+     { id: "R4", label: "a repeated declaration field", raw: rawEdit('"name":"gR1"', '"name":"gR1","name":"gR1"') },
+     { id: "R4", label: "a repeated key in a literal", raw: rawEdit('{"kind":"str","range":[25,38', '{"kind":"str","kind":"str","range":[25,38') },
+     { id: "R4", label: "a repeated key spelled with an escape", raw: rawEdit('"name":"gR1"', '"name":"gR1","na\\u006de":"gR1"') },
+-    { id: "R5", label: "1.0 as a line", raw: rawEdit('"range":[1,0,1,19]', '"range":[1.0,0,1,19]') },
+-    { id: "R5", label: "1e0 as a line", raw: rawEdit('"range":[1,0,1,19]', '"range":[1e0,0,1,19]') },
+-    { id: "R5", label: "1.9e1 as a column", raw: rawEdit('"range":[1,0,1,19]', '"range":[1,0,1,1.9e1]') },
+-    { id: "R5", label: "01 as a line", raw: rawEdit('"range":[1,0,1,19]', '"range":[01,0,1,19]') },
+-    { id: "R5", label: "-0 as a column", raw: rawEdit('"range":[1,0,1,19]', '"range":[1,-0,1,19]') },
+-    { id: "R5", label: "1e400 as a column", raw: rawEdit('"range":[1,0,1,19]', '"range":[1,0,1,1e400]') },
+-    { id: "R5", label: "2^53+1 as a column", raw: rawEdit('"range":[1,0,1,19]', '"range":[1,0,1,9007199254740993]') },
++    { id: "R5", label: "1.0 as a line", raw: rawEdit('"range":[1,0,1,28]', '"range":[1.0,0,1,28]') },
++    { id: "R5", label: "1e0 as a line", raw: rawEdit('"range":[1,0,1,28]', '"range":[1e0,0,1,28]') },
++    { id: "R5", label: "2.8e1 as a column", raw: rawEdit('"range":[1,0,1,28]', '"range":[1,0,1,2.8e1]') },
++    { id: "R5", label: "01 as a line", raw: rawEdit('"range":[1,0,1,28]', '"range":[01,0,1,28]') },
++    { id: "R5", label: "-0 as a column", raw: rawEdit('"range":[1,0,1,28]', '"range":[1,-0,1,28]') },
++    { id: "R5", label: "1e400 as a column", raw: rawEdit('"range":[1,0,1,28]', '"range":[1,0,1,1e400]') },
++    { id: "R5", label: "2^53+1 as a column", raw: rawEdit('"range":[1,0,1,28]', '"range":[1,0,1,9007199254740993]') },
+     { id: "R6", label: "null", raw: "null" },
+     { id: "R6", label: "a string", raw: '"x"' },
+     { id: "R6", label: "a number", raw: "42" },
+@@ -268,8 +270,8 @@ describe("R: raw bytes and text", () => {
+   })
+ 
+   it("R5 twin: 0 and the largest safe integer are plain integers, so only the span checks speak", () => {
+-    const zero = readParses(rawEdit('"range":[1,0,1,19]', '"range":[1,0,1,9007199254740991]'), J, onlySource(EX, exText))
+-    expect(Result.isFailure(zero) ? zero.failure : "").toContain("past its 19 code points")
++    const zero = readParses(rawEdit('"range":[1,0,1,28]', '"range":[1,0,1,9007199254740991]'), J, onlySource(EX, exText))
++    expect(Result.isFailure(zero) ? zero.failure : "").toContain("past its 28 code points")
+   })
+ 
+   it("R13: a refusal of a short parse quotes it whole and names its length", () => {
+@@ -280,7 +282,7 @@ describe("R: raw bytes and text", () => {
+   })
+ 
+   it("R13: a refusal of a long parse quotes its first 600 characters and names its whole length", () => {
+-    const raw = rawEdit('"range":[1,0,1,19]', '"range":[1.0,0,1,19]')
++    const raw = rawEdit('"range":[1,0,1,28]', '"range":[1.0,0,1,28]')
+     const out = readParses(raw, J, onlySource(EX, exText))
+     expect(Result.isFailure(out) ? out.failure : "").toContain(`the raw parse (${String(raw.length)} characters, its first 600 shown): ${JSON.stringify(raw.slice(0, 600))}`)
+   })
+@@ -648,7 +650,7 @@ describe("N: near misses that must pass", () => {
+   })
+   it("N4: the stage places the theorem after the non-BMP comment exactly", () => {
+     const { text, entry } = synth("nonbmp")
+-    const p = placementFromJson(text, EX, one(entry), J)
++    const p = placementFromJson(text, EX, one(entry), J, headerFor(text))
+     const d = Result.isSuccess(p) ? p.success.declarations.find((x) => x.name === "t") : undefined
+     expect(d === undefined ? "none" : text.slice(d.start, d.end)).toBe("theorem t : True := trivial")
+     expect(d === undefined ? "none" : text.slice(d.value.start, d.value.end)).toBe(":= trivial")
+diff --git a/test/docs/controls.test.ts b/test/docs/controls.test.ts
+index feae287..d98f635 100644
+--- a/test/docs/controls.test.ts
++++ b/test/docs/controls.test.ts
+@@ -43,6 +43,7 @@ import { describe, expect, it } from "@effect/vitest"
+ import { Result } from "effect"
+ import {
+   controlsRequiredPath,
++  examplesHeader,
+   diagnosticsIn,
+   digestProblems,
+   digitFixture,
+@@ -93,11 +94,19 @@ const committed = (path: string): string => {
+ const list = committed(controlsRequiredPath)
+ const r6 = "Heald.Examples.R6_leftRecursion"
+ 
++/** The header of the small texts below, which stand in for Heald/Examples.lean. */
++const standInHeader = "import Heald.Parser"
++/** `placementOf` for a text with the stand-in's header. */
++const placeStandIn = (text: string, path: string, parsed: Parsed): Result.Result<Placement, string> => placementOf(text, path, parsed, standInHeader)
++/** `placementFromJson` for a text with the stand-in's header. */
++const readStandIn = (text: string, path: string, json: string, jsonPath: string): Result.Result<Placement, string> =>
++  placementFromJson(text, path, json, jsonPath, standInHeader)
++
+ describe("dossier/controls-required.txt", () => {
+-  it("reads the committed list: fourteen controls under Heald.Examples (the twin)", () => {
++  it("reads the committed list: fifteen controls under Heald.Examples (the twin)", () => {
+     const names = readControls(list)
+     expect(Result.isSuccess(names)).toBe(true)
+-    expect(Result.isSuccess(names) ? names.success : []).toHaveLength(14)
++    expect(Result.isSuccess(names) ? names.success : []).toHaveLength(15)
+   })
+ 
+   it.each([
+@@ -348,7 +357,7 @@ const miniParse = (text: string, r6End?: number): Parsed => {
+ 
+ /** The placement of a miniText under its stand-in parse, or a failed test. */
+ const placed = (text: string, r6End?: number): Placement => {
+-  const placement = placementOf(text, "Examples.lean", miniParse(text, r6End))
++  const placement = placeStandIn(text, "Examples.lean", miniParse(text, r6End))
+   expect(Result.isSuccess(placement)).toBe(true)
+   return Result.isSuccess(placement) ? placement.success : { header: { start: 0, end: 0 }, commands: [], declarations: [], end: { start: 0, end: 0 } }
+ }
+@@ -392,7 +401,7 @@ describe("Lean's placement of Examples.lean", () => {
+     },
+     { label: "no end command last", change: (p: Parsed): Parsed => ({ ...p, commands: p.commands.slice(0, -1) }), message: "Examples.lean: Lean's parse does not end with an `end` command" },
+   ])("fails closed, naming the file, on $label", ({ change, message }) => {
+-    expect(placementOf(text, "Examples.lean", change(miniParse(text)))).toEqual(Result.fail(message))
++    expect(placeStandIn(text, "Examples.lean", change(miniParse(text)))).toEqual(Result.fail(message))
+   })
+ 
+   describe("the parse output's shape, decoded by one strict Schema (mxot9xw4-h1dmmw F1, ruling R23)", () => {
+@@ -416,7 +425,7 @@ describe("Lean's placement of Examples.lean", () => {
+       })
+ 
+     /** What the controls stage's reader gives `json`, written as JSON text. */
+-    const stage = (json: unknown): Result.Result<Placement, string> => placementFromJson(text, "Examples.lean", JSON.stringify(json), jsonPath)
++    const stage = (json: unknown): Result.Result<Placement, string> => readStandIn(text, "Examples.lean", JSON.stringify(json), jsonPath)
+     /** What the command comparator's reader gives `json`, written as JSON text. */
+     const comparator = (json: unknown): ReadonlyArray<string> => compareJson("Examples.lean", text, JSON.stringify(json), jsonPath, examplesPlan)
+ 
+@@ -438,7 +447,7 @@ describe("Lean's placement of Examples.lean", () => {
+       const bare = "import Heald.Parser\n"
+       const empty = [{ path: "Bare.lean", header: { kind: "Lean.Parser.Module.header", range: [1, 0, 1, 19] }, commands: [], literals: [], messages: [], complete: true }]
+       expect(compareJson("Bare.lean", bare, JSON.stringify(empty), jsonPath, examplesPlan)).toEqual([])
+-      expect(placementFromJson(bare, "Bare.lean", JSON.stringify(empty), jsonPath)).toEqual(Result.fail("Bare.lean: Lean's parse does not end with an `end` command"))
++      expect(readStandIn(bare, "Bare.lean", JSON.stringify(empty), jsonPath)).toEqual(Result.fail("Bare.lean: Lean's parse does not end with an `end` command"))
+     })
+ 
+     it("reports a command the plan lacks when `commands` holds it, as the review's open Nat case (the twin)", () => {
+@@ -594,13 +603,13 @@ describe("Lean's placement of Examples.lean", () => {
+     ])("fails closed through both consumers on a header range of $label, by how the raw JSON writes the number (ruling R29, item 3)", ({ range, number }) => {
+       const raw = JSON.stringify(entryEdited((entry) => ({ ...entry, header: { kind: "Lean.Parser.Module.header", range } })))
+       const message = `${jsonPath}: Lean's parse writes the number ${number}; every number in it must be a plain non-negative integer of at most 9007199254740991`
+-      expect(placementFromJson(text, "Examples.lean", raw, jsonPath)).toEqual(Result.fail(refusal(message, raw)))
++      expect(readStandIn(text, "Examples.lean", raw, jsonPath)).toEqual(Result.fail(refusal(message, raw)))
+       expect(compareJson("Examples.lean", text, raw, jsonPath, examplesPlan)).toEqual([refusal(message, raw)])
+     })
+ 
+     /** Asserts both consumers, given the raw JSON text `raw`, fail closed with exactly `message`. */
+     const rawFailsWith = (raw: string, message: string): void => {
+-      expect(placementFromJson(text, "Examples.lean", raw, jsonPath)).toEqual(Result.fail(refusal(message, raw)))
++      expect(readStandIn(text, "Examples.lean", raw, jsonPath)).toEqual(Result.fail(refusal(message, raw)))
+       expect(compareJson("Examples.lean", text, raw, jsonPath, examplesPlan)).toEqual([refusal(message, raw)])
+     }
+     /** The genuine stand-in parse as JSON text. */
+@@ -613,7 +622,7 @@ describe("Lean's placement of Examples.lean", () => {
+ 
+     describe("repeated keys in the raw JSON (mxp108sr-9jxiy1 F1, ruling R28)", () => {
+       it("reads the genuine raw parse through both consumers (the twin)", () => {
+-        expect(Result.isSuccess(placementFromJson(text, "Examples.lean", genuine, jsonPath))).toBe(true)
++        expect(Result.isSuccess(readStandIn(text, "Examples.lean", genuine, jsonPath))).toBe(true)
+         expect(compareJson("Examples.lean", text, genuine, jsonPath, examplesPlan)[0]).toBe(
+           "Examples.lean:3: Lean parses command 1 as `Lean.Parser.Command.namespace`; C2 lists only 0 commands",
+         )
+@@ -724,7 +733,7 @@ describe("Lean's placement of Examples.lean", () => {
+         const quoted = text.replace("def gR1 : G := one", 'def gR1 : G := "S"')
+         const at = quoted.indexOf('"S"')
+         const raw = literalsRaw([{ kind: "str", range: rangeOf(quoted, at, at + 3) }])
+-        expect(Result.isSuccess(placementFromJson(quoted, "Examples.lean", raw, jsonPath))).toBe(true)
++        expect(Result.isSuccess(readStandIn(quoted, "Examples.lean", raw, jsonPath))).toBe(true)
+         expect(compareJson("Examples.lean", quoted, raw, jsonPath, examplesPlan)).toEqual([
+           "Examples.lean:3: Lean parses command 1 as `Lean.Parser.Command.namespace`; C2 lists only 0 commands",
+           "Examples.lean:6: Lean parses a `str` literal; only Heald/Attr.lean may hold one",
+@@ -746,8 +755,14 @@ describe("Lean's placement of Examples.lean", () => {
+     const parse = miniParse(text)
+     const header = "Examples.lean: Lean does not parse its header as `import Heald.Parser`"
+ 
++    it("places no text whose header is not the one expected, though Lean read it as a header", () => {
++      expect(placementOf(text, "Examples.lean", parse, examplesHeader)).toEqual(
++        Result.fail("Examples.lean: Lean does not parse its header as `import Heald.Theorems.Tables`"),
++      )
++    })
++
+     it("places no span at a fractional position given by hand, which truncation would read as the header", () => {
+-      expect(placementOf(text, "Examples.lean", { ...parse, header: { ...parse.header, range: [1, 0.5, 1, 19] } })).toEqual(Result.fail(header))
++      expect(placeStandIn(text, "Examples.lean", { ...parse, header: { ...parse.header, range: [1, 0.5, 1, 19] } })).toEqual(Result.fail(header))
+       expect(spanIn(text, [1, 0.5, 1, 19])).toBeUndefined()
+       expect(spanIn(text, [1, 0, 1, 19])).toEqual({ start: 0, end: 19 })
+     })
+@@ -763,7 +778,7 @@ describe("Lean's placement of Examples.lean", () => {
+ 
+     it("fails closed when a declaration's name and value point into the import and the end command", () => {
+       expect(r6Index).toBeGreaterThan(0)
+-      expect(placementOf(text, "Examples.lean", r6With(rangeOf(text, 7, 12), rangeOf(text, endAt, endAt + 3)))).toEqual(Result.fail(notInOrder))
++      expect(placeStandIn(text, "Examples.lean", r6With(rangeOf(text, 7, 12), rangeOf(text, endAt, endAt + 3)))).toEqual(Result.fail(notInOrder))
+     })
+ 
+     it("fails closed when a declaration's value lies before its name, or its name in another declaration", () => {
+@@ -771,9 +786,9 @@ describe("Lean's placement of Examples.lean", () => {
+       const r6Start = text.indexOf("theorem R6_leftRecursion")
+       const valueAt = text.indexOf(":=", r6Start)
+       expect(r6?.id).toBeDefined()
+-      expect(placementOf(text, "Examples.lean", r6With(r6?.id ?? [], rangeOf(text, r6Start, r6Start + 7)))).toEqual(Result.fail(notInOrder))
++      expect(placeStandIn(text, "Examples.lean", r6With(r6?.id ?? [], rangeOf(text, r6Start, r6Start + 7)))).toEqual(Result.fail(notInOrder))
+       const gR6At = text.indexOf("gR6 : G")
+-      expect(placementOf(text, "Examples.lean", r6With(rangeOf(text, gR6At, gR6At + 3), rangeOf(text, valueAt, text.indexOf("\ndef gR7"))))).toEqual(
++      expect(placeStandIn(text, "Examples.lean", r6With(rangeOf(text, gR6At, gR6At + 3), rangeOf(text, valueAt, text.indexOf("\ndef gR7"))))).toEqual(
+         Result.fail(notInOrder),
+       )
+     })
+@@ -783,18 +798,18 @@ describe("Lean's placement of Examples.lean", () => {
+       const firstStart = text.indexOf("namespace")
+       const abbrevEnd = text.indexOf("abbrev G") + mini.declarations[0].length
+       const overlapping = { ...parse, commands: parse.commands.map((command, index) => (index === 1 ? { ...second, range: rangeOf(text, firstStart + 3, abbrevEnd) } : command)) }
+-      expect(placementOf(text, "Examples.lean", overlapping)).toEqual(
++      expect(placeStandIn(text, "Examples.lean", overlapping)).toEqual(
+         Result.fail("Examples.lean: Lean's parse places command 2 before the end of the header or the command before it"),
+       )
+       const intoHeader = { ...parse, commands: [{ kind: "Lean.Parser.Command.namespace", range: rangeOf(text, 7, firstStart + 24) }, ...parse.commands.slice(1)] }
+-      expect(placementOf(text, "Examples.lean", intoHeader)).toEqual(
++      expect(placeStandIn(text, "Examples.lean", intoHeader)).toEqual(
+         Result.fail("Examples.lean: Lean's parse places command 1 before the end of the header or the command before it"),
+       )
+     })
+ 
+     it("fails closed when a declaration lacks its declaration kind", () => {
+       const without = { ...parse, commands: parse.commands.map((command, index) => (index === 1 ? { ...command, declaration: undefined } : command)) }
+-      expect(placementOf(text, "Examples.lean", without)).toEqual(Result.fail("Examples.lean: Lean's parse places command 2, G, without its declaration kind"))
++      expect(placeStandIn(text, "Examples.lean", without)).toEqual(Result.fail("Examples.lean: Lean's parse places command 2, G, without its declaration kind"))
+     })
+   })
+ 
+diff --git a/test/docs/examples.test.ts b/test/docs/examples.test.ts
+index 74ad87d..9d4e8d1 100644
+--- a/test/docs/examples.test.ts
++++ b/test/docs/examples.test.ts
+@@ -35,7 +35,7 @@ import { readText } from "../support/statements.ts"
+ declare const process: { cwd: () => string }
+ 
+ const spec = modulePath("Spec")
+-const taskPath = "docs/plans/2026-12-14-t02e-controls-task.md"
++const taskPath = "docs/plans/2026-12-27-control-task.md"
+ 
+ /** A committed file's text; a missing one fails the test that reads it. */
+ const committed = (path: string): string => {
+diff --git a/test/docs/fixtures/boundary/parsed/Axioms.json b/test/docs/fixtures/boundary/parsed/Axioms.json
+index 2e20c23..ebb139b 100644
+--- a/test/docs/fixtures/boundary/parsed/Axioms.json
++++ b/test/docs/fixtures/boundary/parsed/Axioms.json
+@@ -1 +1 @@
+-[{"commands":[{"kind":"Lean.Parser.Command.printAxioms","range":[2,0,2,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[3,0,3,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[4,0,4,35],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[5,0,5,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[6,0,6,42],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[7,0,7,34],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[8,0,8,35],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[9,0,9,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[10,0,10,33],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[11,0,11,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[12,0,12,39],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[13,0,13,39],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[14,0,14,43],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[15,0,15,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[16,0,16,52],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[17,0,17,34],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[18,0,18,34],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[19,0,19,35],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[20,0,20,41],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[21,0,21,46],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[22,0,22,46],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[23,0,23,44],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[24,0,24,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[25,0,25,43],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[26,0,26,42],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[27,0,27,42],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[28,0,28,48],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[29,0,29,52],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[30,0,30,52],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[31,0,31,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[32,0,32,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[33,0,33,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[34,0,34,36],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[35,0,35,41],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[36,0,36,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[37,0,37,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[38,0,38,34],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[39,0,39,36],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[40,0,40,36],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[41,0,41,35],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[42,0,42,36],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[43,0,43,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[44,0,44,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[45,0,45,46],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[46,0,46,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[47,0,47,47],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[48,0,48,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[49,0,49,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[50,0,50,48],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[51,0,51,39],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[52,0,52,38],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[53,0,53,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[54,0,54,48],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[55,0,55,46],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[56,0,56,42],"variant":"plain"}],"complete":true,"header":{"kind":"Lean.Parser.Module.header","range":[1,0,1,12]},"literals":[],"messages":[],"path":"Heald/Axioms.lean"}]
++[{"commands":[{"kind":"Lean.Parser.Command.printAxioms","range":[2,0,2,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[3,0,3,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[4,0,4,35],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[5,0,5,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[6,0,6,42],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[7,0,7,34],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[8,0,8,35],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[9,0,9,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[10,0,10,33],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[11,0,11,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[12,0,12,39],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[13,0,13,39],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[14,0,14,43],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[15,0,15,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[16,0,16,52],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[17,0,17,34],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[18,0,18,34],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[19,0,19,35],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[20,0,20,41],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[21,0,21,46],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[22,0,22,46],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[23,0,23,44],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[24,0,24,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[25,0,25,43],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[26,0,26,42],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[27,0,27,42],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[28,0,28,48],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[29,0,29,52],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[30,0,30,52],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[31,0,31,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[32,0,32,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[33,0,33,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[34,0,34,36],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[35,0,35,41],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[36,0,36,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[37,0,37,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[38,0,38,34],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[39,0,39,36],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[40,0,40,36],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[41,0,41,35],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[42,0,42,36],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[43,0,43,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[44,0,44,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[45,0,45,46],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[46,0,46,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[47,0,47,47],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[48,0,48,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[49,0,49,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[50,0,50,48],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[51,0,51,39],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[52,0,52,38],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[53,0,53,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[54,0,54,48],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[55,0,55,46],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[56,0,56,42],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[57,0,57,42],"variant":"plain"}],"complete":true,"header":{"kind":"Lean.Parser.Module.header","range":[1,0,1,12]},"literals":[],"messages":[],"path":"Heald/Axioms.lean"}]
+diff --git a/test/docs/fixtures/boundary/parsed/Examples.json b/test/docs/fixtures/boundary/parsed/Examples.json
+index 6ff7622..d2bbce5 100644
+--- a/test/docs/fixtures/boundary/parsed/Examples.json
++++ b/test/docs/fixtures/boundary/parsed/Examples.json
+@@ -1 +1 @@
+-[{"commands":[{"kind":"Lean.Parser.Command.namespace","range":[16,0,16,24],"variant":"plain"},{"declaration":"Lean.Parser.Command.abbrev","id":[18,7,18,8],"kind":"Lean.Parser.Command.declaration","name":"G","range":[18,0,18,33],"value":[18,9,18,33],"variant":"declaration"},{"declaration":"Lean.Parser.Command.abbrev","id":[19,7,19,18],"kind":"Lean.Parser.Command.declaration","name":"CheckResult","range":[19,0,19,74],"value":[19,19,19,74],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[25,4,25,7],"kind":"Lean.Parser.Command.declaration","name":"gR1","range":[25,0,25,86],"value":[25,12,25,86],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[26,4,26,16],"kind":"Lean.Parser.Command.declaration","name":"duplicatesOf","range":[26,0,28,17],"value":[27,2,28,17],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[29,8,29,24],"kind":"Lean.Parser.Command.declaration","name":"R1_duplicateRule","range":[29,0,29,77],"value":[29,65,29,77],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[31,4,31,7],"kind":"Lean.Parser.Command.declaration","name":"gR2","range":[31,0,31,73],"value":[31,12,31,73],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[32,4,32,15],"kind":"Lean.Parser.Command.declaration","name":"undefinedOf","range":[32,0,34,13],"value":[33,2,34,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[35,8,35,24],"kind":"Lean.Parser.Command.declaration","name":"R2_undefinedRule","range":[35,0,35,87],"value":[35,75,35,87],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[37,4,37,7],"kind":"Lean.Parser.Command.declaration","name":"gR3","range":[37,0,37,70],"value":[37,12,37,70],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[38,4,38,11],"kind":"Lean.Parser.Command.declaration","name":"startOf","range":[38,0,40,13],"value":[39,2,40,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[41,8,41,25],"kind":"Lean.Parser.Command.declaration","name":"R3_undefinedStart","range":[41,0,41,71],"value":[41,59,41,71],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[43,4,43,7],"kind":"Lean.Parser.Command.declaration","name":"gR4","range":[43,0,43,103],"value":[43,12,43,103],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[44,4,44,19],"kind":"Lean.Parser.Command.declaration","name":"nonproductiveOf","range":[44,0,46,13],"value":[45,2,46,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[47,8,47,24],"kind":"Lean.Parser.Command.declaration","name":"R4_nonproductive","range":[47,0,47,85],"value":[47,73,47,85],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[49,4,49,7],"kind":"Lean.Parser.Command.declaration","name":"gR5","range":[49,0,49,86],"value":[49,12,49,86],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[50,4,50,17],"kind":"Lean.Parser.Command.declaration","name":"unreachableOf","range":[50,0,52,13],"value":[51,2,52,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[53,8,53,26],"kind":"Lean.Parser.Command.declaration","name":"R5_unreachableRule","range":[53,0,53,78],"value":[53,66,53,78],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[57,4,57,7],"kind":"Lean.Parser.Command.declaration","name":"gR6","range":[57,0,61,31],"value":[57,12,61,31],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[62,4,62,11],"kind":"Lean.Parser.Command.declaration","name":"cycleOf","range":[62,0,64,13],"value":[63,2,64,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[65,8,65,24],"kind":"Lean.Parser.Command.declaration","name":"R6_leftRecursion","range":[65,0,66,100],"value":[66,88,66,100],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[70,4,70,7],"kind":"Lean.Parser.Command.declaration","name":"gR7","range":[70,0,70,86],"value":[70,12,70,86],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[71,4,71,20],"kind":"Lean.Parser.Command.declaration","name":"followConflictOf","range":[71,0,73,13],"value":[72,2,73,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[74,8,74,19],"kind":"Lean.Parser.Command.declaration","name":"R7_conflict","range":[74,0,74,96],"value":[74,84,74,96],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[76,4,76,7],"kind":"Lean.Parser.Command.declaration","name":"gR8","range":[76,0,76,89],"value":[76,12,76,89],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[77,4,77,13],"kind":"Lean.Parser.Command.declaration","name":"foreignOf","range":[77,0,79,13],"value":[78,2,79,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[80,8,80,27],"kind":"Lean.Parser.Command.declaration","name":"R8_foreignReference","range":[80,0,80,89],"value":[80,77,80,89],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[85,4,85,6],"kind":"Lean.Parser.Command.declaration","name":"gX","range":[85,0,85,90],"value":[85,31,85,90],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[87,8,87,18],"kind":"Lean.Parser.Command.declaration","name":"Closed_A2r","range":[87,0,98,82],"value":[88,86,98,82],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[100,8,100,17],"kind":"Lean.Parser.Command.declaration","name":"Closed_A5","range":[100,0,121,36],"value":[102,35,121,36],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[126,4,126,7],"kind":"Lean.Parser.Command.declaration","name":"gAR","range":[126,0,129,64],"value":[126,12,129,64],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[130,4,130,11],"kind":"Lean.Parser.Command.declaration","name":"valueOf","range":[130,0,135,20],"value":[130,49,135,20],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[136,8,136,24],"kind":"Lean.Parser.Command.declaration","name":"P2_values_differ","range":[136,0,137,16],"value":[136,88,137,16],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[138,4,138,17],"kind":"Lean.Parser.Command.declaration","name":"expectedSetOf","range":[138,0,143,20],"value":[138,74,143,20],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[144,8,144,27],"kind":"Lean.Parser.Command.declaration","name":"P5_end_and_terminal","range":[144,0,144,98],"value":[144,78,144,98],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[148,8,148,25],"kind":"Lean.Parser.Command.declaration","name":"Realized_identity","range":[148,0,148,82],"value":[148,52,148,82],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[150,4,150,9],"kind":"Lean.Parser.Command.declaration","name":"gUnit","range":[150,0,150,109],"value":[150,34,150,109],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[151,8,151,21],"kind":"Lean.Parser.Command.declaration","name":"Realized_unit","range":[151,0,155,29],"value":[151,64,155,29],"variant":"declaration"},{"kind":"Lean.Parser.Command.end","range":[157,0,157,18],"variant":"plain"}],"complete":true,"header":{"kind":"Lean.Parser.Module.header","range":[1,0,1,19]},"literals":[{"kind":"str","range":[25,38,25,41]},{"kind":"str","range":[25,54,25,57]},{"kind":"str","range":[25,70,25,73]},{"kind":"str","range":[29,60,29,63]},{"kind":"str","range":[31,38,31,41]},{"kind":"str","range":[31,54,31,57]},{"kind":"str","range":[31,66,31,69]},{"kind":"str","range":[35,59,35,62]},{"kind":"str","range":[35,65,35,68]},{"kind":"str","range":[37,38,37,41]},{"kind":"str","range":[37,54,37,57]},{"kind":"str","range":[41,55,41,58]},{"kind":"str","range":[43,38,43,41]},{"kind":"str","range":[43,54,43,57]},{"kind":"char","range":[43,72,43,75]},{"kind":"str","range":[47,63,47,66]},{"kind":"str","range":[49,38,49,41]},{"kind":"str","range":[49,54,49,57]},{"kind":"str","range":[49,70,49,73]},{"kind":"str","range":[53,62,53,65]},{"kind":"str","range":[58,25,58,28]},{"kind":"str","range":[59,15,59,18]},{"kind":"str","range":[59,54,59,57]},{"kind":"str","range":[59,88,59,91]},{"kind":"char","range":[59,101,59,104]},{"kind":"char","range":[60,33,60,36]},{"kind":"str","range":[61,15,61,18]},{"kind":"str","range":[66,33,66,36]},{"kind":"str","range":[66,44,66,47]},{"kind":"str","range":[66,56,66,59]},{"kind":"str","range":[66,71,66,74]},{"kind":"str","range":[70,38,70,41]},{"kind":"str","range":[70,54,70,57]},{"kind":"str","range":[74,60,74,63]},{"kind":"str","range":[76,38,76,41]},{"kind":"str","range":[76,54,76,57]},{"kind":"str","range":[76,72,76,75]},{"kind":"str","range":[80,60,80,63]},{"kind":"str","range":[80,66,80,69]},{"kind":"str","range":[85,38,85,41]},{"kind":"str","range":[85,68,85,71]},{"kind":"str","range":[85,81,85,84]},{"kind":"str","range":[88,40,88,43]},{"kind":"str","range":[88,77,88,80]},{"kind":"str","range":[91,22,91,25]},{"kind":"str","range":[91,50,91,53]},{"kind":"str","range":[91,74,91,77]},{"kind":"str","range":[92,51,92,54]},{"kind":"str","range":[93,21,93,24]},{"kind":"str","range":[93,44,93,47]},{"kind":"str","range":[94,17,94,20]},{"kind":"str","range":[94,48,94,51]},{"kind":"str","range":[94,78,94,81]},{"kind":"str","range":[97,36,97,39]},{"kind":"str","range":[101,56,101,59]},{"kind":"str","range":[102,21,102,24]},{"kind":"str","range":[103,15,103,18]},{"kind":"str","range":[105,15,105,18]},{"kind":"str","range":[105,46,105,49]},{"kind":"str","range":[105,76,105,79]},{"kind":"str","range":[110,22,110,25]},{"kind":"str","range":[110,50,110,53]},{"kind":"str","range":[110,74,110,77]},{"kind":"str","range":[111,51,111,54]},{"kind":"str","range":[112,21,112,24]},{"kind":"str","range":[112,44,112,47]},{"kind":"str","range":[114,17,114,20]},{"kind":"str","range":[120,54,120,57]},{"kind":"str","range":[121,27,121,30]},{"kind":"str","range":[127,25,127,28]},{"kind":"str","range":[128,15,128,18]},{"kind":"char","range":[128,48,128,51]},{"kind":"str","range":[128,75,128,78]},{"kind":"str","range":[129,15,129,18]},{"kind":"char","range":[129,42,129,45]},{"kind":"char","range":[136,40,136,43]},{"kind":"char","range":[136,69,136,72]},{"kind":"char","range":[136,74,136,77]},{"kind":"char","range":[144,49,144,52]},{"kind":"char","range":[144,73,144,76]},{"kind":"str","range":[150,60,150,63]},{"kind":"str","range":[150,76,150,79]},{"kind":"char","range":[150,88,150,91]},{"kind":"char","range":[151,59,151,62]},{"kind":"str","range":[153,23,153,26]},{"kind":"char","range":[153,33,153,36]},{"kind":"char","range":[153,55,153,58]},{"kind":"char","range":[154,9,154,12]},{"kind":"char","range":[154,15,154,18]}],"messages":[],"path":"Heald/Examples.lean"}]
++[{"commands":[{"kind":"Lean.Parser.Command.namespace","range":[16,0,16,24],"variant":"plain"},{"declaration":"Lean.Parser.Command.abbrev","id":[18,7,18,8],"kind":"Lean.Parser.Command.declaration","name":"G","range":[18,0,18,33],"value":[18,9,18,33],"variant":"declaration"},{"declaration":"Lean.Parser.Command.abbrev","id":[19,7,19,18],"kind":"Lean.Parser.Command.declaration","name":"CheckResult","range":[19,0,19,74],"value":[19,19,19,74],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[25,4,25,7],"kind":"Lean.Parser.Command.declaration","name":"gR1","range":[25,0,25,86],"value":[25,12,25,86],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[26,4,26,16],"kind":"Lean.Parser.Command.declaration","name":"duplicatesOf","range":[26,0,28,17],"value":[27,2,28,17],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[29,8,29,24],"kind":"Lean.Parser.Command.declaration","name":"R1_duplicateRule","range":[29,0,29,77],"value":[29,65,29,77],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[31,4,31,7],"kind":"Lean.Parser.Command.declaration","name":"gR2","range":[31,0,31,73],"value":[31,12,31,73],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[32,4,32,15],"kind":"Lean.Parser.Command.declaration","name":"undefinedOf","range":[32,0,34,13],"value":[33,2,34,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[35,8,35,24],"kind":"Lean.Parser.Command.declaration","name":"R2_undefinedRule","range":[35,0,35,87],"value":[35,75,35,87],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[37,4,37,7],"kind":"Lean.Parser.Command.declaration","name":"gR3","range":[37,0,37,70],"value":[37,12,37,70],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[38,4,38,11],"kind":"Lean.Parser.Command.declaration","name":"startOf","range":[38,0,40,13],"value":[39,2,40,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[41,8,41,25],"kind":"Lean.Parser.Command.declaration","name":"R3_undefinedStart","range":[41,0,41,71],"value":[41,59,41,71],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[43,4,43,7],"kind":"Lean.Parser.Command.declaration","name":"gR4","range":[43,0,43,103],"value":[43,12,43,103],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[44,4,44,19],"kind":"Lean.Parser.Command.declaration","name":"nonproductiveOf","range":[44,0,46,13],"value":[45,2,46,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[47,8,47,24],"kind":"Lean.Parser.Command.declaration","name":"R4_nonproductive","range":[47,0,47,85],"value":[47,73,47,85],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[49,4,49,7],"kind":"Lean.Parser.Command.declaration","name":"gR5","range":[49,0,49,86],"value":[49,12,49,86],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[50,4,50,17],"kind":"Lean.Parser.Command.declaration","name":"unreachableOf","range":[50,0,52,13],"value":[51,2,52,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[53,8,53,26],"kind":"Lean.Parser.Command.declaration","name":"R5_unreachableRule","range":[53,0,53,78],"value":[53,66,53,78],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[57,4,57,7],"kind":"Lean.Parser.Command.declaration","name":"gR6","range":[57,0,61,31],"value":[57,12,61,31],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[62,4,62,11],"kind":"Lean.Parser.Command.declaration","name":"cycleOf","range":[62,0,64,13],"value":[63,2,64,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[65,8,65,24],"kind":"Lean.Parser.Command.declaration","name":"R6_leftRecursion","range":[65,0,66,100],"value":[66,88,66,100],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[70,4,70,7],"kind":"Lean.Parser.Command.declaration","name":"gR7","range":[70,0,70,86],"value":[70,12,70,86],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[71,4,71,20],"kind":"Lean.Parser.Command.declaration","name":"followConflictOf","range":[71,0,73,13],"value":[72,2,73,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[74,8,74,19],"kind":"Lean.Parser.Command.declaration","name":"R7_conflict","range":[74,0,74,96],"value":[74,84,74,96],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[76,4,76,7],"kind":"Lean.Parser.Command.declaration","name":"gR8","range":[76,0,76,89],"value":[76,12,76,89],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[77,4,77,13],"kind":"Lean.Parser.Command.declaration","name":"foreignOf","range":[77,0,79,13],"value":[78,2,79,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[80,8,80,27],"kind":"Lean.Parser.Command.declaration","name":"R8_foreignReference","range":[80,0,80,89],"value":[80,77,80,89],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[85,4,85,6],"kind":"Lean.Parser.Command.declaration","name":"gX","range":[85,0,85,90],"value":[85,31,85,90],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[87,8,87,18],"kind":"Lean.Parser.Command.declaration","name":"Closed_A2r","range":[87,0,98,82],"value":[88,86,98,82],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[100,8,100,17],"kind":"Lean.Parser.Command.declaration","name":"Closed_A5","range":[100,0,121,36],"value":[102,35,121,36],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[126,4,126,7],"kind":"Lean.Parser.Command.declaration","name":"gAR","range":[126,0,129,64],"value":[126,12,129,64],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[130,4,130,11],"kind":"Lean.Parser.Command.declaration","name":"valueOf","range":[130,0,135,20],"value":[130,49,135,20],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[136,8,136,24],"kind":"Lean.Parser.Command.declaration","name":"P2_values_differ","range":[136,0,137,16],"value":[136,88,137,16],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[138,4,138,17],"kind":"Lean.Parser.Command.declaration","name":"expectedSetOf","range":[138,0,143,20],"value":[138,74,143,20],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[144,8,144,27],"kind":"Lean.Parser.Command.declaration","name":"P5_end_and_terminal","range":[144,0,144,98],"value":[144,78,144,98],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[148,8,148,25],"kind":"Lean.Parser.Command.declaration","name":"Realized_identity","range":[148,0,148,82],"value":[148,52,148,82],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[150,4,150,9],"kind":"Lean.Parser.Command.declaration","name":"gUnit","range":[150,0,150,109],"value":[150,34,150,109],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[151,8,151,21],"kind":"Lean.Parser.Command.declaration","name":"Realized_unit","range":[151,0,155,29],"value":[151,64,155,29],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[159,8,159,21],"kind":"Lean.Parser.Command.declaration","name":"Admissible_aR","range":[159,0,164,37],"value":[159,39,164,37],"variant":"declaration"},{"kind":"Lean.Parser.Command.end","range":[166,0,166,18],"variant":"plain"}],"complete":true,"header":{"kind":"Lean.Parser.Module.header","range":[1,0,1,28]},"literals":[{"kind":"str","range":[25,38,25,41]},{"kind":"str","range":[25,54,25,57]},{"kind":"str","range":[25,70,25,73]},{"kind":"str","range":[29,60,29,63]},{"kind":"str","range":[31,38,31,41]},{"kind":"str","range":[31,54,31,57]},{"kind":"str","range":[31,66,31,69]},{"kind":"str","range":[35,59,35,62]},{"kind":"str","range":[35,65,35,68]},{"kind":"str","range":[37,38,37,41]},{"kind":"str","range":[37,54,37,57]},{"kind":"str","range":[41,55,41,58]},{"kind":"str","range":[43,38,43,41]},{"kind":"str","range":[43,54,43,57]},{"kind":"char","range":[43,72,43,75]},{"kind":"str","range":[47,63,47,66]},{"kind":"str","range":[49,38,49,41]},{"kind":"str","range":[49,54,49,57]},{"kind":"str","range":[49,70,49,73]},{"kind":"str","range":[53,62,53,65]},{"kind":"str","range":[58,25,58,28]},{"kind":"str","range":[59,15,59,18]},{"kind":"str","range":[59,54,59,57]},{"kind":"str","range":[59,88,59,91]},{"kind":"char","range":[59,101,59,104]},{"kind":"char","range":[60,33,60,36]},{"kind":"str","range":[61,15,61,18]},{"kind":"str","range":[66,33,66,36]},{"kind":"str","range":[66,44,66,47]},{"kind":"str","range":[66,56,66,59]},{"kind":"str","range":[66,71,66,74]},{"kind":"str","range":[70,38,70,41]},{"kind":"str","range":[70,54,70,57]},{"kind":"str","range":[74,60,74,63]},{"kind":"str","range":[76,38,76,41]},{"kind":"str","range":[76,54,76,57]},{"kind":"str","range":[76,72,76,75]},{"kind":"str","range":[80,60,80,63]},{"kind":"str","range":[80,66,80,69]},{"kind":"str","range":[85,38,85,41]},{"kind":"str","range":[85,68,85,71]},{"kind":"str","range":[85,81,85,84]},{"kind":"str","range":[88,40,88,43]},{"kind":"str","range":[88,77,88,80]},{"kind":"str","range":[91,22,91,25]},{"kind":"str","range":[91,50,91,53]},{"kind":"str","range":[91,74,91,77]},{"kind":"str","range":[92,51,92,54]},{"kind":"str","range":[93,21,93,24]},{"kind":"str","range":[93,44,93,47]},{"kind":"str","range":[94,17,94,20]},{"kind":"str","range":[94,48,94,51]},{"kind":"str","range":[94,78,94,81]},{"kind":"str","range":[97,36,97,39]},{"kind":"str","range":[101,56,101,59]},{"kind":"str","range":[102,21,102,24]},{"kind":"str","range":[103,15,103,18]},{"kind":"str","range":[105,15,105,18]},{"kind":"str","range":[105,46,105,49]},{"kind":"str","range":[105,76,105,79]},{"kind":"str","range":[110,22,110,25]},{"kind":"str","range":[110,50,110,53]},{"kind":"str","range":[110,74,110,77]},{"kind":"str","range":[111,51,111,54]},{"kind":"str","range":[112,21,112,24]},{"kind":"str","range":[112,44,112,47]},{"kind":"str","range":[114,17,114,20]},{"kind":"str","range":[120,54,120,57]},{"kind":"str","range":[121,27,121,30]},{"kind":"str","range":[127,25,127,28]},{"kind":"str","range":[128,15,128,18]},{"kind":"char","range":[128,48,128,51]},{"kind":"str","range":[128,75,128,78]},{"kind":"str","range":[129,15,129,18]},{"kind":"char","range":[129,42,129,45]},{"kind":"char","range":[136,40,136,43]},{"kind":"char","range":[136,69,136,72]},{"kind":"char","range":[136,74,136,77]},{"kind":"char","range":[144,49,144,52]},{"kind":"char","range":[144,73,144,76]},{"kind":"str","range":[150,60,150,63]},{"kind":"str","range":[150,76,150,79]},{"kind":"char","range":[150,88,150,91]},{"kind":"char","range":[151,59,151,62]},{"kind":"str","range":[153,23,153,26]},{"kind":"char","range":[153,33,153,36]},{"kind":"char","range":[153,55,153,58]},{"kind":"char","range":[154,9,154,12]},{"kind":"char","range":[154,15,154,18]}],"messages":[],"path":"Heald/Examples.lean"}]
+diff --git a/test/docs/functions.test.ts b/test/docs/functions.test.ts
+index ad9c1d9..54fd6af 100644
+--- a/test/docs/functions.test.ts
++++ b/test/docs/functions.test.ts
+@@ -185,7 +185,7 @@ describe("readRequired", () => {
+ 
+   it.each([
+     { path: requiredPath, count: 65 },
+-    { path: "proofs/heald/dossier/controls-required.txt", count: 14 },
++    { path: "proofs/heald/dossier/controls-required.txt", count: 15 },
+   ])("reads the committed $path (twin)", ({ path, count }) => {
+     const names = Result.flatMap(readFile(path), (text) => readRequired(text, path))
+     expect(Result.isSuccess(names) ? names.success.length : names.failure).toBe(count)
+diff --git a/test/support/axioms.ts b/test/support/axioms.ts
+index 198ee42..d4f901f 100644
+--- a/test/support/axioms.ts
++++ b/test/support/axioms.ts
+@@ -11,7 +11,7 @@
+ // The theorem list begins with the theorems that test/support/proofs.ts
+ // lists for the proof modules (task P-a0, ruling C1), then the nine field
+ // accessors of Admissible and NamesSound (coordinator ruling R2), then the
+-// fourteen kernel controls of Heald.Examples (task T02e, ruling C3). The
++// fifteen kernel controls of Heald.Examples (task T02e, ruling C3). The
+ // controls' names are read from proofs/heald/dossier/controls-required.txt
+ // with T02c's readRequired and the namespace rule of
+ // test/support/controls.ts, so they have one source; a list that cannot be
+@@ -71,7 +71,7 @@ export const projectionNames: ReadonlyArray<string> = [
+ ]
+ 
+ /**
+- * The fourteen kernel controls (task T02e, ruling C3), read from the
++ * The fifteen kernel controls (task T02e, ruling C3), read from the
+  * committed required list relative to the working directory, the
+  * repository root; or why the list cannot be read.
+  */
+diff --git a/test/support/controls.ts b/test/support/controls.ts
+index c1f1f73..0227c30 100644
+--- a/test/support/controls.ts
++++ b/test/support/controls.ts
+@@ -174,19 +174,19 @@ const inOrder = (whole: Span, id: Span, value: Span): boolean =>
+  * Lean parsed, read as offsets of `text`. `parsed` is a value `readParses`
+  * read (or one a test builds). Fails closed, naming `path`, when
+  * Lean's parser logged a message or stopped early, the header is not
+- * `import Heald.Parser`, a range is not four integer coordinates inside
++ * `expectedHeader`, a range is not four integer coordinates inside
+  * the text, a declaration lacks the range of its name or value or its
+  * declaration kind, its name and value do not lie in order inside it, a
+  * command starts before the header or the command before it ends, or the
+  * last command is not an `end`.
+  */
+-export const placementOf = (text: string, path: string, parsed: Parsed): Result.Result<Placement, string> => {
++export const placementOf = (text: string, path: string, parsed: Parsed, expectedHeader: string): Result.Result<Placement, string> => {
+   const [message] = parsed.messages
+   if (message !== undefined) return Result.fail(`${path}: Lean's parser: ${message}`)
+   if (!parsed.complete) return Result.fail(`${path}: Lean's parse did not reach the end of the input`)
+   const header = spanIn(text, parsed.header.range)
+-  if (parsed.header.kind !== commandKind.header || header === undefined || text.slice(header.start, header.end) !== "import Heald.Parser") {
+-    return Result.fail(`${path}: Lean does not parse its header as \`import Heald.Parser\``)
++  if (parsed.header.kind !== commandKind.header || header === undefined || text.slice(header.start, header.end) !== expectedHeader) {
++    return Result.fail(`${path}: Lean does not parse its header as \`${expectedHeader}\``)
+   }
+   const placed = parsed.commands.map((node, index): Result.Result<PlacedCommand, string> => {
+     const whole = spanIn(text, node.range)
+@@ -444,8 +444,11 @@ const variants: Readonly<Record<string, string>> = {
+   rfl: ":= by rfl",
+ }
+ 
++/** The header of Heald/Examples.lean: its last control rests on H1, which Heald.Theorems.Tables proves. */
++export const examplesHeader = "import Heald.Theorems.Tables"
++
+ /** The task whose appendix holds the statements the owner approved (owner ruling R1). */
+-const taskPath = "docs/plans/2026-12-14-t02e-controls-task.md"
++const taskPath = "docs/plans/2026-12-27-control-task.md"
+ 
+ /**
+  * The appendix of the task: the one `lean` block under its heading
+@@ -560,18 +563,24 @@ const sourceOf = (tmp: string, source: string): Result.Result<{ readonly text: s
+     const text = sources.find((item) => item.path === path)?.text
+     if (text === undefined) return Result.fail(`${path}: no round parses it`)
+     return Result.map(
+-      Result.flatMap(readParseFile(parsePath(tmp, roundOf(source)), sources), (parses) => placementOfEntry(text, path, parses, parsePath(tmp, roundOf(source)))),
++      Result.flatMap(readParseFile(parsePath(tmp, roundOf(source)), sources), (parses) => placementOfEntry(text, path, parses, parsePath(tmp, roundOf(source)), examplesHeader)),
+       (placement) => ({ text, placement }),
+     )
+   })
+ }
+ 
+ /** The placement of `text`, the file at `path`, from the one entry for `path` among `parses`, or a failure that names `jsonPath`. */
+-const placementOfEntry = (text: string, path: string, parses: ReadonlyArray<Parsed>, jsonPath: string): Result.Result<Placement, string> => {
++const placementOfEntry = (
++  text: string,
++  path: string,
++  parses: ReadonlyArray<Parsed>,
++  jsonPath: string,
++  expectedHeader: string,
++): Result.Result<Placement, string> => {
+   const entries = parses.filter((entry) => entry.path === path)
+   const [entry] = entries
+   return entries.length === 1 && entry !== undefined
+-    ? placementOf(text, path, entry)
++    ? placementOf(text, path, entry, expectedHeader)
+     : Result.fail(`${jsonPath}: it has ${String(entries.length)} entries for ${path}; expected one`)
+ }
+ 
+@@ -589,10 +598,11 @@ export const placementFromJson = (
+   path: string,
+   json: string,
+   jsonPath: string,
++  expectedHeader: string,
+   sources: ReadonlyArray<Source> = onlySource(path, text),
+ ): Result.Result<Placement, string> =>
+   sources.some((source) => source.path === path && source.text === text)
+-    ? Result.flatMap(readParses(json, jsonPath, sources), (parses) => placementOfEntry(text, path, parses, jsonPath))
++    ? Result.flatMap(readParses(json, jsonPath, sources), (parses) => placementOfEntry(text, path, parses, jsonPath, expectedHeader))
+     : Result.fail(`${jsonPath}: the reader was not asked for ${path} with the text placed`)
+ 
+ /** A variant's text: the committed text with R6's value replaced, as Lean places it. */
+diff --git a/test/support/modules.ts b/test/support/modules.ts
+index ef2ab6f..82af613 100644
+--- a/test/support/modules.ts
++++ b/test/support/modules.ts
+@@ -7,6 +7,7 @@
+ // Approved text comes only from test/support/statements.ts. Text is
+ // compared after collapsing each run of whitespace to one space, and
+ // nothing else is normalized.
++import { examplesHeader } from "./controls.ts"
+ import { Predicate, Result } from "effect"
+ import { existsSync, lstatSync, readdirSync } from "node:fs"
+ import { theoremNamesOf } from "./axioms.ts"
+@@ -114,6 +115,7 @@ export const examplesDeclarations: ReadonlyArray<string> = [
+   "theorem Realized_identity",
+   "def gUnit",
+   "theorem Realized_unit",
++  "theorem Admissible_aR",
+ ]
+ 
+ /**
+@@ -812,7 +814,7 @@ export const proofPlan = (entry: ProofModule): Plan => ({
+  * ruling C1), then Heald.Examples (T02e, ruling C1), and has no command;
+  * each proof module has the plan `proofPlan` gives it, and a table that
+  * fails its check (`proofTableErrors`) fails the whole plan;
+- * Heald/Examples.lean imports Heald.Parser and has
++ * Heald/Examples.lean imports Heald.Theorems.Tables and has
+  * `namespace Heald.Examples`, the declarations of `examplesDeclarations`
+  * in order, each read by its keyword and name, and `end Heald.Examples`;
+  * Heald/Axioms.lean imports Heald and has one `#print axioms` for each of
+@@ -834,7 +836,7 @@ export const plansOf = (
+   plans.set(rootModule, { imports: rootImportsOf(table), commands: [] })
+   table.forEach((entry) => plans.set(proofPath(entry), proofPlan(entry)))
+   plans.set(examplesModule, {
+-    imports: ["import Heald.Parser"],
++    imports: [examplesHeader],
+     commands: [
+       exactly("namespace Heald.Examples", leanKind.namespace, "namespace Heald.Examples"),
+       ...examplesDeclarations.map(
