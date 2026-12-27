@@ -34,14 +34,14 @@ index 55e9378..5503c2f 100644
  #print axioms Heald.Admissible.productive
  #print axioms Heald.Admissible.reachable
 diff --git a/proofs/heald/Heald/Theorems/Tables.lean b/proofs/heald/Heald/Theorems/Tables.lean
-index 03f2ba0..c23de46 100644
+index 03f2ba0..e6c7466 100644
 --- a/proofs/heald/Heald/Theorems/Tables.lean
 +++ b/proofs/heald/Heald/Theorems/Tables.lean
 @@ -908,4 +908,664 @@ theorem I1_index_holds : I1_index := by
    funext p
    by_cases h : p.1 = n <;> simp [h]
  
-+/-- The kinds that a list of items stands for. -/
++/-- The lookaheads that a list of items stands for. -/
 +private def cover {T K V : Type} [DecidableEq K] (g : Lowered T K V) (l : List (Item K)) :
 +    Finset (Option K) :=
 +  l.foldr (fun i acc => Item.denote g i ∪ acc) ∅
@@ -375,8 +375,8 @@ index 03f2ba0..c23de46 100644
 +  rw [follow_eq, row_eq (follow_grows g) hwf hp]
 +  exact mem_followRow
 +
-+/-- The lookaheads that a sentential form can begin with, end of input when all of
-+it is nullable. -/
++/-- The lookaheads that a sentential form begins with by syntactic FIRST, and end
++of input when all of it is nullable. -/
 +private def Begins {T K V : Type} [DecidableEq K] (g : Lowered T K V) (la : Option K)
 +    (γ : List (Symbol K NodeId)) : Prop :=
 +  γ.foldr (fun x rest => match x with
