@@ -823,8 +823,8 @@ T04d1 (`docs/plans/2026-12-26-t04d1-cycles-items-task.md`) landed on
 corrected, and Claude reviewed. On all 168,510 grammars of family E and all
 2,000 of family R, `leftCycles` reports each group of left calls that the
 oracle finds, once, with a shortest cycle: 118,535 cycles. Where a grammar has
-no cycle, the items of each row stand for its FIRST class. A6, A6s, A6c and A7
-are still to be proved.
+no cycle, the items of each row stand for its FIRST class. A6, A6s and A6c
+are still to be proved. P-c proved A7.
 
 The first review found that two planted cycles had the wrong length, so no
 test of the comparison needed its check on edges. The coordinator's planted
@@ -838,6 +838,21 @@ node ids as keys. The search for left calls grows as the cube of their depth:
 in the coordinator's trial of this code, a literal of 200 letters took 1.1
 seconds and one of 100 letters 0.15. The queued task on `string` removes
 that depth.
+
+P-c (`docs/plans/2026-12-26-pc-follow-items-task.md`) landed on 2026-12-26 as
+`c258c00`, in session `my55zdzx-vg07qf`. Codex implemented, and Claude reviewed.
+It proves A5 and A7 for the Lean definitions. FOLLOW holds exactly what can
+come after a node, in a closed form whose nodes are all productive. What a
+node's items stand for is its FIRST set, and each stands for something. With
+P-b1, each table that `check` compares is proved, and K6 now has the other
+direction it could not test, for the Lean table. CI ran the landed files in
+run 52038892292, and every planted fault is caught.
+
+A7 holds on every well-formed form. Its hypothesis about left cycles is not
+used, since what the lists stand for settles even where their order does not.
+The statement stays as the owner approved it. A5 needs productive nodes, and
+`docs/plans/2026-12-26-pc-witnesses.lean` has a form that shows it, beside one
+that meets every hypothesis of both theorems.
 
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and

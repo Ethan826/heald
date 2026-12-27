@@ -304,8 +304,9 @@ that P-b1 added to the statements table in Lean on 2026-12-26.
 The coordinator checked P-c's examples in Lean on 2026-12-26.
 The productivity counterexample and the witness that meets both
 theorems' hypotheses are proved outside the fourteen approved
-controls. The witness file describes how to check both proofs.
-[`docs/plans/2026-12-26-pc-witnesses.lean`](../../../docs/plans/2026-12-26-pc-witnesses.lean)
+controls, in
+[`docs/plans/2026-12-26-pc-witnesses.lean`](../../../docs/plans/2026-12-26-pc-witnesses.lean),
+whose header says how to check them.
 
 The controls that wait, and why:
 
@@ -434,7 +435,7 @@ what no proof covers and the check that covers it:
 
 | Gap | Covered by |
 | --- | --- |
-| TypeScript Features functions against their Lean counterparts | Differential tests on families E and R and the correspondence gate are planned. The current bounded checks are the K4 to K8 oracles. K6 checks that each follower seen in an oracle derivation of a short member appears in the TypeScript FOLLOW table. The reverse direction lies outside K6's coverage. K8 compares the lookaheads denoted by the items with the TypeScript FIRST table on grammars where its oracle finds no left cycle. TypeScript and Lean still await a direct comparison. |
+| TypeScript Features functions against their Lean counterparts | Differential tests on families E and R and the correspondence gate are planned. The current bounded checks are the K4 to K8 oracles. K6 checks that each follower seen in an oracle derivation of a short member appears in the TypeScript FOLLOW table. The reverse direction lies outside K6's coverage. K8 compares the lookaheads denoted by the items with the TypeScript FIRST table on grammars where its oracle finds no left cycle. Nothing compares TypeScript with Lean directly yet. |
 | `indexTable` against I1's buckets | `test/domain/index-table.test.ts` compares lookup answers with `valueAt`, and K4 to K6 exercise them through the analyses. These checks give bounded evidence about answers. The bucket contents and order are established by reading the grouping loop in `src/domain/Checked.ts`. |
 | Bounded unfolds where Lean recurses; persistent lists where Lean has `List` | the same checks; step-count tests (K12) |
 | Fuel saturation at `Number.MAX_SAFE_INTEGER` in TypeScript | argument: unreachable below nine quadrillion steps |
