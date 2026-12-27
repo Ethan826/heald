@@ -29,9 +29,9 @@ each checked against independent oracles on the generated families E and R.
 lists each departure from the design as approved. Open work and the
 queued tasks stay in `docs/backlog.md`, with the T04 split.
 
-P-e, the proof that accepted grammars are unambiguous, and the fifteenth
-Lean control, `Admissible_aR`, have landed. The order from here (owner,
-2026-12-25 and 2026-12-27): balancing `string`, T05 beside the Retrosheet spike, T06, P-f, rendering, T07, P-g, T09, P-h, T10.
+The balanced nesting of `string` has landed. The order from here (owner,
+2026-12-25 and 2026-12-27): T05, T06, P-f, rendering, T07, P-g, T09, P-h,
+T10. The Retrosheet spike is done.
 T05 lands before fourth-out depends on heald. The queued small tasks
 in `docs/backlog.md` run between slices.
 

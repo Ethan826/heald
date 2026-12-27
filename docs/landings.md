@@ -958,6 +958,29 @@ text is the appendix of this task. The first fourteen statements and their diges
 did not change. CI ran the landed files in run 52160709423, and every planted fault is
 caught.
 
+The balanced nesting of `string` (`docs/plans/2026-12-27-string-balance-task.md`)
+landed on 2026-12-27 as `11918e9`, in session `my6b9oyo-a9z5ak`. Codex implemented and
+corrected, and Claude reviewed. A literal of k scalars is now about log2 k levels deep. On a loaded
+machine `check` took 6.7 seconds on a literal of 200 letters before and about 0.2
+after, and 2.3 seconds on 1,600. `zipRight` has no identity, so Effect's
+`Option.makeReducer` supplies one for the balanced reducer. CI ran the landed files in
+run 52175083540, and every planted fault is caught.
+The catalog grammars lost nodes, so the limit of `O3 differential catalog` went from
+570,000 to 530,000 steps. The task had left that out, and the counts of CI showed it.
+
+The laws behind the change, L3 and L5, are approved statements without a proof yet. The
+task names L4 where L3 applies, since the old `pure` stood on the left. That settles
+the question of long literals that was to be decided before 1.0.
+
+The Retrosheet spike ran on 2026-12-27, as scratch material that lands nowhere. The event
+field, written from the forms in fourth-out's reference with each form as an
+alternative, has 628 nodes, and `check` finds 187 conflicts in three rules. It gives a hint
+for 185 of them. With the shared prefixes factored by hand it has 15 rules and 521 nodes.
+`check` accepts it in about 0.4 seconds on a quiet machine. The test reader read 70
+made-up lines, each in one way, and refused 32 others. Rare forms that the reference
+counts and does not list are not covered. So neither the cost of `check` nor the
+factoring needs design work before the parser.
+
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and
 reported the owner's approval.

@@ -66,16 +66,7 @@ the usual gates. AGENTS.md states the forward order, which now
 includes the proof tranches P-b to P-h, the differential link T05
 after T04e, and the Retrosheet spike before T06.
 
-1. Balance `string`. The owner moved this ahead of T05 on 2026-12-27.
-   `string(text)` nests one node per code point, so
-   the analyses' fixpoints converge only after rounds proportional to
-   the literal's length; the measurements are under "Long literals" in
-   `docs/landings.md`. Build the sequence in balanced rounds with the
-   machinery of `src/format/balanced.ts`. Law L5, sequence
-   associativity, is the approved statement that the balanced form
-   denotes the same strings and values. Node ids inside string
-   literals change shape; nothing published depends on them yet. This
-   settles the owner's "decide before 1.0" item.
+1. Balance `string`: landed on 2026-12-27 (`docs/landings.md`).
 2. Tighten the layer gate, before the rendering tranche. The standing
    note is under "Open items" below: AGENTS.md lets Format import only
    the result types of Features, while `eslint.layers.json` allows any
@@ -94,13 +85,7 @@ after T04e, and the Retrosheet spike before T06.
    treatment of expected-next, read for content, so that what heald
    claims as novel in P5 rests on a reading of the section. Record the
    result in `docs/references/parsing-sources.md`, entry 11.
-4. A Retrosheet-scale spike, after T04e and before T06. Build a
-   realistic full event-field grammar from fourth-out's reference (the
-   section below) as scratch test material, run `check` on it, and
-   measure the node count, `check`'s time, and how much hand
-   left-factoring the shared prefixes need. The outcome decides
-   whether factoring ergonomics or `check` cost need design attention
-   before the parser lands. Nothing from the spike lands in `src/`.
+4. A Retrosheet-scale spike: done on 2026-12-27 (`docs/landings.md`).
 
 ## T04 split and decisions (owner, 2026-12-18)
 
@@ -138,6 +123,7 @@ is in the coordinator's checks folder (`T04/phase1-answer.md`). Decisions:
 5. `string` keeps its structure; lowering is written as a loop with an
    explicit work list, so a long literal cannot overflow the stack. A
    long literal is measured before balancing `string` is reconsidered.
+   It was measured, and `string` nests in balance since 2026-12-27.
 
 ## Open items
 
@@ -149,7 +135,8 @@ is in the coordinator's checks folder (`T04/phase1-answer.md`). Decisions:
   of what follows, which never change. Working those out once would keep the
   rounds that Lean has. A work list would depart from them. Long chains cost
   most: 400 rules, each a letter and the next rule, took 10.7 seconds. The
-  Retrosheet spike after T04e decides whether either is needed.
+  Retrosheet spike found neither needed before the parser: the event field has 521
+  nodes, and `check` takes 0.4 seconds on it.
 
 - T03a uses a weaker typing option in the test reader
   (`test/support/source.ts`). Lookup by name loses the rule's result type
