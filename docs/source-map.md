@@ -20,6 +20,8 @@ This map is for people who work on heald. The section numbers refer to
 | `src/domain/Tree.ts` | 5.6 |
 | `src/features/first.ts` | 6.3, 6.5, 10.5 |
 | `src/features/follow.ts` | 6.4, 6.5, 10.5 |
+| `src/features/items.ts` | 6.5, 8.4, 10.5 |
+| `src/features/leftCycles.ts` | 6.5, 6.7, 10.5 |
 | `src/features/lower.ts` | 5.5, 11.2 |
 | `src/features/nullable.ts` | 6.1, 6.5, 10.5 |
 | `src/features/productive.ts` | 6.2, 6.5, 10.5 |

@@ -48,6 +48,10 @@ const sharedBatches = [
   ...registrations("K5 R", 2_000, widths.k5R, [oracleFile("k5")]),
   { file: oracleFile("k5"), name: "K5 E totals" },
   { file: oracleFile("k5"), name: "K5 R totals" },
+  ...registrations("K8 E", familySize, widths.k8E, [oracleFile("k8")]),
+  ...registrations("K8 R", 2_000, widths.k8R, [oracleFile("k8")]),
+  { file: oracleFile("k8"), name: "K8 E totals" },
+  { file: oracleFile("k8"), name: "K8 R totals" },
   ...registrations("O3 rehearsal", 100, 20, [oracleFile("o3-rehearsal")]),
 ]
 
@@ -94,8 +98,8 @@ export const expectedBatches = (command: Command):
 export const isBatch = (name: string): boolean =>
   /^(O1|K10 E|K10 R|O3(?: differential(?: fixture| catalog)?| context)?) \[/
     .test(name) || /^(R corpus|R replay) \[/.test(name) ||
-  /^(K[456] [ER]|O3 rehearsal) \[/.test(name) ||
-  /^K[45] [ER] totals$/.test(name) ||
+  /^(K[4568] [ER]|O3 rehearsal) \[/.test(name) ||
+  /^K[458] [ER] totals$/.test(name) ||
   /^K6 (E(?: sample)?|R) totals [0-3]$/.test(name) ||
   name === "R corpus totals" || name === "R replay order and seeds"
 

@@ -36,7 +36,21 @@ export type ParseFailure<T, C, E> =
 export const unionExpected = <T, C>(
   algebra: TerminalAlgebra<T, C>, left: Expected<C>, right: Expected<C>,
 ): Expected<C> => {
-  const equivalent = (left: Item<C>, right: Item<C>): boolean =>
+  const items = Arr.dedupeWith([...left.items, ...right.items],
+    itemEquivalence(algebra))
+  return Object.freeze({
+    items: Object.freeze(items),
+    terminalClass: algebra.union(left.terminalClass, right.terminalClass),
+    endOfInput: left.endOfInput || right.endOfInput,
+  })
+}
+
+/**
+ * Compare items by their kind, class equivalence, or the label's text and
+ * node id. This lets read-outs keep the first representative of each item.
+ */
+export const itemEquivalence = <T, C>(algebra: TerminalAlgebra<T, C>) =>
+  (left: Item<C>, right: Item<C>): boolean =>
     Match.valueTags(left, {
       Class: (item) => Predicate.isTagged(right, "Class") &&
         algebra.equivalence(item.terminalClass, right.terminalClass),
@@ -44,10 +58,3 @@ export const unionExpected = <T, C>(
         item.label === right.label && nodeIdEquivalence(item.node, right.node),
       EndOfInput: () => Predicate.isTagged(right, "EndOfInput"),
     })
-  const items = Arr.dedupeWith([...left.items, ...right.items], equivalent)
-  return Object.freeze({
-    items: Object.freeze(items),
-    terminalClass: algebra.union(left.terminalClass, right.terminalClass),
-    endOfInput: left.endOfInput || right.endOfInput,
-  })
-}

@@ -15,6 +15,8 @@ export const limits: ReadonlyMap<string, number> = new Map([
   ["K5 R", 580_000], // 579_143
   ["K6 E", 13_000_000], // 12_127_828
   ["K6 R", 31_000_000], // 30_720_843
+  ["K8 E", 120_000], // 113_296
+  ["K8 R", 48_000], // 47_938
   ["R corpus", 0], // 0
   ["R replay", 0], // 0
 ])
@@ -22,6 +24,7 @@ export const limits: ReadonlyMap<string, number> = new Map([
 /** Closing assertions have no oracle count of their own. */
 export const closingTests: ReadonlySet<string> = new Set([
   "K4 E totals", "K4 R totals", "K5 E totals", "K5 R totals",
+  "K8 E totals", "K8 R totals",
   "K6 E totals 0", "K6 E totals 1", "K6 E totals 2", "K6 E totals 3",
   "K6 E sample totals 0", "K6 E sample totals 1", "K6 E sample totals 2",
   "K6 E sample totals 3",
