@@ -906,6 +906,25 @@ The coordinator planted 53 faults, and 9 passed the tests that Codex first
 wrote. One correction closed them. The most telling one needs a grammar of 13
 rows on which a prediction takes more rounds than there are nodes.
 
+T04e (`docs/plans/2026-12-27-t04e-check-task.md`) landed on 2026-12-27 as
+`100d834`, in session `my5pfiv9-q2p5iv`. Codex implemented, and Claude reviewed.
+`check` refuses a grammar with every reason of the first stage that has one, or
+gives what a parser needs. On all 168,510 grammars of family E and all 2,000 of
+family R its refusals are those the oracles give, in order. It accepts 4,172 of
+them, and no word tried has two trees in any of these. Of the 1,463 it refuses for
+a conflict, 1,312 have a word with two trees. `conflictsOf` alone, on every form,
+gives 67,243 conflicts, and the context oracle confirms each where every node is
+productive. H1 to H3 are still to be proved. CI ran the landed files in run 52096624982.
+
+The first session, `my5o6vev-fuwdak`, was closed as abandoned. The implementer had
+finished the work and marked it incomplete, for want of failing runs of some
+tests, and tarlatan does not review such work. The next session restored it. The
+coordinator planted 77 faults. Six had passed the first tests, and all are caught
+now but one, which can show only when `check` is wrong.
+
+`check` is slow on large grammars: `docs/backlog.md` has the times, for the
+Retrosheet spike.
+
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and
 reported the owner's approval.

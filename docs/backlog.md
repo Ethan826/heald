@@ -150,10 +150,6 @@ is in the coordinator's checks folder (`T04/phase1-answer.md`). Decisions:
   most: 400 rules, each a letter and the next rule, took 10.7 seconds. The
   Retrosheet spike after T04e decides whether either is needed.
 
-- `predicts` in `test/oracle/context.ts` puts the pairs of the probe into a map
-  and reads them back at once, so the code looks as if the probe were a row of
-  the relation (T04f3's last review, 2026-12-27). Use the pairs directly, in T04e.
-
 - T03a uses a weaker typing option in the test reader
   (`test/support/source.ts`). Lookup by name loses the rule's result type
   and keeps the reader independent of `resolve`. The reader invokes

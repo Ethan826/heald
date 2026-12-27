@@ -22,14 +22,14 @@ FOLLOW (A5), the expectation items (A7) and the stop of repeated rounds
 In `src/` are the Domain layer, the Format layer's start (code points,
 the string cursor, positions) and the first Features code: the
 lowering, then nullable, productive, reachable, FIRST, FOLLOW, left
-cycles, expectation items, factoring hints and empty trees, each checked
-against independent oracles on the generated families E and R.
+cycles, expectation items, factoring hints, empty trees and `check` itself,
+each checked against independent oracles on the generated families E and R.
 `docs/landings.md` records every landed task. `docs/design-deltas.md`
 lists each departure from the design as approved. Open work and the
 queued tasks stay in `docs/backlog.md`, with the T04 split.
 
-T04f3, the exact context oracle, has landed. The order from here
-(owner, 2026-12-25): T04e, P-d (A6, H1 to H3),
+T04e, `check`, has landed. The order from here
+(owner, 2026-12-25): P-d (A6, H1 to H3),
 P-e (U1), T05 beside
 the Retrosheet spike, T06, P-f, rendering, T07, P-g, T09, P-h, T10.
 T05 lands before fourth-out depends on heald. The queued small tasks
