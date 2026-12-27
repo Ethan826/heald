@@ -141,12 +141,6 @@ is in the coordinator's checks folder (`T04/phase1-answer.md`). Decisions:
 
 ## Open items
 
-- The control `Admissible_aR : Admissible gAR` (owner, approved 2026-12-27). `gAR`
-  is `S -> a R`, `R -> ε | b`, already in `Heald/Examples.lean`. With it the approved
-  controls are fifteen. It is a task of its own, right after P-e. The three other
-  `Admissible` controls of the design's 10.8 wait for Lean definitions of their
-  grammars.
-
 - `check` on a large grammar (measured on 2026-12-27, on a loaded machine, with
   the coordinator's draft of T04e over the landed analyses). A play grammar of
   1,640 nodes took 1.9 seconds, and one of 3,570 nodes 6.3. FOLLOW took 1.1 and 3.8
@@ -266,10 +260,10 @@ The two points below are open from P-a0's rehearsal (gate review
   them and fails once, so that they can be reviewed.
 
 - Deferred controls of T02e (ruling C7). Each waits on a theorem or a
-  definition: `Admissible` for `S -> a R`, `R -> ε | b`, the C1 grammar
-  of 8.1, the grammar of 14.2 and a reduced JSON grammar, which needs H1;
-  and `Realized` for the last three, which have no Lean definition yet and
-  arrive with their `Admissible` controls.
+  definition: `Admissible` for the C1 grammar of 8.1, the grammar of 14.2
+  and a reduced JSON grammar, and `Realized` for the same three. They have no
+  Lean definition yet. Each statement then needs the owner. The control
+  for `S -> a R`, `R -> ε | b` has landed (`Admissible_aR`).
 
 Codex runs under tarlatan with its own home folder, where Lean's version
 manager cannot start. Set `ELAN_HOME` to the owner's `~/.elan` before a

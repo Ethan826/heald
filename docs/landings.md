@@ -949,6 +949,15 @@ files in run 52144174658, and every planted fault is caught.
 Nothing yet compares the TypeScript with Lean, which is T05. That the parser finds
 the one tree is for the proofs about the parser, from P-f on.
 
+The control `Admissible_aR` (`docs/plans/2026-12-27-control-task.md`) landed on
+2026-12-27 as `389c5a8`, in session `my68jr1m-u94mk4`. Codex implemented, and Claude
+reviewed. The owner approved it on 2026-12-27 as the fifteenth. It shows that
+`S -> a R`, `R -> ε | b` is admissible, so H1 and U1 are about something. It rests on
+H1, so `Heald/Examples.lean` now imports `Heald.Theorems.Tables`, and its approved
+text is the appendix of this task. The first fourteen statements and their digests
+did not change. CI ran the landed files in run 52160709423, and every planted fault is
+caught.
+
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and
 reported the owner's approval.
