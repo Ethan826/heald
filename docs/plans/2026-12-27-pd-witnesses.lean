@@ -25,8 +25,11 @@ private def viaEmpty : G₀ := g₀ [("S", .alt [sq (rl "A") (sq (rl "S") (tm 'x
 private def fourWays : G₀ := g₀ [("S", .alt [tm 'a', tm 'b', tm 'b', tm 'a'])]
 /-- `S -> a | D`, where `D` is a sequence of two empty choices. -/
 private def deadPair : G₀ := g₀ [("S", .alt [tm 'a', sq (.alt []) (.alt [])])]
-/-- `S -> X*` with no rule `X`. -/
-private def openStar : G₀ := g₀ [("S", .star (fun _ => 0) (rl "X"))]
+/-- No rule at all, and the start `S`. -/
+private def noRules : G₀ := g₀ []
+/-- `S -> [ab] | [abc]`. -/
+private def twoShared : G₀ := g₀ [("S", .alt [.term {'a', 'b'} fun _ => 0,
+  .term {'a', 'b', 'c'} fun _ => 0])]
 
 private def pairsOf : Except (List (Refusal Char)) (Checked Char Char Nat) → List (Nat × Nat)
   | .error rs => rs.filterMap fun r => match r with
@@ -58,11 +61,10 @@ example : ¬ Admissible fourWays := fun h => by
   have : isOk (check fourWays) = false := by decide
   rw [hc] at this; cases this
 
--- H1c: a check without stage 1 would keep this form, which is not closed.
-example : ¬ (lower openStar).Closed := fun h =>
-  absurd (h.2 ⟨⟨"S", [0]⟩, 0, [.nonterminal ⟨"X", []⟩]⟩
-    (by simp [openStar, g₀, rl, lower, lowerExpr, Lowered.prods, Shape.prods]) ⟨"X", []⟩ (by simp))
-    (by decide)
+-- H1c: the later stages find nothing wrong here, and the lowering is not closed. So a
+-- check without its first stage would keep it.
+example : ¬ (lower noRules).Closed := fun h => by cases h.1
+example : structureFaults noRules = [] ∧ conflictsOf (lower noRules) = [] := ⟨rfl, rfl⟩
 
 -- A6c and H2l: both cycles are reported, so one that stops at the first misses a group.
 example : leftCycles (lower twoLoops) = [[⟨"S", []⟩, ⟨"S", [0]⟩, ⟨"S", [0, 0]⟩],
@@ -80,6 +82,14 @@ example : ¬ IsCycle (LeftCalls (lower viaEmpty))
 
 -- H2c: a check that stops at the first conflict still refuses, and misses the second.
 example : pairsOf (check fourWays) = [(0, 3), (1, 2)] := by decide
+-- One pair with two shared lookaheads, and both are in the set.
+private def setsOf : Except (List (Refusal Char)) (Checked Char Char Nat) →
+    List (Finset (Option Char))
+  | .error rs => rs.filterMap fun r => match r with
+    | .conflict _ _ _ _ s _ => some s
+    | _ => none
+  | .ok _ => []
+example : setsOf (check twoShared) = [{some 'a', some 'b'}] := by decide
 
 -- H2n: three nodes are dead and one is reported, the parent of the other two.
 example : deadOf (check deadPair) = [⟨"S", [1]⟩] ∧
@@ -94,5 +104,14 @@ private def hintAt (G : G₀) : Option (Sym Char) :=
   factorHint (lower G) (nullable (lower G)) ⟨"S", []⟩ 0 1
 example : hintAt (shared (tm 'a')) = some (.nonterminal ⟨"A", []⟩) := by decide
 example : hintAt (shared (.alt [.pure 0, tm 'a'])) = none := by decide
+-- H3k: a reported conflict that has a hint.
+private def hinted : Except (List (Refusal Char)) (Checked Char Char Nat) →
+    List (Sym Char × Bool)
+  | .error rs => rs.filterMap fun r => match r with
+    | .conflict _ _ _ .firstFirst _ (some x) => some (x, true)
+    | .conflict _ _ _ _ _ (some x) => some (x, false)
+    | _ => none
+  | .ok _ => []
+example : hinted (check (shared (tm 'a'))) = [(.nonterminal ⟨"A", []⟩, true)] := by decide
 
 end Heald

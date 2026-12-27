@@ -44,7 +44,7 @@ index 24dcde1..da5315e 100644
  #print axioms Heald.Admissible.productive
  #print axioms Heald.Admissible.reachable
 diff --git a/proofs/heald/Heald/Theorems/Tables.lean b/proofs/heald/Heald/Theorems/Tables.lean
-index 0a1c0fd..2ddd2ba 100644
+index 0a1c0fd..13bc231 100644
 --- a/proofs/heald/Heald/Theorems/Tables.lean
 +++ b/proofs/heald/Heald/Theorems/Tables.lean
 @@ -1582,4 +1582,1034 @@ theorem I2_repeat_stops_holds : I2_repeat_stops := by
@@ -352,7 +352,7 @@ index 0a1c0fd..2ddd2ba 100644
 +            simp only [Finset.mem_sdiff, List.mem_toFinset] at this
 +            exact this.2 ((hmem m).mpr (.inr ⟨ys, hm⟩))
 +        omega
-+      · -- No node on the frontier calls, so what `x` reaches is seen and is not `x`.
++      · -- No node on the new frontier calls anything: what `x` reaches is seen, and not `x`.
 +        exfalso
 +        have hclosed : ∀ b, Relation.TransGen (LeftCalls g) x b →
 +            b ∈ seen ++ next.filterMap List.head? ∧ b ≠ x := by

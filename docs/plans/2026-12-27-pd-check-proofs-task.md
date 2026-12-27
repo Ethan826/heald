@@ -45,9 +45,10 @@ How the proofs go:
   node ends a chain from there (`Trail`). So what the search gives is a cycle.
 - For completeness, each node seen is on the frontier, or all it calls is seen
   and is not the first node (`Kept`). A round that puts a listed node on the
-  frontier uses up one row not yet seen. When it puts none there, no node on
-  the frontier calls anything, so everything the first node reaches is seen,
-  and no call leads back to it. So the `L + 1` rounds are enough. Nothing is
+  frontier uses up one row not yet seen. When it puts none there, no node on the
+  new frontier calls anything. Then every call from a seen node leads to a seen
+  node other than the first one, so no cycle goes through that one. So the
+  `L + 1` rounds are enough. Nothing is
   proved about the cycle being a shortest one.
 - `predict` is `PredictSpec` on a closed form whose nodes are all productive
   (`mem_predict`), by A1, A3, A4 and A5.
@@ -123,13 +124,13 @@ In `proofs/heald/dossier/README.md`:
 | A6 | the group's example stays. |
 | H1 | the group's examples stay. `S -> a R`, `R -> ε \| b` is admissible, by H1 itself, so the theorem is about something. `S -> a \| b \| b \| a` is not. |
 | H1l | A `check` that keeps the rows in another order accepts the same grammars, and breaks H1l. No grammar is needed. |
-| H1c | `S -> X*` with no rule `X`: its lowering is not closed. A `check` without its first stage would keep it. |
+| H1c | No rule at all and the start `S`: the lowering is not closed, and the lists of stages 2 and 3 are empty. A `check` without its first stage would keep it. |
 | H2 | A `check` that adds a refusal of `S` as nonproductive to every list satisfies H2c, H2n and H2l, and breaks H2. No grammar is needed. |
-| H2c | the group's example stays. `S -> a \| b \| b \| a`: the pairs (0,3) and (1,2). A `check` that stops at the first conflict satisfies H1 and H2, and breaks H2c. |
+| H2c | the group's example stays. `S -> a \| b \| b \| a`: the pairs (0,3) and (1,2). A `check` that stops at the first conflict satisfies H1 and H2, and breaks H2c. `S -> [ab] \| [abc]`: one pair, with `a` and `b` shared. One that reports a single lookahead for a pair breaks H2c too. |
 | H2n | `S -> a \| D`, `D` a sequence of two empty choices: three nodes are dead, and the sequence alone is reported. A `check` that looks at rule roots alone would report none of them, since `S` is productive. |
 | H2l | A6c's grammar: a `check` that reports one cycle satisfies H1 and H2, and breaks H2l. |
 | H3 | the group's example stays. `S -> A c \| A d`: with `A -> a` the hint is `A`. With `A -> ε \| a` there is none, which separates H3 from the variant that asks only for a shared symbol. |
-| H3k | the group's example stays. |
+| H3k | the group's example stays. H3's grammar with `A -> a` gives a conflict that is first/first and has the hint `A`, so the theorem's condition is met. A `conflictKind` that gives first/follow for two alternatives that are not nullable satisfies H1 to H3, and breaks H3k. |
 
 - In "The controls that wait", H1 is proved now. The first bullet says that the
   witnesses of P-d prove `Admissible` for `S -> a R`, `R -> ε | b`. It becomes
@@ -139,12 +140,29 @@ In `proofs/heald/dossier/README.md`:
   K8, and that nothing compares TypeScript with Lean directly yet. The row on the
   early stop says that `epsilonTable` in TypeScript stops early since T04d2. That
   task argues that entries which pass are equal trees, and `K14` compares the
-  result with every round on families E and R. It is not proved.
+  table with the one that all `L + 1` rounds give, on families E and R. That is
+  bounded evidence, and nothing is proved of it.
 - "Every other statement in the table is proposed and unproved" stays true.
 - A sentence says that A6s does not say that a cycle is a shortest one. The
   TypeScript test K8 checks that on families E and R.
 
-The coordinator reviews the new prose after the handoff.
+The skill `humanized-prose-review`, which AGENTS.md asks for on a README, is not
+in the worktree. The coordinator runs that review after the handoff, so it is not
+the implementer's.
+
+## Task review
+
+Codex reviewed the first version at `2df298d` (`my5te4ih-m5udeg`). In a copy the
+patch applied, Lean built it with the same report, and the witnesses held.
+- F1: the example for H1c was wrong, since stage 2 refuses it too. A grammar
+  without rules takes its place.
+- F2: the task and a comment in the patch say which frontier is meant.
+- F3: K14 compares with the table after all rounds.
+- F4 and F7: three facts are added to the checks, and each fault is an exact edit.
+- F5: H2c has a pair with two shared lookaheads.
+- F6: H3k has a reported conflict with a hint.
+- F8: the prose review is the coordinator's.
+- F9: the document tests run after the last edit.
 
 ## Not here
 
@@ -158,7 +176,10 @@ The coordinator reviews the new prose after the handoff.
 | Fact | What shows it |
 | --- | --- |
 | Each theorem proves the approved statement itself. | The identity check, against the named proposition. |
-| No proof has a gap, and none rests on another axiom. | The source scan refuses `sorry` and `admit`. The report must equal `axioms-report.txt` byte for byte. |
+| No proof has a gap. | The source scan refuses `sorry` and `admit`. The report must equal `axioms-report.txt` byte for byte. |
+| None rests on another axiom. | `test/support/axioms.ts` refuses a report with an axiom outside the agreed three, also when it equals the committed one. |
+| Each module holds the listed commands and no other. | The commands stage and `statements.test.ts`, by `test/support/proofs.ts`. |
+| The approved definitions are as they were. | `statements.test.ts`, against the approved blocks. |
 | Every public theorem in the sources is listed and reported. | The vendored gate, which reads the theorems back from Lean. |
 | Every constant Lean made is approved, a helper or listed. | The identity check, by `generated.txt`. |
 | The parses are Lean's own. | The parse stage, byte for byte. |
@@ -169,9 +190,25 @@ stated check to fail:
 | Fault | Caught by |
 | --- | --- |
 | each theorem left out of each table; three lists at once | the check that reads that table; the vendored gate |
-| H1 stated with its proposition unfolded; an unlisted helper; a `sorry` | the identity check; the commands stage; the source scan |
-| a generated row removed | the identity check |
-| in the definitions: `leftHeads` that stops at a nullable node; a search that starts with no rounds; `leftCycles` that keeps one leader; each stage of `check` with one of its lists dropped; `conflictsOf` that asks for the left index above the right; `factorHint` without the test for the empty input; `conflictKind` with its last two cases swapped | the statements test; and a proof named in the handoff stops building |
+| H1 stated with its proposition unfolded; a `sorry` | the identity check; the source scan |
+| a private theorem that `proofs.ts` does not list, which the identity check takes for a helper | the commands stage |
+| the row of `H1_check_ok_holds.match_1_1` removed from `generated.txt`, and one of a private matcher | the identity check |
+| one space added to a committed parse | the byte comparison |
+| an axiom outside the three added to the report and to `axioms-report.txt` alike | `axioms.ts` |
+
+And in the definitions of `Analysis.lean`, each caught by the statements test, with
+a proof that stops building:
+
+| Definition | Edit |
+| --- | --- |
+| `leftHeads` | nothing after a node, nullable or not |
+| `shortestCycle` | `go 0` in place of `go g.rounds` |
+| `leftCycles` | the first leader alone |
+| `check`, stage 1 | `3 ≤` in place of `2 ≤`; and each of its other three lists empty, in turn |
+| `check`, stage 2 | each of its three lists empty, in turn |
+| `conflictsOf` | `q'.alt < q.alt` |
+| `factorHint` | `a = b` alone |
+| `conflictKind` | `.firstFollow` for `false, false` |
 
 A missing run of these is not a finding against the implementer.
 
@@ -186,8 +223,8 @@ A missing run of these is not a finding against the implementer.
 
 ## Done when
 
-- After the last edit to the dossier, `bun run check`, `bun run proofs` and
-  `bun run test` run as written. The first two pass. The third passes but for
-  the five tests named above.
+- After the last edit to the dossier, `bun run check`, `bun run proofs`,
+  `bun --bun vitest run test/docs` and `bun run test` run as written. The first
+  three pass. The last passes but for the five tests named above.
 - The handoff lists every file changed, says that the patch applied as it
   is, and reports anything in C2 or C3 that did not hold as written.
