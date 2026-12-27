@@ -9,8 +9,9 @@ The functions transcribe `leads`, `factorHint`, `repeatSteps`,
 `epsilonStep` and `epsilonTable` in `proofs/heald/Heald/Analysis.lean`
 (Statement block 9). `factorHint` gives the symbol that two alternatives both
 begin with, when that symbol cannot match the empty input. `epsilonTable`
-gives each nullable node its derivation of the empty input, which the parser
-will use to finish a node at once.
+gives a nullable node its derivation of the empty input, which the parser
+will use to finish a node at once. In a grammar that `check` will refuse, a
+nullable node can stay without one.
 
 Read AGENTS.md; the design's sections 6.5, 6.8, 6.9, 7.6, 10's introduction,
 10.5, 10.12, 11.2, 11.5, 11.6, 14.1, 14.2 and 15; `src/domain/Tree.ts`,
@@ -135,12 +136,25 @@ every row is unchanged.
 The owner approved this on 2026-12-26. It departs from the Lean text, which
 runs every round, and the reason it gives the same table is this:
 
-- Two nodes of the same case over the very same children are equal trees. So a
-  round in which every row is unchanged gives a table equal to the one
-  before. By I2 (10.12), every later round then does too.
-- Keeping an earlier pair changes no value, only which of two equal trees is
-  held. It lets a parent see the same child object in the next round.
+- From the blank table, rounds build only `Unit`, `One`, `Two`, `Pick` and
+  `Many` of nothing. A `Tok` or a longer `Many` can come only from a table that
+  a caller gives to `epsilonStep`, and `epsilonTable` takes none. Two trees of
+  those five cases, over the very same children, are equal. Two `Many` of
+  nothing are equal although their empty lists are two objects.
+- Keeping an earlier pair changes which of two equal trees is held, and leaves
+  every row, its order and its content as they were. A lookup takes the first
+  row with the id, and the constructors give equal trees for equal children,
+  also when ids repeat. So a round from the kept table gives the same content
+  as one from the table it replaced.
+- So a round in which every row is unchanged gives a table equal to the one
+  before, and by I2 (10.12) every later round does too.
+- With the earlier pair kept, a parent sees the same child object in the next
+  round.
 - The comparison reads one node for each entry and never goes below it.
+
+After the nullable table, `epsilonTable` reads shapes only through
+`epsilonStep`, which reads each row's shape anew in every round. The tests
+below count the rounds by those reads.
 
 `repeatSteps` applies the step exactly `count` times, with no test for change.
 Nothing in `src/` calls it, since `epsilonTable` stops early. It stays because
@@ -157,17 +171,31 @@ a count or a tree.
 Give the cost of each function in the handoff, with the measure that
 decreases. A round makes at most one tree node for each nullable row, so with
 `L` rows the whole table makes at most `L·(L + 1)`. After the handoff the
-coordinator times the code on the grammars above. On a quiet machine at 3,170
-nodes, the table must take under 1 second.
+coordinator times the code on the grammars above, which is no work of the
+implementer. The largest has 60 rules. Rule `i` begins with a choice of six
+three-letter words or a run of digits, and may go on with rule `i + 1` or
+`i + 10`, which is the grammar of the second row above. The script lowers the
+grammar first and times `epsilonTable` alone, five times. The median must be
+under 1 second at 3,170 nodes on a quiet machine.
 
 ### C6. The generated runs
 
 One new file, `test/oracle/k14.test.ts`, compares both on all 168,510 grammars
 of family E and all 2,000 of family R, under the fast and the Node commands:
 `K14 E` with width 1,000 and `K14 R` with width 200, 179 batches, and the
-closing tests `K14 E totals` and `K14 R totals`. Lay it out and register it as
-T04d1 did for K8, each list separately. The Node command then expects
-1,225 + 181 = 1,406 names.
+closing tests `K14 E totals` and `K14 R totals`. Lay it out as T04d1 did for
+K8. The Node command then expects 1,225 + 181 = 1,406 names.
+
+These registrations change, each written by hand and none derived from another:
+
+| File | Change |
+| --- | --- |
+| `test/suite-selection.ts` | both lists of fast files, with every new test file of this task in the first |
+| `test/oracle/populations.ts` | the widths `k14E` and `k14R` |
+| `test/suite-registration.ts` | the four registrations, and `isBatch`, which must know the ranges and the closing tests |
+| `test/oracle/limits.ts` | the two limits, and the closing tests |
+| `test/suite-batches.test.ts` | the count, the ranges and the closing tests |
+| `test/suite-counts.test.ts` | the limits, the kinds of the worker, and the closing tests |
 
 For empty trees, with `derive` on the empty input saying which nodes derive
 nothing:
@@ -185,8 +213,10 @@ nothing:
 For hints, on each pair of alternatives in order: the result equals what a
 separate walk in test code gives, one that reads shapes from a map keyed by
 rule and path and asks the oracle whether the symbol derives the empty input.
-For each hint, the FIRST set of both alternatives is inside that of the shared
-symbol, which is why the hint is a repair (6.8).
+For each hint, the FIRST set of both alternatives, by `first`, is inside that
+of the shared symbol, which is why the hint is a repair (6.8). That holds for
+the nullable test of the grammar itself, which this run uses, and not for
+another one.
 
 The design leaves K14a to `check`. This runs earlier and on more grammars, and
 T04e still owes K14a, K14b and K15 through `check`.
@@ -210,11 +240,14 @@ Write each test before the code it covers, against typed placeholders, so
 that it fails on its assertion, and give those failing runs in the handoff.
 The handoff names the tests that cannot fail first.
 
-In Codex's sandbox `bun run test` fails exactly the five tests of
-`test/ci-workflow.test.ts`, with `ReferenceError: Bun is not defined`, and
-never reaches the Node phase (`docs/backlog.md`). Do not work around them or
-mark the work incomplete for them. List them as not verified. CI runs every
-test under Bun and under Node on the exact files, and decides. The
+In Codex's sandbox the tests of `bun run test` run under Node. It fails exactly
+the five tests of `test/ci-workflow.test.ts`, with
+`ReferenceError: Bun is not defined`, and so never starts its second command
+(`docs/backlog.md`). Do not work around them or mark the work incomplete for
+them. Run `bun run test:node` as well, on its own. It must pass. If it does not
+start, report its message. The handoff lists the five tests and everything
+under Bun as not verified. CI gives that evidence: it runs every test under Bun
+and under Node on the exact files, and decides. The
 coordinator sets `ELAN_HOME` and confirms before the launch that Lean
 answers.
 
@@ -234,7 +267,9 @@ Expected values are written by hand, before the code runs on them.
 | K15 `differentRules`: alternatives that begin with rules `A` and `B`, which both start with `a`, give none. With the same rule, by references built apart, they give its id. | M10; FIRST sets compared; ids by identity |
 | Classes `{a, b}` and `{b, c}` give none. A class and a rule that matches that class give none. | overlap taken as equal |
 | K15 `nullableShared`: with `A = pure(0)`, `A` then `pure(1)` against `A` then `pure(2)` gives none, and so does `A c` against `A c d`. With `A` a terminal rule both give `A`. | M10b |
-| Two `pure` alternatives, an absent node, a node that is no choice, an empty choice, and a position past the end each give none. Equal positions on a terminal give its class. | another alternative read instead |
+| Two alternatives share a class, built apart. With `left` 0 and `right` 1 the hint holds the first one's class object, and with 1 and 0 the second one's. The same for two references and their id objects. | the operands sorted; the lead of `right` returned |
+| Under a test that is always true, a shared rule `A` gives none though `A` is a terminal rule, and a shared class still gives its hint. Under one that is always false, `A = pure(0)` gives `A`. | the grammar's own nullable table used |
+| Two `pure` alternatives, an absent node, a node that is no choice, an empty choice, and a position past the end, as `left` and as `right` in turn, each give none. Equal positions on a terminal give its class. | another alternative read instead |
 
 ### Empty trees
 
@@ -242,16 +277,18 @@ Expected values are written by hand, before the code runs on them.
 | --- | --- |
 | `repeatSteps` with count 0 returns the initial object and never calls the step. With a step that returns its argument it still calls it three times for count 3. With `succ` and 100,000 it gives 100,000, under Bun and Node. | M57; a stop when nothing changes |
 | With `rounds(lowered)`, `succ` and zero it gives 13 on the grammar of 14.2, and 7 on `S -> a R`, `R -> ε \| b`. | one round too many or too few |
-| K14 `chain`: for `S = ref R`, `R = pure(0)`, one round from blank gives `S` none and `R` a unit. The next gives `S` a `One` whose child is that very unit. The table has `One(Unit)`, in both rule orders. | M46; M16; rows of the same round read |
+| K14 `chain`: for `S = ref R`, `R = pure(0)`, one round from blank gives `S` none and `R` a unit. The test asserts that table. The next gives `S` a `One` whose child is that very unit. The table has `One(Unit)`, in both rule orders. | M46; M16; rows of the same round read |
 | `S = oneOf(a, map(label(zip(ref R, many(b)), "pair")))` with `R = pure(0)` has `Pick(1, One(One(Two(One(Unit), Many()))))` at `S`. Every row is given, with none for the terminals and the first alternative. | M16; a node left out; parts swapped; position 0 |
 | In a step over a sequence, two different entries land in their own places by identity. With either absent the row has none. | parts swapped or rebuilt; a tree made up |
 | Two nullable alternatives, the first without an entry: none. Three, with only the last nullable: position 2. With the last two: position 1. | the first available tree taken; positions counted after filtering |
+| In a step from a table with two rows `A`, none and then a tree, a reference to `A` has none. With the tree first it has `One` of that very tree. | the last row read; a row without a tree passed over |
+| In a step where the test accepts a map and refuses its child, and the given table has a tree for the child, the map has `One` of that very tree. | the child tested again; its tree rebuilt |
 | Under a test that is always false even `Pure` and `Star` have none. Under one that is always true a `Term` has none, and so does an empty choice. | the test skipped |
 | `S = oneOf(ref S, pure(0))`: the pure alternative has a unit, and `S` and the reference have none. `S = ref X` with no `X`: none. | the later alternative taken; a cycle followed |
 | All twelve rows of 14.2: `L/1` has `Unit`, `L` has `Pick(1, Unit)`, and `S/0/1/0` and `L/0/1` each have `One(Pick(1, Unit))`. The others have none. | rows for rule roots only |
-| Two rows `A`, the first pure and the second a reference to `A`: a unit, then `One` of that unit. | rows compared or kept by id and not by position |
+| Two rows `A`, the first pure and the second a reference to `A`, before 10 unused pure rows and before 100: a unit, then `One` of that unit. The second row's shape is read as often as `nullableTable` reads it, and three times more, for three rounds. | rows compared or kept by id and not by position, which gives the same trees after every round |
 | K14 `sharing`: the sharing grammar has 61 rows, all with trees. All roots together reach exactly 61 objects, and so does the root of `A20`. Count by identity with a work list. | M16b; earlier pairs not kept |
-| The shape of `L/1` in 14.2's grammar is read the same number of times, counted by a getter, with 10 unused terminal rules added as with 100. The coordinator's prototype read it 8 times in both, and 27 and 117 times when it ran every round. | every round run |
+| A getter counts the reads of the shape of `L/1` in 14.2's grammar, with 10 unused terminal rules added and with 100. One `epsilonStep` reads it once. `epsilonTable` reads it as often as `nullableTable` does, and four times more, for four rounds. The coordinator's prototype gave 4 + 4 in both, and 4 + 23 and 4 + 113 when it ran every round. | every round run; the shape read once and kept, which would hide the rounds |
 | A chain of 40 rules, each a reference to the next and the last `pure(0)`, listed first to last, has a tree at every row. | a stop before the last change |
 | New tables, pairs, symbols and `Some`s are frozen. The table given to `epsilonStep` and its trees are unchanged, and a caller's records stay writable. | one freeze missing; a caller's value frozen |
 | The five signatures, with `expectTypeOf`. | `number` for `Natural`; a mutable result |
@@ -260,8 +297,23 @@ Expected values are written by hand, before the code runs on them.
 
 | Fact | Counterexample that must not pass |
 | --- | --- |
-| The comparison of trees fails on each planted table, alone and after correct rows: a tree at a node that is not nullable; none at one that is; a wrong case; parts swapped; a later nullable alternative; an empty row left out; two equal rows swapped. Its message gives the case and the row. | the first row alone read |
-| The comparison of hints fails on: a hint for a nullable symbol, a hint missing, and the second alternative's lead where the two differ. | a count alone |
+| The comparison of trees fails on each planted table, first by itself and then after correct rows: a tree at a node that is not nullable; none at one that is; a wrong case; parts swapped; a later nullable alternative; an empty row left out; two rows with different ids and equal trees swapped. It also fails on one tree object used in two places, right in the first and wrong in the second: `Two(u, u)` with `u` a unit, at a sequence of a `Pure` and a map over a `Pure`. Its message gives the case and the row. | the first row alone read; a tree object checked once and then trusted everywhere |
+| The comparison of hints fails on: a hint for a nullable symbol, a hint missing, the second alternative's lead where the two differ, and a wrong symbol where a hint is due. Its message gives the pair and both results. | a count alone, which the last fault does not change |
+
+## Task review
+
+Codex reviewed the first version at `ecc211a` (`my5czjig-lf8epg`). Its seven
+findings are settled above.
+- F1: `bun run test:node` runs on its own, and CI gives the evidence for Bun.
+- F2: C5 describes the largest grammar and how it is timed.
+- F3: C4 gives the whole reason for the stop. The opening says that a node can
+  stay without a tree, and C6 says for which test the FIRST sets nest.
+- F4: four rows are added, for the order of the operands, a given nullable
+  test, repeated ids in a given table, and a child's tree taken as it is.
+- F5: two rows count the rounds exactly, by reads of a shape.
+- F6: the planted tables have equal trees at different ids and a tree shared by
+  two places, and the planted hints have a wrong one in place of a right one.
+- F7: C6 lists each file whose registrations change.
 
 ## Not here
 
@@ -275,13 +327,13 @@ Expected values are written by hand, before the code runs on them.
 
 - No cast, non-null assertion, suppression, skipped test or allowlist entry.
   If a rule blocks you, report the line and the rule, and stop.
-- No existing test is loosened. The counts that C6 moves are the only
-  existing expectations to change.
+- No existing test is loosened. The registrations and counts in C6's table are
+  the only existing expectations to change.
 
 ## Done when
 
-- `bun run check` and `bun run proofs` pass, and `bun run test` passes but for
-  the five tests C7 names.
+- `bun run check`, `bun run proofs` and `bun run test:node` pass, and
+  `bun run test` passes but for the five tests C7 names.
 - The handoff gives the test for each counterexample, and for each of M10,
   M10b, M16, M16b, M45, M46 and M57 the test and the line where the fault is
   planted.
