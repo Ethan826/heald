@@ -10,7 +10,8 @@ trees that a node derives from the same tokens are equal. By H1, that covers eve
 grammar that `check` accepts.
 
 It is a theorem about the Lean definitions. For the TypeScript, K7 counts the trees
-of short words on accepted generated grammars. Nothing compares TypeScript with
+of short words from the start node of accepted generated grammars, while U1 speaks of
+every node. Nothing compares TypeScript with
 Lean yet.
 
 Read AGENTS.md; `Lowered.lean`, `Mathlib.lean`, `Spec.lean`,
@@ -97,13 +98,15 @@ In `proofs/heald/dossier/README.md`:
   already depends on all three.
 - The row of U1 becomes derived and proved, in the form of A4's row, with report
   line 32. It keeps its nearest published source and its example `S -> a | a b`,
-  which separates U1 from its converse. It gains these, which
-  `docs/plans/2026-12-27-pe-witnesses.lean` proves:
+  which separates U1 from its converse: the grammar is not admissible, and what U1
+  concludes holds of it, for every kind function, node and word. It gains two more
+  examples. `docs/plans/2026-12-27-pe-witnesses.lean` proves all three:
   - `S -> a R`, `R -> ε | b` is admissible, and `ab` has one tree, so the theorem
     is about something.
   - `S -> a | a` is not admissible, and `a` has two trees. `S -> E*`, `E -> ε` is
     not admissible, and the empty word has more than one. So U1 needs its
-    condition.
+    condition. Do not write that left recursion alone causes the second, since end of
+    input also predicts both another turn and the stop.
 - A sentence names that file beside P-d's.
 
 Change no other row. If the prose gate stops on a row that this task does not
@@ -125,7 +128,7 @@ the implementer's.
 | Fact | What shows it |
 | --- | --- |
 | The theorem proves the approved statement itself. | The identity check, against the named proposition. |
-| The proof has no gap. | The source scan refuses `sorry` and `admit`. The report must equal `axioms-report.txt` byte for byte. |
+| The proof has no gap. | Lean's kernel checks it in the build. The source scan refuses `sorry` and `admit`, and the vendored gate refuses `sorryAx` in the report that Lean makes anew. The new report must equal `axioms-report.txt` byte for byte. |
 | It rests on no other axiom. | `test/support/axioms.ts` refuses a report with an axiom outside the agreed three, also when it equals the committed one. |
 | Every public theorem in the sources is listed and reported. | The vendored gate, which reads the theorems back from Lean. |
 | Each module holds the listed commands and no other. | The commands stage and `statements.test.ts`, by `test/support/proofs.ts`. |
@@ -138,15 +141,24 @@ stated check to fail:
 
 | Fault | Caught by |
 | --- | --- |
-| the theorem left out of each table; out of the list, the axioms file and the report at once | the check that reads that table; the vendored gate |
+| the theorem left out of each table | the check that reads that table |
+| the theorem left out of the list, the axioms file and the report at once | the vendored gate run by itself, since `proofs/check.sh` stops earlier, at its own list |
 | the theorem stated with its proposition unfolded; a `sorry` | the identity check; the source scan |
 | a private theorem that `proofs.ts` does not list | the commands stage |
 | the new row removed from `generated.txt` | the identity check |
 | one space added to a committed parse | the byte comparison |
 | a fourth axiom added to the report and to `axioms-report.txt` alike | `axioms.ts` |
-| in `Spec.lean`, `Admissible` without `ll1`, without `noLeftRec`, or without `reachable`; and U1 without `hG` | the statements test; the proof stops building |
+| in `Spec.lean`, `Admissible` without `ll1`, `productive`, `reachable` or `noLeftRec`; and U1 without `hG` | the statements test, for each |
 
 A missing run of these is not a finding against the implementer.
+
+The last row shows that an approved definition cannot change unseen. It does not show
+that U1 needs each field. The coordinator built each edit on 2026-12-27. H1's proof
+stops for each of the four fields. U1's proof stops without `ll1`, `productive`,
+`reachable` or `hG`, and it never reads `noLeftRec`.
+
+The build does not compile the witnesses. The coordinator checks that file in Lean on
+the handoff's tree, as its first comment says.
 
 ## Rules
 
@@ -164,3 +176,17 @@ A missing run of these is not a finding against the implementer.
   three pass. The last passes but for the five tests named above.
 - The handoff lists every file changed, says that the patch applied as it
   is, and reports anything in C2 or C3 that did not hold as written.
+
+## Task review
+
+Codex reviewed the task on 2026-12-27 and had six minor findings. All six are taken:
+
+- F1: the witness for `S -> a | a b` covered the start node and one kind function.
+  It now covers all of them.
+- F2: K7 counts trees from the start node, and the task says so.
+- F3: the row on gaps names the kernel and the refusal of `sorryAx`.
+- F4: the vendored gate is run by itself on the triple omission.
+- F5: the faults in `Admissible` are about the definition, and the task says which
+  proofs read which fields. A comment in the witnesses blamed left recursion alone,
+  which was false, and is corrected.
+- F6: the coordinator compiles the witnesses on the handoff's tree.
