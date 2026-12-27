@@ -886,6 +886,26 @@ seconds, by an estimate from the smaller grammars.
 The task review found two tests that could not tell an early stop from every
 round. They now count the rounds by the reads of a shape.
 
+T04f3 (`docs/plans/2026-12-27-t04f3-context-oracle-task.md`) landed on
+2026-12-27 as `e5a62c9`, in session `my5hkex1-xafadi`. Codex implemented and
+corrected, and Claude reviewed. The oracle decides whether a lookahead can
+follow a node, and whether it predicts a production. On all 168,510 grammars of
+family E and all 2,000 of family R it finds 635,393 contexts, and the span
+oracle accepts the word of each. Where every node is productive it equals the
+tables of FIRST and FOLLOW. On 7,120 grammars whose sentential forms could all be
+listed, it finds the same contexts. CI ran the landed files in run 52079868467.
+
+The procedure went through `adversarial-procedure-review` first, by the owner's
+decision of 2026-12-18. The reviewer found no wrong answer. It found that an
+absent token stood for end of input, that words doubled in length with each
+rule, and that no form with a repetition could show a missed context. The task
+settled each. Its basic construction is Bar-Hillel, Perles and Shamir's
+(`docs/references/parsing-sources.md`, entry 20).
+
+The coordinator planted 53 faults, and 9 passed the tests that Codex first
+wrote. One correction closed them. The most telling one needs a grammar of 13
+rows on which a prediction takes more rounds than there are nodes.
+
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and
 reported the owner's approval.

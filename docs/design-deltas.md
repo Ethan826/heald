@@ -37,6 +37,7 @@ owner (design, section 10).
 | 23 | K8 asks for more than the design's edge check: every group of left calls is reported, from its first node, with a shortest cycle. On a sample the edge check alone caught one of the six faults assigned to it. K8 also checks that the items of each row stand for its FIRST class | T04d1 | 11.6, 15.3 |
 | 24 | `epsilonTable` stops at the first round that leaves every entry as it was, and compares two entries at their top node. Lean runs every round. The statement I2 covers equal tables. That entries which pass are equal trees is argued in T04d2's task and tested. It has no proof. `repeatSteps` stays for the correspondence gate, and nothing in `src/` calls it | owner, 2026-12-26 (T04d2) | 6.5, 6.9, 10.12 |
 | 25 | `K14 E` and `K14 R` check empty trees and hints on both generated families, before `check` exists. The design leaves K14a to `check`. T04e still owes K14a, K14b and K15 through `check` | T04d2 | 11.6 |
+| 26 | An oracle the design does not list, O4: whether a lookahead can follow a node or predict a production, decided exactly. `O4 E`, `O4 R` and `O4 rewriting` test it. K7 uses it in T04e | owner, 2026-12-18 (T04f3) | 11.6 |
 
 Rows 1 to 20 were compiled from the landing notes on 2026-12-25; the
 notes themselves are in `docs/landings.md`, under each task.
