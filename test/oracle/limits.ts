@@ -15,6 +15,8 @@ export const limits: ReadonlyMap<string, number> = new Map([
   ["K5 R", 580_000], // 579_143
   ["K6 E", 13_000_000], // 12_127_828
   ["K6 R", 31_000_000], // 30_720_843
+  ["K7 E", 13_000_000], // 12_146_642
+  ["K7 R", 6_800_000], // 6_764_313
   ["K8 E", 120_000], // 113_296
   ["K8 R", 48_000], // 47_938
   ["K14 E", 110_000], // 101_686
@@ -31,6 +33,7 @@ export const closingTests: ReadonlySet<string> = new Set([
   "K4 E totals", "K4 R totals", "K5 E totals", "K5 R totals",
   "K8 E totals", "K8 R totals",
   "K14 E totals", "K14 R totals",
+  "K7 E totals", "K7 R totals",
   "O4 E totals", "O4 R totals", "O4 rewriting totals",
   "K6 E totals 0", "K6 E totals 1", "K6 E totals 2", "K6 E totals 3",
   "K6 E sample totals 0", "K6 E sample totals 1", "K6 E sample totals 2",

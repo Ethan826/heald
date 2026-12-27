@@ -51,9 +51,8 @@ const marked: Pair<never> = {
   from: beforeHole, to: afterHole, link: { length: 1, entry: hole },
 }
 
-const probe: { readonly _tag: "Probe" } = { _tag: "Probe" }
 const mark: { readonly _tag: "Mark" } = { _tag: "Mark" }
-type Key = number | typeof probe | typeof mark
+type Key = number | typeof mark
 
 interface ClassSymbol<C> {
   readonly _tag: "Class"
@@ -148,10 +147,8 @@ const queries = <T, C>(
     // once, after the rules it reads have stabilized.
     const body = prependMark(rhs)
     const pairs = derivePairs(body, unmarked, probeTerminal)
-    const relation = new Map([[probe, pairs]])
-    const atProbe = relation.get(probe)
-    return (tokenQuery && fromStart(atProbe, afterToken) !== undefined)
-      || (fromStart(atProbe, afterHole) !== undefined
+    return (tokenQuery && fromStart(pairs, afterToken) !== undefined)
+      || (fromStart(pairs, afterHole) !== undefined
         && Option.isSome(context(node)))
   }
   return { context, predicts }
