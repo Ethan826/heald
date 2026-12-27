@@ -146,8 +146,9 @@ is in the coordinator's checks folder (`T04/phase1-answer.md`). Decisions:
   of them. It passes a lookahead on by one link in each round, 182 rounds on the
   larger one, and each round works out every production again, with the FIRST sets
   of what follows, which never change. Working those out once would keep the
-  rounds that Lean has. A work list would depart from them. The Retrosheet spike
-  after T04e decides whether either is needed.
+  rounds that Lean has. A work list would depart from them. Long chains cost
+  most: 400 rules, each a letter and the next rule, took 10.7 seconds. The
+  Retrosheet spike after T04e decides whether either is needed.
 
 - `predicts` in `test/oracle/context.ts` puts the pairs of the probe into a map
   and reads them back at once, so the code looks as if the probe were a row of
