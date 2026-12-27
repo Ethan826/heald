@@ -43,6 +43,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
 import {
   controlsRequiredPath,
+  examplesHeader,
   diagnosticsIn,
   digestProblems,
   digitFixture,
@@ -93,11 +94,19 @@ const committed = (path: string): string => {
 const list = committed(controlsRequiredPath)
 const r6 = "Heald.Examples.R6_leftRecursion"
 
+/** The header of the small texts below, which stand in for Heald/Examples.lean. */
+const standInHeader = "import Heald.Parser"
+/** `placementOf` for a text with the stand-in's header. */
+const placeStandIn = (text: string, path: string, parsed: Parsed): Result.Result<Placement, string> => placementOf(text, path, parsed, standInHeader)
+/** `placementFromJson` for a text with the stand-in's header. */
+const readStandIn = (text: string, path: string, json: string, jsonPath: string): Result.Result<Placement, string> =>
+  placementFromJson(text, path, json, jsonPath, standInHeader)
+
 describe("dossier/controls-required.txt", () => {
-  it("reads the committed list: fourteen controls under Heald.Examples (the twin)", () => {
+  it("reads the committed list: fifteen controls under Heald.Examples (the twin)", () => {
     const names = readControls(list)
     expect(Result.isSuccess(names)).toBe(true)
-    expect(Result.isSuccess(names) ? names.success : []).toHaveLength(14)
+    expect(Result.isSuccess(names) ? names.success : []).toHaveLength(15)
   })
 
   it.each([
@@ -348,7 +357,7 @@ const miniParse = (text: string, r6End?: number): Parsed => {
 
 /** The placement of a miniText under its stand-in parse, or a failed test. */
 const placed = (text: string, r6End?: number): Placement => {
-  const placement = placementOf(text, "Examples.lean", miniParse(text, r6End))
+  const placement = placeStandIn(text, "Examples.lean", miniParse(text, r6End))
   expect(Result.isSuccess(placement)).toBe(true)
   return Result.isSuccess(placement) ? placement.success : { header: { start: 0, end: 0 }, commands: [], declarations: [], end: { start: 0, end: 0 } }
 }
@@ -392,7 +401,7 @@ describe("Lean's placement of Examples.lean", () => {
     },
     { label: "no end command last", change: (p: Parsed): Parsed => ({ ...p, commands: p.commands.slice(0, -1) }), message: "Examples.lean: Lean's parse does not end with an `end` command" },
   ])("fails closed, naming the file, on $label", ({ change, message }) => {
-    expect(placementOf(text, "Examples.lean", change(miniParse(text)))).toEqual(Result.fail(message))
+    expect(placeStandIn(text, "Examples.lean", change(miniParse(text)))).toEqual(Result.fail(message))
   })
 
   describe("the parse output's shape, decoded by one strict Schema (mxot9xw4-h1dmmw F1, ruling R23)", () => {
@@ -416,7 +425,7 @@ describe("Lean's placement of Examples.lean", () => {
       })
 
     /** What the controls stage's reader gives `json`, written as JSON text. */
-    const stage = (json: unknown): Result.Result<Placement, string> => placementFromJson(text, "Examples.lean", JSON.stringify(json), jsonPath)
+    const stage = (json: unknown): Result.Result<Placement, string> => readStandIn(text, "Examples.lean", JSON.stringify(json), jsonPath)
     /** What the command comparator's reader gives `json`, written as JSON text. */
     const comparator = (json: unknown): ReadonlyArray<string> => compareJson("Examples.lean", text, JSON.stringify(json), jsonPath, examplesPlan)
 
@@ -438,7 +447,7 @@ describe("Lean's placement of Examples.lean", () => {
       const bare = "import Heald.Parser\n"
       const empty = [{ path: "Bare.lean", header: { kind: "Lean.Parser.Module.header", range: [1, 0, 1, 19] }, commands: [], literals: [], messages: [], complete: true }]
       expect(compareJson("Bare.lean", bare, JSON.stringify(empty), jsonPath, examplesPlan)).toEqual([])
-      expect(placementFromJson(bare, "Bare.lean", JSON.stringify(empty), jsonPath)).toEqual(Result.fail("Bare.lean: Lean's parse does not end with an `end` command"))
+      expect(readStandIn(bare, "Bare.lean", JSON.stringify(empty), jsonPath)).toEqual(Result.fail("Bare.lean: Lean's parse does not end with an `end` command"))
     })
 
     it("reports a command the plan lacks when `commands` holds it, as the review's open Nat case (the twin)", () => {
@@ -594,13 +603,13 @@ describe("Lean's placement of Examples.lean", () => {
     ])("fails closed through both consumers on a header range of $label, by how the raw JSON writes the number (ruling R29, item 3)", ({ range, number }) => {
       const raw = JSON.stringify(entryEdited((entry) => ({ ...entry, header: { kind: "Lean.Parser.Module.header", range } })))
       const message = `${jsonPath}: Lean's parse writes the number ${number}; every number in it must be a plain non-negative integer of at most 9007199254740991`
-      expect(placementFromJson(text, "Examples.lean", raw, jsonPath)).toEqual(Result.fail(refusal(message, raw)))
+      expect(readStandIn(text, "Examples.lean", raw, jsonPath)).toEqual(Result.fail(refusal(message, raw)))
       expect(compareJson("Examples.lean", text, raw, jsonPath, examplesPlan)).toEqual([refusal(message, raw)])
     })
 
     /** Asserts both consumers, given the raw JSON text `raw`, fail closed with exactly `message`. */
     const rawFailsWith = (raw: string, message: string): void => {
-      expect(placementFromJson(text, "Examples.lean", raw, jsonPath)).toEqual(Result.fail(refusal(message, raw)))
+      expect(readStandIn(text, "Examples.lean", raw, jsonPath)).toEqual(Result.fail(refusal(message, raw)))
       expect(compareJson("Examples.lean", text, raw, jsonPath, examplesPlan)).toEqual([refusal(message, raw)])
     }
     /** The genuine stand-in parse as JSON text. */
@@ -613,7 +622,7 @@ describe("Lean's placement of Examples.lean", () => {
 
     describe("repeated keys in the raw JSON (mxp108sr-9jxiy1 F1, ruling R28)", () => {
       it("reads the genuine raw parse through both consumers (the twin)", () => {
-        expect(Result.isSuccess(placementFromJson(text, "Examples.lean", genuine, jsonPath))).toBe(true)
+        expect(Result.isSuccess(readStandIn(text, "Examples.lean", genuine, jsonPath))).toBe(true)
         expect(compareJson("Examples.lean", text, genuine, jsonPath, examplesPlan)[0]).toBe(
           "Examples.lean:3: Lean parses command 1 as `Lean.Parser.Command.namespace`; C2 lists only 0 commands",
         )
@@ -724,7 +733,7 @@ describe("Lean's placement of Examples.lean", () => {
         const quoted = text.replace("def gR1 : G := one", 'def gR1 : G := "S"')
         const at = quoted.indexOf('"S"')
         const raw = literalsRaw([{ kind: "str", range: rangeOf(quoted, at, at + 3) }])
-        expect(Result.isSuccess(placementFromJson(quoted, "Examples.lean", raw, jsonPath))).toBe(true)
+        expect(Result.isSuccess(readStandIn(quoted, "Examples.lean", raw, jsonPath))).toBe(true)
         expect(compareJson("Examples.lean", quoted, raw, jsonPath, examplesPlan)).toEqual([
           "Examples.lean:3: Lean parses command 1 as `Lean.Parser.Command.namespace`; C2 lists only 0 commands",
           "Examples.lean:6: Lean parses a `str` literal; only Heald/Attr.lean may hold one",
@@ -746,8 +755,14 @@ describe("Lean's placement of Examples.lean", () => {
     const parse = miniParse(text)
     const header = "Examples.lean: Lean does not parse its header as `import Heald.Parser`"
 
+    it("places no text whose header is not the one expected, though Lean read it as a header", () => {
+      expect(placementOf(text, "Examples.lean", parse, examplesHeader)).toEqual(
+        Result.fail("Examples.lean: Lean does not parse its header as `import Heald.Theorems.Tables`"),
+      )
+    })
+
     it("places no span at a fractional position given by hand, which truncation would read as the header", () => {
-      expect(placementOf(text, "Examples.lean", { ...parse, header: { ...parse.header, range: [1, 0.5, 1, 19] } })).toEqual(Result.fail(header))
+      expect(placeStandIn(text, "Examples.lean", { ...parse, header: { ...parse.header, range: [1, 0.5, 1, 19] } })).toEqual(Result.fail(header))
       expect(spanIn(text, [1, 0.5, 1, 19])).toBeUndefined()
       expect(spanIn(text, [1, 0, 1, 19])).toEqual({ start: 0, end: 19 })
     })
@@ -763,7 +778,7 @@ describe("Lean's placement of Examples.lean", () => {
 
     it("fails closed when a declaration's name and value point into the import and the end command", () => {
       expect(r6Index).toBeGreaterThan(0)
-      expect(placementOf(text, "Examples.lean", r6With(rangeOf(text, 7, 12), rangeOf(text, endAt, endAt + 3)))).toEqual(Result.fail(notInOrder))
+      expect(placeStandIn(text, "Examples.lean", r6With(rangeOf(text, 7, 12), rangeOf(text, endAt, endAt + 3)))).toEqual(Result.fail(notInOrder))
     })
 
     it("fails closed when a declaration's value lies before its name, or its name in another declaration", () => {
@@ -771,9 +786,9 @@ describe("Lean's placement of Examples.lean", () => {
       const r6Start = text.indexOf("theorem R6_leftRecursion")
       const valueAt = text.indexOf(":=", r6Start)
       expect(r6?.id).toBeDefined()
-      expect(placementOf(text, "Examples.lean", r6With(r6?.id ?? [], rangeOf(text, r6Start, r6Start + 7)))).toEqual(Result.fail(notInOrder))
+      expect(placeStandIn(text, "Examples.lean", r6With(r6?.id ?? [], rangeOf(text, r6Start, r6Start + 7)))).toEqual(Result.fail(notInOrder))
       const gR6At = text.indexOf("gR6 : G")
-      expect(placementOf(text, "Examples.lean", r6With(rangeOf(text, gR6At, gR6At + 3), rangeOf(text, valueAt, text.indexOf("\ndef gR7"))))).toEqual(
+      expect(placeStandIn(text, "Examples.lean", r6With(rangeOf(text, gR6At, gR6At + 3), rangeOf(text, valueAt, text.indexOf("\ndef gR7"))))).toEqual(
         Result.fail(notInOrder),
       )
     })
@@ -783,18 +798,18 @@ describe("Lean's placement of Examples.lean", () => {
       const firstStart = text.indexOf("namespace")
       const abbrevEnd = text.indexOf("abbrev G") + mini.declarations[0].length
       const overlapping = { ...parse, commands: parse.commands.map((command, index) => (index === 1 ? { ...second, range: rangeOf(text, firstStart + 3, abbrevEnd) } : command)) }
-      expect(placementOf(text, "Examples.lean", overlapping)).toEqual(
+      expect(placeStandIn(text, "Examples.lean", overlapping)).toEqual(
         Result.fail("Examples.lean: Lean's parse places command 2 before the end of the header or the command before it"),
       )
       const intoHeader = { ...parse, commands: [{ kind: "Lean.Parser.Command.namespace", range: rangeOf(text, 7, firstStart + 24) }, ...parse.commands.slice(1)] }
-      expect(placementOf(text, "Examples.lean", intoHeader)).toEqual(
+      expect(placeStandIn(text, "Examples.lean", intoHeader)).toEqual(
         Result.fail("Examples.lean: Lean's parse places command 1 before the end of the header or the command before it"),
       )
     })
 
     it("fails closed when a declaration lacks its declaration kind", () => {
       const without = { ...parse, commands: parse.commands.map((command, index) => (index === 1 ? { ...command, declaration: undefined } : command)) }
-      expect(placementOf(text, "Examples.lean", without)).toEqual(Result.fail("Examples.lean: Lean's parse places command 2, G, without its declaration kind"))
+      expect(placeStandIn(text, "Examples.lean", without)).toEqual(Result.fail("Examples.lean: Lean's parse places command 2, G, without its declaration kind"))
     })
   })
 

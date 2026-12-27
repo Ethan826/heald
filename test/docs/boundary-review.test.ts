@@ -25,7 +25,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Result } from "effect"
 import { boundaryNames, boundaryParsedDir, compareJson } from "../support/commands.ts"
-import { placementFromJson } from "../support/controls.ts"
+import { examplesHeader, placementFromJson } from "../support/controls.ts"
 import { readFile } from "../support/functions.ts"
 import { contextOf, examplesModule, expectedFiles, placedOf, placementPath, plansOf, type Plan, readInputs, rootModule, sources } from "../support/modules.ts"
 import { malformedParse, onlySource, rawExcerpt, readParseBytes, readParses, refusal, type Source } from "../support/parse.ts"
@@ -96,9 +96,11 @@ const cpSlice = (text: string, range: ReadonlyArray<number>): string => {
   }
   return out.join("\n")
 }
-/** A plan that expects exactly the genuine commands' text, sliced by code points. */
+/** The header of the synthetic files under fixtures/boundary. */
+const syntheticHeader = "import Heald.Parser"
+/** A plan for a synthetic file: its header, and exactly the genuine commands' text, sliced by code points. */
 const planFrom = (text: string, entry: Obj): Plan => ({
-  imports: ["import Heald.Parser"],
+  imports: [syntheticHeader],
   commands: cmds(entry).map((c) => {
     const want = cpSlice(text, numbersOf(objOf(c).range))
     const kind = String(objOf(c).kind)
@@ -121,13 +123,15 @@ interface Case {
   readonly text?: string
   readonly plan?: Plan
   readonly path?: string
+  /** The header the stage must find; by default that of Heald/Examples.lean. */
+  readonly header?: string
   /** The sources the stage's reader asks for; by default the one file. */
   readonly stageSources?: ReadonlyArray<Source>
 }
 const textOf = (c: Case): string => c.text ?? exText
 const pathOf = (c: Case): string => c.path ?? EX
 const comparatorOf = (c: Case): ReadonlyArray<string> => compareJson(pathOf(c), textOf(c), c.raw, J, c.plan ?? examplesPlan)
-const stageOf = (c: Case): Result.Result<unknown, string> => placementFromJson(textOf(c), pathOf(c), c.raw, J, c.stageSources ?? onlySource(pathOf(c), textOf(c)))
+const stageOf = (c: Case): Result.Result<unknown, string> => placementFromJson(textOf(c), pathOf(c), c.raw, J, c.header ?? examplesHeader, c.stageSources ?? onlySource(pathOf(c), textOf(c)))
 const boundaryOf = (c: Case): Result.Result<unknown, string> => readParses(c.raw, J, onlySource(pathOf(c), textOf(c)))
 
 /** Each case must be refused by `readParses` itself, with the raw parse in the refusal (item R29-13), and by both consumers. */
@@ -240,13 +244,13 @@ describe("R: raw bytes and text", () => {
     { id: "R4", label: "a repeated declaration field", raw: rawEdit('"name":"gR1"', '"name":"gR1","name":"gR1"') },
     { id: "R4", label: "a repeated key in a literal", raw: rawEdit('{"kind":"str","range":[25,38', '{"kind":"str","kind":"str","range":[25,38') },
     { id: "R4", label: "a repeated key spelled with an escape", raw: rawEdit('"name":"gR1"', '"name":"gR1","na\\u006de":"gR1"') },
-    { id: "R5", label: "1.0 as a line", raw: rawEdit('"range":[1,0,1,19]', '"range":[1.0,0,1,19]') },
-    { id: "R5", label: "1e0 as a line", raw: rawEdit('"range":[1,0,1,19]', '"range":[1e0,0,1,19]') },
-    { id: "R5", label: "1.9e1 as a column", raw: rawEdit('"range":[1,0,1,19]', '"range":[1,0,1,1.9e1]') },
-    { id: "R5", label: "01 as a line", raw: rawEdit('"range":[1,0,1,19]', '"range":[01,0,1,19]') },
-    { id: "R5", label: "-0 as a column", raw: rawEdit('"range":[1,0,1,19]', '"range":[1,-0,1,19]') },
-    { id: "R5", label: "1e400 as a column", raw: rawEdit('"range":[1,0,1,19]', '"range":[1,0,1,1e400]') },
-    { id: "R5", label: "2^53+1 as a column", raw: rawEdit('"range":[1,0,1,19]', '"range":[1,0,1,9007199254740993]') },
+    { id: "R5", label: "1.0 as a line", raw: rawEdit('"range":[1,0,1,28]', '"range":[1.0,0,1,28]') },
+    { id: "R5", label: "1e0 as a line", raw: rawEdit('"range":[1,0,1,28]', '"range":[1e0,0,1,28]') },
+    { id: "R5", label: "2.8e1 as a column", raw: rawEdit('"range":[1,0,1,28]', '"range":[1,0,1,2.8e1]') },
+    { id: "R5", label: "01 as a line", raw: rawEdit('"range":[1,0,1,28]', '"range":[01,0,1,28]') },
+    { id: "R5", label: "-0 as a column", raw: rawEdit('"range":[1,0,1,28]', '"range":[1,-0,1,28]') },
+    { id: "R5", label: "1e400 as a column", raw: rawEdit('"range":[1,0,1,28]', '"range":[1,0,1,1e400]') },
+    { id: "R5", label: "2^53+1 as a column", raw: rawEdit('"range":[1,0,1,28]', '"range":[1,0,1,9007199254740993]') },
     { id: "R6", label: "null", raw: "null" },
     { id: "R6", label: "a string", raw: '"x"' },
     { id: "R6", label: "a number", raw: "42" },
@@ -268,8 +272,8 @@ describe("R: raw bytes and text", () => {
   })
 
   it("R5 twin: 0 and the largest safe integer are plain integers, so only the span checks speak", () => {
-    const zero = readParses(rawEdit('"range":[1,0,1,19]', '"range":[1,0,1,9007199254740991]'), J, onlySource(EX, exText))
-    expect(Result.isFailure(zero) ? zero.failure : "").toContain("past its 19 code points")
+    const zero = readParses(rawEdit('"range":[1,0,1,28]', '"range":[1,0,1,9007199254740991]'), J, onlySource(EX, exText))
+    expect(Result.isFailure(zero) ? zero.failure : "").toContain("past its 28 code points")
   })
 
   it("R13: a refusal of a short parse quotes it whole and names its length", () => {
@@ -280,7 +284,7 @@ describe("R: raw bytes and text", () => {
   })
 
   it("R13: a refusal of a long parse quotes its first 600 characters and names its whole length", () => {
-    const raw = rawEdit('"range":[1,0,1,19]', '"range":[1.0,0,1,19]')
+    const raw = rawEdit('"range":[1,0,1,28]', '"range":[1.0,0,1,28]')
     const out = readParses(raw, J, onlySource(EX, exText))
     expect(Result.isFailure(out) ? out.failure : "").toContain(`the raw parse (${String(raw.length)} characters, its first 600 shown): ${JSON.stringify(raw.slice(0, 600))}`)
   })
@@ -296,9 +300,9 @@ describe("S: shape", () => {
     { name: "type command", pick: (e) => cmd(e, 1), fields: ["variant", "kind", "range", "declaration"], types: true },
     { name: "literal", pick: (e) => lit0(e), fields: ["kind", "range"], types: false },
   ]
-  const base = (onTypes: boolean): { readonly text: string; readonly entry: Obj; readonly plan: Plan } => {
+  const base = (onTypes: boolean): { readonly text: string; readonly entry: Obj; readonly plan: Plan; readonly header: string } => {
     const fresh = synth("types")
-    return onTypes ? { text: fresh.text, entry: fresh.entry, plan: planFrom(fresh.text, fresh.entry) } : { text: exText, entry: entry0(), plan: examplesPlan }
+    return onTypes ? { text: fresh.text, entry: fresh.entry, plan: planFrom(fresh.text, fresh.entry), header: syntheticHeader } : { text: exText, entry: entry0(), plan: examplesPlan, header: examplesHeader }
   }
   const s1: Array<Case> = objects.flatMap((o) =>
     o.fields.flatMap((field) =>
@@ -309,19 +313,19 @@ describe("S: shape", () => {
           ["of the wrong type", (x: Obj) => (x[field] = { wrong: true })],
         ] as const
       ).map(([how, edit]) => {
-        const { text, entry, plan } = base(o.types)
+        const { text, entry, plan, header } = base(o.types)
         edit(o.pick(entry))
-        return { id: "S1", label: `${o.name} ${field} ${how}`, raw: one(entry), text, plan }
+        return { id: "S1", label: `${o.name} ${field} ${how}`, raw: one(entry), text, plan, header }
       }),
     ),
   )
   const s2: Array<Case> = objects.map((o) => {
-    const { text, entry, plan } = base(o.types)
+    const { text, entry, plan, header } = base(o.types)
     o.pick(entry).extra = 1
-    return { id: "S2", label: `an extra field on the ${o.name}`, raw: one(entry), text, plan }
+    return { id: "S2", label: `an extra field on the ${o.name}`, raw: one(entry), text, plan, header }
   })
   it("twin: the genuine types.lean parse passes the boundary and both consumers", () => {
-    const c: Case = { id: "N", label: "types", raw: one(types.entry), text: types.text, plan: planFrom(types.text, types.entry) }
+    const c: Case = { id: "N", label: "types", raw: one(types.entry), text: types.text, plan: planFrom(types.text, types.entry), header: syntheticHeader }
     expect(Result.isSuccess(boundaryOf(c))).toBe(true)
     expect(comparatorOf(c)).toEqual([])
     expect(Result.isSuccess(stageOf(c))).toBe(true)
@@ -348,7 +352,7 @@ describe("S: shape", () => {
     { id: "S4", label: "an unknown literal kind", raw: withEntry((e) => (lit0(e).kind = "num")) },
     { id: "S4", label: "an unknown header kind", raw: withEntry((e) => (objOf(e.header).kind = "Lean.Parser.Module.other")) },
     { id: "S5", label: "commands empty for a source with commands", raw: withEntry((e) => (e.commands = [])) },
-    { id: "S5", label: "commands empty for a source with commands and no literals (nonl.lean)", raw: one({ ...nonl.entry, commands: [] }), text: nonl.text, plan: planFrom(nonl.text, nonl.entry) },
+    { id: "S5", label: "commands empty for a source with commands and no literals (nonl.lean)", raw: one({ ...nonl.entry, commands: [] }), text: nonl.text, plan: planFrom(nonl.text, nonl.entry), header: syntheticHeader },
     { id: "S5", label: "no end command", raw: withEntry((e) => cmds(e).pop()) },
     {
       id: "S5",
@@ -519,7 +523,7 @@ describe("M: meaning against the source", () => {
       for (const k of ["range", "id", "value"]) if (Array.isArray(o[k])) o[k] = bump(numbersOf(o[k]))
     })
     lits(entry).forEach((l) => (objOf(l).range = bump(numbersOf(objOf(l).range))))
-    return { id: "M8", label: `${name}.lean with UTF-16 columns on line ${String(line)}`, raw: one(entry), text, plan }
+    return { id: "M8", label: `${name}.lean with UTF-16 columns on line ${String(line)}`, raw: one(entry), text, plan, header: syntheticHeader }
   }
   refuseAll([utf16("nonbmp", 2, 6, 3), utf16("utf16", 2, 5, 3), utf16("lit", 1, 5, 19)])
   it("M8: the gap check alone names a command start at its UTF-16 column, which stays inside its line", () => {
@@ -625,7 +629,7 @@ describe("C4: nesting deeper than Lean's parse", () => {
 describe("N: near misses that must pass", () => {
   const n = (name: string, comparatorMay?: ReadonlyArray<string>): Case & { readonly comparatorMay?: ReadonlyArray<string> } => {
     const { text, entry } = synth(name)
-    return { id: "N", label: name, raw: one(entry), text, plan: planFrom(text, entry), ...(comparatorMay === undefined ? {} : { comparatorMay }) }
+    return { id: "N", label: name, raw: one(entry), text, plan: planFrom(text, entry), header: syntheticHeader, ...(comparatorMay === undefined ? {} : { comparatorMay }) }
   }
   const reversed = (v: unknown): unknown =>
     Array.isArray(v) ? arrOf(v).map(reversed) : isObj(v) ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, reversed(x)])) : v
@@ -648,7 +652,7 @@ describe("N: near misses that must pass", () => {
   })
   it("N4: the stage places the theorem after the non-BMP comment exactly", () => {
     const { text, entry } = synth("nonbmp")
-    const p = placementFromJson(text, EX, one(entry), J)
+    const p = placementFromJson(text, EX, one(entry), J, syntheticHeader)
     const d = Result.isSuccess(p) ? p.success.declarations.find((x) => x.name === "t") : undefined
     expect(d === undefined ? "none" : text.slice(d.start, d.end)).toBe("theorem t : True := trivial")
     expect(d === undefined ? "none" : text.slice(d.value.start, d.value.end)).toBe(":= trivial")

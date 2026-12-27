@@ -7,6 +7,7 @@
 // Approved text comes only from test/support/statements.ts. Text is
 // compared after collapsing each run of whitespace to one space, and
 // nothing else is normalized.
+import { examplesHeader } from "./controls.ts"
 import { Predicate, Result } from "effect"
 import { existsSync, lstatSync, readdirSync } from "node:fs"
 import { theoremNamesOf } from "./axioms.ts"
@@ -114,6 +115,7 @@ export const examplesDeclarations: ReadonlyArray<string> = [
   "theorem Realized_identity",
   "def gUnit",
   "theorem Realized_unit",
+  "theorem Admissible_aR",
 ]
 
 /**
@@ -812,7 +814,7 @@ export const proofPlan = (entry: ProofModule): Plan => ({
  * ruling C1), then Heald.Examples (T02e, ruling C1), and has no command;
  * each proof module has the plan `proofPlan` gives it, and a table that
  * fails its check (`proofTableErrors`) fails the whole plan;
- * Heald/Examples.lean imports Heald.Parser and has
+ * Heald/Examples.lean imports Heald.Theorems.Tables and has
  * `namespace Heald.Examples`, the declarations of `examplesDeclarations`
  * in order, each read by its keyword and name, and `end Heald.Examples`;
  * Heald/Axioms.lean imports Heald and has one `#print axioms` for each of
@@ -834,7 +836,7 @@ export const plansOf = (
   plans.set(rootModule, { imports: rootImportsOf(table), commands: [] })
   table.forEach((entry) => plans.set(proofPath(entry), proofPlan(entry)))
   plans.set(examplesModule, {
-    imports: ["import Heald.Parser"],
+    imports: [examplesHeader],
     commands: [
       exactly("namespace Heald.Examples", leanKind.namespace, "namespace Heald.Examples"),
       ...examplesDeclarations.map(

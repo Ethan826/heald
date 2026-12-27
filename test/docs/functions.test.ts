@@ -185,7 +185,7 @@ describe("readRequired", () => {
 
   it.each([
     { path: requiredPath, count: 65 },
-    { path: "proofs/heald/dossier/controls-required.txt", count: 14 },
+    { path: "proofs/heald/dossier/controls-required.txt", count: 15 },
   ])("reads the committed $path (twin)", ({ path, count }) => {
     const names = Result.flatMap(readFile(path), (text) => readRequired(text, path))
     expect(Result.isSuccess(names) ? names.success.length : names.failure).toBe(count)

@@ -1,12 +1,12 @@
-import Heald.Parser
+import Heald.Theorems.Tables
 
--- The kernel controls of design 10.8 that need no unproved theorem (task
--- T02e, `docs/plans/2026-12-14-t02e-controls-task.md`). The owner approved
--- these fourteen statements on 2026-12-14; a change to any of them goes
--- back to the owner. Each control is a public theorem, evaluated in the
--- kernel by `decide`, `decide +kernel` or `rfl`, never by native code.
+-- The kernel controls of design 10.8 whose statements the owner approved:
+-- fourteen on 2026-12-14 (task T02e), and `Admissible_aR` on 2026-12-27. A
+-- change to any goes back to the owner. The refusals and the values are
+-- evaluated in the kernel, and the facts about specifications are short
+-- proofs. The last evaluates `check` and applies H1. None uses native code.
 --
--- `dossier/controls-required.txt` names the fourteen, and
+-- `dossier/controls-required.txt` names the fifteen, and
 -- `proofs/controls.sh` pins each one by name, by the constants its type
 -- and value reach, by its axioms, by a second kernel check and by the
 -- digest of its statement (`controls.txt`). The comments here are line
@@ -153,5 +153,14 @@ theorem Realized_unit : ¬ (lower gUnit).Realized (fun _ => 'a') := by
   obtain ⟨_, ht⟩ := h ⟨"S", []⟩ {'b'} (fun _ => 0) rfl 'b' (by decide)
   change 'a' = 'b' at ht
   exact absurd ht (by decide)
+
+-- H1 and U1 are not vacuous: `check` accepts `S -> a R`, `R -> ε | b`, so by
+-- H1 the grammar is admissible.
+theorem Admissible_aR : Admissible gAR := by
+  have h : (check gAR).isOk = true := by decide
+  apply (H1_check_ok_holds gAR).mp
+  cases hc : check gAR with
+  | ok c => exact ⟨c, rfl⟩
+  | error rs => rw [hc] at h; cases h
 
 end Heald.Examples

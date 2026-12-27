@@ -4,7 +4,7 @@
 //
 // The theorem list starts with the theorems the proof modules prove, then the
 // nine field accessors of Admissible and NamesSound, in declaration order (ruling
-// R2), then the fourteen kernel controls of Heald.Examples, in the order
+// R2), then the fifteen kernel controls of Heald.Examples, in the order
 // of proofs/heald/dossier/controls-required.txt (T02e, ruling C3).
 //
 // Facts:
@@ -58,7 +58,7 @@ const [sound = ""] = projectionNames
 const last = projectionNames[projectionNames.length - 1] ?? ""
 const agreed = ["propext", "Classical.choice", "Quot.sound"]
 
-/** The fourteen controls, in order (T02e, ruling C1). */
+/** The fifteen controls, in order (T02e, ruling C1). */
 const controls = Result.isSuccess(controlNames) ? controlNames.success : []
 const [r1 = ""] = controls
 const r6 = "Heald.Examples.R6_leftRecursion"
@@ -85,7 +85,7 @@ const accessorEntries = projectionNames.map((name) => entry(name, [])).join("")
 const controlEntries = controls.map((name) => entry(name, agreed)).join("")
 
 describe("the required theorems", () => {
-  it("lists the proof modules' theorems, the nine accessors in declaration order (R2), then the fourteen controls (T02e, C3)", () => {
+  it("lists the proof modules' theorems, the nine accessors in declaration order (R2), then the fifteen controls (T02e, C3)", () => {
     expect(controlNames).toEqual(Result.succeed(controls))
     expect(theoremNames).toEqual([
       "Heald.L7_alt_comm_holds",
@@ -143,6 +143,7 @@ describe("the required theorems", () => {
       "Heald.Examples.P5_end_and_terminal",
       "Heald.Examples.Realized_identity",
       "Heald.Examples.Realized_unit",
+      "Heald.Examples.Admissible_aR",
     ])
   })
 })

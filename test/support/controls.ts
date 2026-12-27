@@ -174,19 +174,19 @@ const inOrder = (whole: Span, id: Span, value: Span): boolean =>
  * Lean parsed, read as offsets of `text`. `parsed` is a value `readParses`
  * read (or one a test builds). Fails closed, naming `path`, when
  * Lean's parser logged a message or stopped early, the header is not
- * `import Heald.Parser`, a range is not four integer coordinates inside
+ * `expectedHeader`, a range is not four integer coordinates inside
  * the text, a declaration lacks the range of its name or value or its
  * declaration kind, its name and value do not lie in order inside it, a
  * command starts before the header or the command before it ends, or the
  * last command is not an `end`.
  */
-export const placementOf = (text: string, path: string, parsed: Parsed): Result.Result<Placement, string> => {
+export const placementOf = (text: string, path: string, parsed: Parsed, expectedHeader: string): Result.Result<Placement, string> => {
   const [message] = parsed.messages
   if (message !== undefined) return Result.fail(`${path}: Lean's parser: ${message}`)
   if (!parsed.complete) return Result.fail(`${path}: Lean's parse did not reach the end of the input`)
   const header = spanIn(text, parsed.header.range)
-  if (parsed.header.kind !== commandKind.header || header === undefined || text.slice(header.start, header.end) !== "import Heald.Parser") {
-    return Result.fail(`${path}: Lean does not parse its header as \`import Heald.Parser\``)
+  if (parsed.header.kind !== commandKind.header || header === undefined || text.slice(header.start, header.end) !== expectedHeader) {
+    return Result.fail(`${path}: Lean does not parse its header as \`${expectedHeader}\``)
   }
   const placed = parsed.commands.map((node, index): Result.Result<PlacedCommand, string> => {
     const whole = spanIn(text, node.range)
@@ -444,8 +444,11 @@ const variants: Readonly<Record<string, string>> = {
   rfl: ":= by rfl",
 }
 
+/** The header of Heald/Examples.lean: its last control rests on H1, which Heald.Theorems.Tables proves. */
+export const examplesHeader = "import Heald.Theorems.Tables"
+
 /** The task whose appendix holds the statements the owner approved (owner ruling R1). */
-const taskPath = "docs/plans/2026-12-14-t02e-controls-task.md"
+const taskPath = "docs/plans/2026-12-27-control-task.md"
 
 /**
  * The appendix of the task: the one `lean` block under its heading
@@ -560,18 +563,24 @@ const sourceOf = (tmp: string, source: string): Result.Result<{ readonly text: s
     const text = sources.find((item) => item.path === path)?.text
     if (text === undefined) return Result.fail(`${path}: no round parses it`)
     return Result.map(
-      Result.flatMap(readParseFile(parsePath(tmp, roundOf(source)), sources), (parses) => placementOfEntry(text, path, parses, parsePath(tmp, roundOf(source)))),
+      Result.flatMap(readParseFile(parsePath(tmp, roundOf(source)), sources), (parses) => placementOfEntry(text, path, parses, parsePath(tmp, roundOf(source)), examplesHeader)),
       (placement) => ({ text, placement }),
     )
   })
 }
 
 /** The placement of `text`, the file at `path`, from the one entry for `path` among `parses`, or a failure that names `jsonPath`. */
-const placementOfEntry = (text: string, path: string, parses: ReadonlyArray<Parsed>, jsonPath: string): Result.Result<Placement, string> => {
+const placementOfEntry = (
+  text: string,
+  path: string,
+  parses: ReadonlyArray<Parsed>,
+  jsonPath: string,
+  expectedHeader: string,
+): Result.Result<Placement, string> => {
   const entries = parses.filter((entry) => entry.path === path)
   const [entry] = entries
   return entries.length === 1 && entry !== undefined
-    ? placementOf(text, path, entry)
+    ? placementOf(text, path, entry, expectedHeader)
     : Result.fail(`${jsonPath}: it has ${String(entries.length)} entries for ${path}; expected one`)
 }
 
@@ -589,10 +598,11 @@ export const placementFromJson = (
   path: string,
   json: string,
   jsonPath: string,
+  expectedHeader: string,
   sources: ReadonlyArray<Source> = onlySource(path, text),
 ): Result.Result<Placement, string> =>
   sources.some((source) => source.path === path && source.text === text)
-    ? Result.flatMap(readParses(json, jsonPath, sources), (parses) => placementOfEntry(text, path, parses, jsonPath))
+    ? Result.flatMap(readParses(json, jsonPath, sources), (parses) => placementOfEntry(text, path, parses, jsonPath, expectedHeader))
     : Result.fail(`${jsonPath}: the reader was not asked for ${path} with the text placed`)
 
 /** A variant's text: the committed text with R6's value replaced, as Lean places it. */
@@ -803,7 +813,7 @@ export const parseProbeOf = (round: number, tmp: string): Result.Result<string, 
       : Result.map(
           bodyOf(commandsToolPath),
           (body) =>
-            `import Heald.Parser\n${body}\n#eval show Lean.Elab.Command.CommandElabM Unit from do\n  HealdCommands.parseAll (← Lean.getEnv) ${leanStrings(sources.map((source) => sourcePath(tmp, source)))} ${JSON.stringify(parsePath(tmp, round))}\n`,
+            `${examplesHeader}\n${body}\n#eval show Lean.Elab.Command.CommandElabM Unit from do\n  HealdCommands.parseAll (← Lean.getEnv) ${leanStrings(sources.map((source) => sourcePath(tmp, source)))} ${JSON.stringify(parsePath(tmp, round))}\n`,
         )
   })
 

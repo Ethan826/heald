@@ -1,6 +1,6 @@
 // The literal rule for Heald/Examples.lean (task T02e, ruling C6), and the
-// file's literals and comments against the appendix the owner approved on
-// 2026-12-14 (owner ruling R1 of the task).
+// file's literals and comments against the approved appendix (owner ruling
+// R1 of T02e), which the task of the control Admissible_aR now holds.
 //
 // Facts:
 // - Heald/Examples.lean alone may hold a double-quoted string of one or
@@ -35,7 +35,7 @@ import { readText } from "../support/statements.ts"
 declare const process: { cwd: () => string }
 
 const spec = modulePath("Spec")
-const taskPath = "docs/plans/2026-12-14-t02e-controls-task.md"
+const taskPath = "docs/plans/2026-12-27-control-task.md"
 
 /** A committed file's text; a missing one fails the test that reads it. */
 const committed = (path: string): string => {

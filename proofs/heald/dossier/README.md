@@ -16,8 +16,10 @@ statement I1, and block 15, the statement I2.
 On 2026-12-14 the owner approved the fourteen control theorems of
 `Heald/Examples.lean` exactly as written in the
 appendix of task T02e (`docs/plans/2026-12-14-t02e-controls-task.md`,
-owner ruling R1); a change to any control's statement goes back to the
-owner. Task T02a placed the first thirteen Statement blocks in
+owner ruling R1). On 2026-12-27 the owner approved the fifteenth control,
+`Admissible_aR`, in `docs/plans/2026-12-27-control-task.md`. A change to
+any control's statement goes back to the owner. Task T02a placed the first
+thirteen Statement blocks in
 `proofs/heald` and made them elaborate against Mathlib `v4.35.0`:
 
 - every definition is in the module C2 of the T02a task gives it, as
@@ -46,7 +48,7 @@ Every `bun run proofs` regenerates `axioms-report.txt` from
 `Heald/Axioms.lean` and compares it byte for byte. The report follows the
 order in `theorems.txt`. The theorems the proof modules prove occupy
 lines 1 to 32, the generated field accessors occupy lines 33 to 41,
-and the controls occupy lines 42 to 55.
+and the controls occupy lines 42 to 56.
 
 Each of the three laws depends on `propext`, `Classical.choice` and
 `Quot.sound`, the set approved in design 10.8.
@@ -201,10 +203,13 @@ keep their own fixtures.
 
 Design 10.8 asks `Heald/Examples.lean` to show that the theorems are
 not vacuous: a concrete grammar meets each hypothesis a theorem assumes,
-and each refusal has a negative control. Task T02e added the fourteen
-controls that need no unproved theorem. Each is a public theorem in
-`Heald.Examples`, evaluated in the kernel by `decide`, `decide +kernel`
-or `rfl`. None is a claim, so the statements table has no row for them.
+and each refusal has a negative control. The fifteen controls are public
+theorems in `Heald.Examples`. The refusal and value controls use kernel
+evaluation by `decide`, `decide +kernel` or `rfl`. The facts about
+specifications (`Closed_A2r`, `Closed_A5`, `Realized_identity` and
+`Realized_unit`) are short proofs. `Admissible_aR` evaluates `check` by
+`decide` and applies H1. None is a claim, so the statements table has no
+row for them.
 
 | Control | Design 10.8 bullet | What it shows |
 | --- | --- | --- |
@@ -222,6 +227,7 @@ or `rfl`. None is a claim, so the statements table has no row for them.
 | `P5_end_and_terminal` | P5 is not trivial | the same grammar after `a`: the expected set is `{none, some 'b'}`, end of input and a terminal |
 | `Realized_identity` | `Realized` can be met | the same grammar with `T = K` and `kind` the identity |
 | `Realized_unit` | the negative control for `Realized` (5.3) | `T` the unit type, `kind` constant at `a`, a class `{b}`: not realized |
+| `Admissible_aR` | `Admissible` can be met | `check` accepts `S -> a R`, `R -> ε \| b`, so H1 gives `Admissible gAR` |
 
 Each refusal control states its value through a projection that
 matches the whole refusal list, so a second refusal, another kind or a
@@ -246,7 +252,7 @@ stage, pins the controls five ways, each a function of
    across T02c's boundary, regenerated and compared byte for byte.
 
 Each fixture edits a copy of `Examples.lean` once and fails its own
-check. One deletes R6, one renames it, and one adds a fifteenth theorem.
+check. One deletes R6, one renames it, and one adds a sixteenth theorem.
 Four change R6's statement: to `True`, to a weaker claim, to the
 reversed equality, or through the projection it names. One gives R6
 R7's proof. Two add a helper no control reaches, one inside the
@@ -297,7 +303,7 @@ What the gate leaves to review:
   compares each control's statement digest with `controls.txt`; a
   regenerated `controls.txt` satisfies it. The second pins the header,
   every definition and each theorem's statement, byte for byte, against
-  the appendix the owner approved in T02e's task; regenerating
+  the approved appendix in `docs/plans/2026-12-27-control-task.md`; regenerating
   `controls.txt` does not satisfy it. So only a proof edit passes both
   checks. A change to any control's statement or to a definition it
   names fails the pin, and goes back to the owner for approval before
@@ -319,7 +325,7 @@ that P-b1 added to the statements table in Lean on 2026-12-26.
 
 The coordinator checked P-c's examples in Lean on 2026-12-26.
 The productivity counterexample and the witness that meets both
-theorems' hypotheses are proved outside the fourteen approved
+theorems' hypotheses are proved outside the approved
 controls, in
 [`docs/plans/2026-12-26-pc-witnesses.lean`](../../../docs/plans/2026-12-26-pc-witnesses.lean),
 whose header says how to check them.
@@ -332,8 +338,6 @@ The proofs for P-e's examples are in
 
 The controls that wait, and why:
 
-- The P-d witnesses prove `Admissible` for `S -> a R`, `R -> ε | b`.
-  This becomes a control when the owner approves its statement.
 - The controls for the C1 grammar of 8.1, the grammar of 14.2 and the
   reduced JSON grammar await their Lean definitions and then the owner's
   approval of their statements.
@@ -348,9 +352,9 @@ The controls that wait, and why:
 | `generated.txt` | Each constant Lean generated for an approved declaration or a listed theorem, by module and full name, with an owner where the name does not show it |
 | `../theorems.txt` | The theorems the proof modules prove, the generated field accessors, then the controls |
 | `../axioms-report.txt` | The axioms for each listed theorem, as reported by `#print axioms` |
-| `../Heald/Examples.lean` | The fourteen kernel controls of design 10.8, as the owner approved them on 2026-12-14 |
-| `controls-required.txt` | The fourteen controls, one fully qualified name per line, each under `Heald.Examples`, in the order of the task's ruling C1 |
-| `../controls.txt` | Each of those fourteen with the SHA-256 of its statement's text, as `bun run proofs` regenerates it |
+| `../Heald/Examples.lean` | The fifteen kernel controls of design 10.8, with the approved text in the appendix of `docs/plans/2026-12-27-control-task.md` |
+| `controls-required.txt` | The fifteen controls in appendix order, one fully qualified name per line, each under `Heald.Examples` |
+| `../controls.txt` | Each of those fifteen with the SHA-256 of its statement's text, as `bun run proofs` regenerates it |
 | `functions-required.txt` | The 65 executable definitions of the design's section 10 tables, one fully qualified name per line, in table order |
 | `../functions.txt` | Each of those 65 with the SHA-256 of its text, as `bun run proofs` regenerates it |
 | `../../tools/FunctionsCases.lean` | The controlled cases of the digest tool's fixtures, under `Heald.Cases`; nothing imports it |

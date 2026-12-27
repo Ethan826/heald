@@ -11,7 +11,7 @@
 // The theorem list begins with the theorems that test/support/proofs.ts
 // lists for the proof modules (task P-a0, ruling C1), then the nine field
 // accessors of Admissible and NamesSound (coordinator ruling R2), then the
-// fourteen kernel controls of Heald.Examples (task T02e, ruling C3). The
+// fifteen kernel controls of Heald.Examples (task T02e, ruling C3). The
 // controls' names are read from proofs/heald/dossier/controls-required.txt
 // with T02c's readRequired and the namespace rule of
 // test/support/controls.ts, so they have one source; a list that cannot be
@@ -71,7 +71,7 @@ export const projectionNames: ReadonlyArray<string> = [
 ]
 
 /**
- * The fourteen kernel controls (task T02e, ruling C3), read from the
+ * The fifteen kernel controls (task T02e, ruling C3), read from the
  * committed required list relative to the working directory, the
  * repository root; or why the list cannot be read.
  */

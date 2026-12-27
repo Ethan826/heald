@@ -53,3 +53,4 @@
 'Heald.Examples.P5_end_and_terminal' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Heald.Examples.Realized_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Heald.Examples.Realized_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Heald.Examples.Admissible_aR' depends on axioms: [propext, Classical.choice, Quot.sound]

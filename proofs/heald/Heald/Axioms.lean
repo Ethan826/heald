@@ -54,3 +54,4 @@ import Heald
 #print axioms Heald.Examples.P5_end_and_terminal
 #print axioms Heald.Examples.Realized_identity
 #print axioms Heald.Examples.Realized_unit
+#print axioms Heald.Examples.Admissible_aR

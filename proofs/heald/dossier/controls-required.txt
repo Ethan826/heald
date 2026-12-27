@@ -12,3 +12,4 @@ Heald.Examples.P2_values_differ
 Heald.Examples.P5_end_and_terminal
 Heald.Examples.Realized_identity
 Heald.Examples.Realized_unit
+Heald.Examples.Admissible_aR

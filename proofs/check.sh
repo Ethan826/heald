@@ -50,10 +50,10 @@
 #    theorems.txt and Heald/Axioms.lean must be
 #    exact (ruling C4, as ruling R2 amends it). They list the theorems in
 #    the proof module table in test/support/proofs.ts, then the nine
-#    field accessors of Admissible and NamesSound, then the fourteen
+#    field accessors of Admissible and NamesSound, then the fifteen
 #    controls of dossier/controls-required.txt
 #    (task T02e, ruling C3). The gate must exit 0 with the last line `OK:
-#    own modules rebuilt, no placeholders, 55 theorems in an unchanged
+#    own modules rebuilt, no placeholders, 56 theorems in an unchanged
 #    axioms report without sorryAx`. A gate build that fails, or a placeholder the gate
 #    finds, fails with the build stand-ins' messages of step 1.
 # 6. The report (ruling C3, C4): the gate deletes the report it
@@ -133,12 +133,12 @@
 #    never cleans.
 # 7b. The controls stage (T02e, ruling C4): proofs/controls.sh --stage,
 #    right after the functions stage, on the gate's build, with its own
-#    TMPDIR under this script's. It checks the fourteen kernel controls of
+#    TMPDIR under this script's. It checks the fifteen kernel controls of
 #    Heald/Examples.lean by name, reachability, axioms and a second kernel
 #    check, regenerates proofs/heald/controls.txt from their statements
 #    and compares it byte for byte, and runs its fixtures; proofs/controls.sh
 #    describes them. This script fails unless the stage exits 0 and its
-#    last line is exactly `proofs: controls OK: 14 controls, by name,
+#    last line is exactly `proofs: controls OK: 15 controls, by name,
 #    reachability, axioms, kernel and statement digest`.
 # 8. The command check (T02a, ruling R10): Lean's own parser decides
 #    where each command of Heald.lean and Heald/*.lean begins and ends.
@@ -267,8 +267,8 @@ echo "proofs: gate fixtures OK (gate-clean passes; gate-sorry and gate-extra fai
 build_failed="the build of proofs/heald failed"
 build_sorry="proofs/heald, or something it uses, holds a placeholder (sorry or admit)"
 closure_started="proofs: closure check"
-gate_ok="OK: own modules rebuilt, no placeholders, 55 theorems in an unchanged axioms report without sorryAx"
-controls_ok="proofs: controls OK: 14 controls, by name, reachability, axioms, kernel and statement digest"
+gate_ok="OK: own modules rebuilt, no placeholders, 56 theorems in an unchanged axioms report without sorryAx"
+controls_ok="proofs: controls OK: 15 controls, by name, reachability, axioms, kernel and statement digest"
 stale_name="heald-stale-file"
 
 # witness_before <project>: before the gate (ruling C2), the inventory of
