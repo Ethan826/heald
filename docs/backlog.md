@@ -66,7 +66,8 @@ the usual gates. AGENTS.md states the forward order, which now
 includes the proof tranches P-b to P-h, the differential link T05
 after T04e, and the Retrosheet spike before T06.
 
-1. Balance `string`. `string(text)` nests one node per code point, so
+1. Balance `string`. The owner moved this ahead of T05 on 2026-12-27.
+   `string(text)` nests one node per code point, so
    the analyses' fixpoints converge only after rounds proportional to
    the literal's length; the measurements are under "Long literals" in
    `docs/landings.md`. Build the sequence in balanced rounds with the
@@ -140,11 +141,11 @@ is in the coordinator's checks folder (`T04/phase1-answer.md`). Decisions:
 
 ## Open items
 
-- A control for `Admissible` (P-d, 2026-12-27). H1 is proved, so `Admissible` for
-  `S -> a R`, `R -> ε | b` can join the fourteen approved controls. It is proved in
-  `docs/plans/2026-12-27-pd-witnesses.lean`. Its statement needs the owner. The
-  three other `Admissible` controls of the design's 10.8 also need Lean
-  definitions of their grammars.
+- The control `Admissible_aR : Admissible gAR` (owner, approved 2026-12-27). `gAR`
+  is `S -> a R`, `R -> ε | b`, already in `Heald/Examples.lean`. With it the approved
+  controls are fifteen. It is a task of its own, right after P-e. The three other
+  `Admissible` controls of the design's 10.8 wait for Lean definitions of their
+  grammars.
 
 - `check` on a large grammar (measured on 2026-12-27, on a loaded machine, with
   the coordinator's draft of T04e over the landed analyses). A play grammar of

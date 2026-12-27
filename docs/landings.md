@@ -939,6 +939,16 @@ Three things stay open. Nothing says that a cycle is a shortest one, which K8
 tests in TypeScript. Nothing yet compares the TypeScript with Lean, which is
 T05. And U1, that an accepted grammar is unambiguous, is P-e.
 
+P-e (`docs/plans/2026-12-27-pe-unambiguous-task.md`) landed on 2026-12-27 as
+`649d16a`, in session `my62ew98-869j3w`. Codex implemented, and Claude reviewed. It
+proves U1 for the Lean definitions: in an admissible grammar, two trees that a node
+derives from the same tokens are equal. By H1 that covers every grammar that `check`
+accepts. The proof never reads the condition on left recursion. CI ran the landed
+files in run 52144174658, and every planted fault is caught.
+
+Nothing yet compares the TypeScript with Lean, which is T05. That the parser finds
+the one tree is for the proofs about the parser, from P-f on.
+
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and
 reported the owner's approval.
