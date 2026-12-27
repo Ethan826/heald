@@ -68,7 +68,7 @@ count that no longer holds, or a change this task does not name is one.
 
 | File | Change |
 | --- | --- |
-| the design | section 10.12 with Statement block 15. In 10.8, a row for I2, derived and proved, and the sentence on statuses counts it. In 6.9, how the TypeScript stops, how it compares two entries, and the owner's approval |
+| the design | section 10.12 with Statement block 15. In 10.8, a row for I2, derived and proved, and the sentence on statuses counts it. In 6.5 and 6.9, the fixed count of the Lean rounds and the early stop of the TypeScript, with what I2 gives and what T04d2 must show |
 | `approved-statements.json` | block 15, with its own `approvedBy` |
 | `placement.json` | `I2_repeat_stops` in `Heald/Spec.lean` |
 | `Spec.lean`, `Theorems/Tables.lean` | the proposition and its proof, each last in its module |
@@ -92,15 +92,22 @@ In `proofs/heald/dossier/README.md`:
   of accessors each of the nine report lines goes up by one.
 - A sentence says that I2 depends on no axiom.
 - A row for `I2_repeat_stops`, block 15, after A5's and in the form of I1's:
-  derived, report line 19, no published source in the notes, proved. Its
-  example: the step `n + 1` from 0. After one round it still changes, and two
-  rounds give 2 in place of 1. It separates I2 from the variant without the
-  condition. Lean checked it on 2026-12-26.
+  derived, report line 19, proved. The nearest published result is Mathlib's
+  `Function.iterate_fixed`, with `Function.iterate_add_apply`, for its own
+  iteration. Its examples, which Lean checked on 2026-12-26:
+  - The step `n + 1` from 0 still changes after one round, and two rounds give
+    2 in place of 1. It separates I2 from the variant that does not ask that a
+    round change nothing.
+  - The step `min (n + 1) 1` from 0 settles after one round. With one and
+    three rounds it meets both conditions of I2, and both give 1. With no
+    round at all it gives 0, which separates I2 from the variant without
+    `j ≤ k`.
 - The file table's row for `approved-statements.json` names block 15 beside
   block 14.
 - In "The gap between the model and the code", a row for the early stop: the
-  TypeScript is to compare entries at their top node, and T04d2 writes and
-  tests it. Until then nothing in the TypeScript uses I2.
+  TypeScript is to compare entries at their top node. That entries which pass
+  are equal trees is not proved. T04d2 is to argue it and test it, and until
+  then nothing in the TypeScript uses I2.
 
 The coordinator reviews the new prose after the handoff.
 
@@ -122,19 +129,37 @@ The coordinator reviews the new prose after the handoff.
 | The parses are Lean's own. | The parse stage, byte for byte. |
 | Two readers agree on how many blocks the design has. | `crosscheck.test.ts`, whose second reader is the CommonMark parser. |
 
+Controls that already run show that these checks bite. The identity fixtures
+include a theorem stated with its proposition unfolded. The closure stage has
+a pair whose target is swapped. The gate's own fixtures have a placeholder in
+a source, one that only the report shows, and a changed report.
+`crosscheck.test.ts` leaves out one block, now the fifteenth, and swaps two.
+
 After the handoff the coordinator plants these faults in copies, one at a
 time, and requires the stated check to fail:
 
 | Fault | Caught by |
 | --- | --- |
-| `repeatSteps` applies the step once more than asked | the statements test; the proof stops building |
+| `repeatSteps` applies the step once more than asked | the statements test; the proof stops building, though I2 stays true of the changed function |
 | I2 in `Spec.lean` without its condition | the statements test; the proof stops building |
 | block 15 edited in the design | the statements test |
 | one digit of block 15's hash | the statements test |
 | block 15 left out of `closure.ts` | the closure generator's test |
 | the theorem left out of each table | the check that reads that table |
+| the theorem left out of the list, the axioms file and the report at once | the vendored gate |
+| one space added to a committed parse | the real parse stage of `check.sh`, whose fixture only runs `cmp` on its own |
 
 A missing run of these is not a finding against the implementer.
+
+## Task review
+
+Codex reviewed the first version at `d956be4` (`my59c0h3-2s53wz`). Lean
+accepted the proof there with no axiom, and the document tests passed.
+- F1: the design keeps apart the Lean count, the early stop, what I2 gives
+  and what T04d2 must show.
+- F2: the row for I2 gives Mathlib's result on iteration.
+- F3: I2 has an example that meets its conditions and one for each condition.
+- F4: the controls that already run are listed, and two faults are added.
 
 ## Rules
 
