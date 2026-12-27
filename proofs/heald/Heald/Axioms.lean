@@ -30,6 +30,7 @@ import Heald
 #print axioms Heald.H2l_leftRecursion_reported_holds
 #print axioms Heald.H3_factorHint_sound_holds
 #print axioms Heald.H3k_hint_firstFirst_holds
+#print axioms Heald.U1_unambiguous_holds
 #print axioms Heald.Admissible.sound
 #print axioms Heald.Admissible.productive
 #print axioms Heald.Admissible.reachable

@@ -119,6 +119,7 @@ describe("the required theorems", () => {
       "Heald.H2l_leftRecursion_reported_holds",
       "Heald.H3_factorHint_sound_holds",
       "Heald.H3k_hint_firstFirst_holds",
+      "Heald.U1_unambiguous_holds",
       "Heald.Admissible.sound",
       "Heald.Admissible.productive",
       "Heald.Admissible.reachable",

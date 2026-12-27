@@ -2612,4 +2612,289 @@ theorem H3k_hint_firstFirst_holds : H3k_hint_firstFirst := by
     rw [hN] at this; cases this
   rw [hk, conflictKind, dead hq hmi h₁, dead hq' hmj h₂]
 
+/-- What holds of an expression's root and passes from each of its nodes to those that
+the node's productions name holds of all its nodes. -/
+private theorem lower_named {T K V : Type} (r : Name) (P : NodeId → Prop) :
+    (∀ path (e : Expr T K V), P ⟨r, path⟩ →
+      (∀ p ∈ lowerExpr r path e, P p.1 → ∀ q ∈ p.2.prods p.1, ∀ m,
+        Symbol.nonterminal m ∈ q.rhs → P m) → ∀ p ∈ lowerExpr r path e, P p.1) ∧
+    (∀ path i (es : List (Expr T K V)), (∀ j < es.length, P ⟨r, path ++ [i + j]⟩) →
+      (∀ p ∈ lowerAlts r path i es, P p.1 → ∀ q ∈ p.2.prods p.1, ∀ m,
+        Symbol.nonterminal m ∈ q.rhs → P m) → ∀ p ∈ lowerAlts r path i es, P p.1) := by
+  have one : ∀ {path : List Nat} {e : Expr T K V} {s : Shape T K V} {q : Prod K},
+      (P ⟨r, path ++ [0]⟩ →
+        (∀ p ∈ lowerExpr r (path ++ [0]) e, P p.1 → ∀ q ∈ p.2.prods p.1, ∀ m,
+          Symbol.nonterminal m ∈ q.rhs → P m) → ∀ p ∈ lowerExpr r (path ++ [0]) e, P p.1) →
+      P ⟨r, path⟩ → q ∈ s.prods ⟨r, path⟩ → Symbol.nonterminal ⟨r, path ++ [0]⟩ ∈ q.rhs →
+      (∀ p ∈ (⟨r, path⟩, s) :: lowerExpr r (path ++ [0]) e, P p.1 → ∀ q ∈ p.2.prods p.1, ∀ m,
+        Symbol.nonterminal m ∈ q.rhs → P m) →
+      ∀ p ∈ (⟨r, path⟩, s) :: lowerExpr r (path ++ [0]) e, P p.1 := by
+    intro path e s q ih h0 hq hm hs p hp
+    rcases List.mem_cons.mp hp with rfl | hp
+    · exact h0
+    · exact ih (hs _ List.mem_cons_self h0 q hq _ hm)
+        (fun p hp => hs p (List.mem_cons_of_mem _ hp)) p hp
+  apply lowerExpr.mutual_induct
+  case case1 =>
+    intro path c f h0 _ p hp; simp only [lowerExpr, List.mem_singleton] at hp; exact hp ▸ h0
+  case case2 =>
+    intro path v h0 _ p hp; simp only [lowerExpr, List.mem_singleton] at hp; exact hp ▸ h0
+  case case3 =>
+    intro path f e ih h0 hs; rw [lowerExpr] at hs ⊢
+    exact one ih h0 List.mem_cons_self (List.mem_singleton_self _) hs
+  case case4 =>
+    intro path f e₁ e₂ ih₁ ih₂ h0 hs p hp
+    rw [lowerExpr] at hs hp
+    have hc := hs _ List.mem_cons_self h0 _ List.mem_cons_self
+    rcases List.mem_cons.mp hp with rfl | hp
+    · exact h0
+    · rcases List.mem_append.mp hp with hp | hp
+      · exact ih₁ (hc _ List.mem_cons_self) (fun p hp => hs p
+          (List.mem_cons_of_mem _ (List.mem_append_left _ hp))) p hp
+      · exact ih₂ (hc _ (List.mem_cons_of_mem _ List.mem_cons_self)) (fun p hp => hs p
+          (List.mem_cons_of_mem _ (List.mem_append_right _ hp))) p hp
+  case case5 =>
+    intro path es ih h0 hs p hp
+    rw [lowerExpr] at hs hp
+    rcases List.mem_cons.mp hp with rfl | hp
+    · exact h0
+    · refine ih (fun j hj => ?_) (fun p hp => hs p (List.mem_cons_of_mem _ hp)) p hp
+      rw [Nat.zero_add]
+      refine hs _ List.mem_cons_self h0 ⟨⟨r, path⟩, j, [.nonterminal ⟨r, path ++ [j]⟩]⟩ ?_ _
+        (List.mem_singleton_self _)
+      simp only [Shape.prods, List.mem_map]
+      exact ⟨(⟨r, path ++ [j]⟩, j), List.mem_zipIdx_iff_getElem?.mpr (by simp [hj]), rfl⟩
+  case case6 =>
+    intro path f e ih h0 hs; rw [lowerExpr] at hs ⊢
+    exact one ih h0 (List.mem_cons_of_mem _ List.mem_cons_self) List.mem_cons_self hs
+  case case7 =>
+    intro path l e ih h0 hs; rw [lowerExpr] at hs ⊢
+    exact one ih h0 List.mem_cons_self (List.mem_singleton_self _) hs
+  case case8 =>
+    intro path o r' h0 _ p hp; simp only [lowerExpr, List.mem_singleton] at hp; exact hp ▸ h0
+  case case9 => intro path i _ _ p hp; simp [lowerAlts] at hp
+  case case10 =>
+    intro path i e es ih₁ ih₂ h0 hs p hp
+    rw [lowerAlts] at hs hp
+    rcases List.mem_append.mp hp with hp | hp
+    · exact ih₁ (h0 0 (by simp)) (fun p hp => hs p (List.mem_append_left _ hp)) p hp
+    · refine ih₂ (fun j hj => ?_) (fun p hp => hs p (List.mem_append_right _ hp)) p hp
+      have := h0 (j + 1) (by simpa using hj)
+      rwa [show i + 1 + j = i + (j + 1) by omega]
+
+/-- In an admissible grammar every node is reachable. -/
+private theorem all_reachable {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    (hG : Admissible G) {n : NodeId} (hn : n ∈ (lower G).ids) : ReachableSpec (lower G) n := by
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hn
+  obtain ⟨e, he, hm⟩ := List.mem_flatMap.mp hp
+  refine (lower_named e.1 (ReachableSpec (lower G))).1 _ _
+    (hG.reachable _ (List.mem_map_of_mem he)) (fun p hp h q hq m hm => ?_) p hm
+  have hq' : q ∈ (lower G).prods := mem_prods.mpr ⟨p, List.mem_flatMap.mpr ⟨e, he, hp⟩, hq⟩
+  exact reach_prod hq' hm (lhs_of_mem hq ▸ h)
+
+/-- The start derives a string of kinds, then `n`, then `z`. -/
+private def Before {T K V : Type} [DecidableEq K] (g : Lowered T K V) (n : NodeId)
+    (z : List K) : Prop :=
+  ∃ u : List K, (toCFG g).Derives [Symbol.nonterminal g.start]
+    (u.map Symbol.terminal ++ .nonterminal n :: z.map Symbol.terminal)
+
+private theorem follow_of_before {T K V : Type} [DecidableEq K] {g : Lowered T K V}
+    {n : NodeId} : ∀ {z : List K}, Before g n z → FollowSpec g n z.head?
+  | [], h => h
+  | _ :: z, ⟨u, h⟩ => ⟨u, z, h⟩
+
+/-- What comes before `z` passes to the nodes of a production. -/
+private theorem before_step {T K V : Type} [DecidableEq K] {g : Lowered T K V}
+    {n : NodeId} {o v w : List (Symbol K NodeId)} {z : List K}
+    (hr : (⟨n, o⟩ : ContextFreeRule K NodeId) ∈ (toCFG g).rules) (h : Before g n z)
+    (ho : (toCFG g).Derives o (v ++ w)) :
+    ∃ u : List K, (toCFG g).Derives [Symbol.nonterminal g.start]
+      (u.map Symbol.terminal ++ (v ++ w) ++ z.map Symbol.terminal) := by
+  obtain ⟨u, h⟩ := h
+  refine ⟨u, h.trans ?_⟩
+  have := (((step_of_prod hr).trans ho).append_right (z.map Symbol.terminal)).append_left
+    (u.map Symbol.terminal)
+  have e : u.map Symbol.terminal ++ (v ++ w ++ z.map Symbol.terminal) =
+      u.map Symbol.terminal ++ (v ++ w) ++ z.map Symbol.terminal := by simp
+  exact e ▸ this
+
+private theorem before_one {T K V : Type} [DecidableEq K] {g : Lowered T K V} {q : Prod K}
+    (hq : q ∈ g.prods) {m : NodeId} (hr : q.rhs = [.nonterminal m]) {z : List K}
+    (h : Before g q.lhs z) : Before g m z := by
+  obtain ⟨u, h⟩ := before_step (v := [.nonterminal m]) (w := [])
+    (rule_of_prod hq (.inr (.inr (.inl ⟨_, hr, rfl⟩)))) h (ContextFreeGrammar.Derives.refl _)
+  have e : u.map Symbol.terminal ++ ([Symbol.nonterminal m] ++ []) ++ z.map Symbol.terminal =
+      u.map Symbol.terminal ++ .nonterminal m :: z.map Symbol.terminal := by simp
+  exact ⟨u, e ▸ h⟩
+
+private theorem before_left {T K V : Type} [DecidableEq K] {g : Lowered T K V} {q : Prod K}
+    (hq : q ∈ g.prods) {a b : NodeId} (hr : q.rhs = [.nonterminal a, .nonterminal b])
+    {v z : List K} (h : Before g q.lhs z) (hb : DerivesK g b v) : Before g a (v ++ z) := by
+  obtain ⟨u, h⟩ := before_step (v := [.nonterminal a]) (w := v.map Symbol.terminal)
+    (rule_of_prod hq (.inr (.inr (.inr ⟨_, _, hr, rfl⟩)))) h (hb.append_left [.nonterminal a])
+  have e : u.map Symbol.terminal ++ ([Symbol.nonterminal a] ++ v.map Symbol.terminal) ++
+      z.map Symbol.terminal =
+      u.map Symbol.terminal ++ .nonterminal a :: (v ++ z).map Symbol.terminal := by simp
+  exact ⟨u, e ▸ h⟩
+
+private theorem before_right {T K V : Type} [DecidableEq K] {g : Lowered T K V} {q : Prod K}
+    (hq : q ∈ g.prods) {a b : NodeId} (hr : q.rhs = [.nonterminal a, .nonterminal b])
+    {v z : List K} (h : Before g q.lhs z) (ha : DerivesK g a v) : Before g b z := by
+  obtain ⟨u, h⟩ := before_step (v := v.map Symbol.terminal) (w := [.nonterminal b])
+    (rule_of_prod hq (.inr (.inr (.inr ⟨_, _, hr, rfl⟩)))) h (ha.append_right [.nonterminal b])
+  have e : u.map Symbol.terminal ++ (v.map Symbol.terminal ++ [Symbol.nonterminal b]) ++
+      z.map Symbol.terminal =
+      (u ++ v).map Symbol.terminal ++ .nonterminal b :: z.map Symbol.terminal := by simp
+  exact ⟨u ++ v, e ▸ h⟩
+
+/-- The next lookahead predicts the production that derives what comes next. -/
+private theorem predicts_next {T K V : Type} [DecidableEq K] {g : Lowered T K V} {q : Prod K}
+    {u z : List K} (hu : SeqDerives g q.rhs u) (h : Before g q.lhs z) :
+    PredictSpec g q (u ++ z).head? := by
+  cases u with
+  | cons k u => exact .inl ⟨u, hu⟩
+  | nil =>
+    have := follow_of_before h
+    cases z with
+    | nil => exact ⟨hu, this⟩
+    | cons k z => exact .inr ⟨hu, this⟩
+
+/-- Two trees of one node that read one input from the same place are equal. -/
+private theorem tree_unique {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    (hG : Admissible G) (kind : T → K) {n : NodeId} {d₁ : Tree T} {w₁ : List T}
+    (h₁ : Valid (lower G) kind n d₁ w₁) : ∀ {d₂ : Tree T} {w₂ x₁ x₂ : List T} {z : List K},
+      Valid (lower G) kind n d₂ w₂ → w₁ ++ x₁ = w₂ ++ x₂ →
+      Before (lower G) n (x₁.map kind ++ z) → Before (lower G) n (x₂.map kind ++ z) →
+      d₁ = d₂ ∧ w₁ = w₂ := by
+  have hwf := (G3_lower_wf_holds G hG.sound.names).1
+  have str : ∀ {m d w}, Valid (lower G) kind m d w → DerivesK (lower G) m (w.map kind) :=
+    fun h => (G1_bridge_holds _ hwf kind _ _).mp ⟨_, h⟩
+  have prod : ∀ {m s q}, (lower G).shape m = some s → q ∈ s.prods m → q ∈ (lower G).prods :=
+    fun hs hq => mem_prods.mpr ⟨_, (shape_listed hwf).mp hs, hq⟩
+  -- Two productions of one node that derive what comes next are one.
+  have same : ∀ {p q : Prod K} {u v : List T} {x y : List T} {z : List K},
+      p ∈ (lower G).prods → q ∈ (lower G).prods → p.lhs = q.lhs → u ++ x = v ++ y →
+      SeqDerives (lower G) p.rhs (u.map kind) → SeqDerives (lower G) q.rhs (v.map kind) →
+      Before (lower G) p.lhs (x.map kind ++ z) → Before (lower G) q.lhs (y.map kind ++ z) →
+      p.alt = q.alt := by
+    intro p q u v x y z hp hq hl he hu hv hx hy
+    by_contra hne
+    have e : u.map kind ++ (x.map kind ++ z) = v.map kind ++ (y.map kind ++ z) := by
+      rw [← List.append_assoc, ← List.append_assoc, ← List.map_append, ← List.map_append, he]
+    exact hG.ll1 p hp q hq hl hne _ ⟨predicts_next hu hx, e ▸ predicts_next hv hy⟩
+  have node : ∀ {m : NodeId} {u : List K}, DerivesK (lower G) m u →
+      SeqDerives (lower G) [.nonterminal m] u := fun h => by simpa using SeqDerives.node h .nil
+  induction h₁ with
+  | term hs _ =>
+    intro d₂ w₂ x₁ x₂ z h₂ he _ _
+    cases h₂ <;> simp_all
+  | pure hs => intro d₂ w₂ x₁ x₂ z h₂ he _ _; cases h₂ <;> simp_all
+  | map hs _ ih =>
+    intro d₂ w₂ x₁ x₂ z h he hx hy
+    cases h with
+    | map hs' h' =>
+      cases hs.symm.trans hs'
+      have hq := prod hs List.mem_cons_self
+      obtain ⟨rfl, rfl⟩ := ih h' he (before_one hq rfl hx) (before_one hq rfl hy)
+      exact ⟨rfl, rfl⟩
+    | _ => simp only [hs, Option.some.injEq, reduceCtorEq] at *
+  | label hs _ ih =>
+    intro d₂ w₂ x₁ x₂ z h he hx hy
+    cases h with
+    | label hs' h' =>
+      cases hs.symm.trans hs'
+      have hq := prod hs List.mem_cons_self
+      obtain ⟨rfl, rfl⟩ := ih h' he (before_one hq rfl hx) (before_one hq rfl hy)
+      exact ⟨rfl, rfl⟩
+    | _ => simp only [hs, Option.some.injEq, reduceCtorEq] at *
+  | ref hs _ ih =>
+    intro d₂ w₂ x₁ x₂ z h he hx hy
+    cases h with
+    | ref hs' h' =>
+      cases hs.symm.trans hs'
+      have hq := prod hs List.mem_cons_self
+      obtain ⟨rfl, rfl⟩ := ih h' he (before_one hq rfl hx) (before_one hq rfl hy)
+      exact ⟨rfl, rfl⟩
+    | _ => simp only [hs, Option.some.injEq, reduceCtorEq] at *
+  | seq hs h₁ h₂ ih₁ ih₂ =>
+    intro d₂ w₂ x₁ x₂ z h he hx hy
+    cases h with
+    | seq hs' ha hb =>
+      cases hs.symm.trans hs'
+      have hq := prod hs List.mem_cons_self
+      rw [List.append_assoc, List.append_assoc] at he
+      have la := before_left hq rfl hx (str h₂)
+      have lb := before_left hq rfl hy (str hb)
+      rw [← List.append_assoc, ← List.map_append] at la lb
+      obtain ⟨rfl, rfl⟩ := ih₁ ha he la lb
+      obtain ⟨rfl, rfl⟩ := ih₂ hb (List.append_cancel_left he)
+        (before_right hq rfl hx (str h₁)) (before_right hq rfl hy (str h₁))
+      exact ⟨rfl, rfl⟩
+    | _ => simp only [hs, Option.some.injEq, reduceCtorEq] at *
+  | @alt n m ms i d w hs hi h₁ ih =>
+    intro d₂ w₂ x₁ x₂ z h he hx hy
+    cases h with
+    | @alt _ m' _ i' _ _ hs' hi' h' =>
+      cases hs.symm.trans hs'
+      have mem : ∀ {i m}, ms[i]? = some m →
+          (⟨n, i, [.nonterminal m]⟩ : Prod K) ∈ (lower G).prods := fun h => prod hs (by
+        simp only [Shape.prods, List.mem_map]
+        exact ⟨(_, _), List.mem_zipIdx_iff_getElem?.mpr h, rfl⟩)
+      have : i = i' := same (mem hi) (mem hi') rfl he (node (str h₁)) (node (str h')) hx hy
+      subst this
+      obtain rfl := Option.some.inj (hi.symm.trans hi')
+      obtain ⟨rfl, rfl⟩ := ih h' he (before_one (mem hi) rfl hx) (before_one (mem hi) rfl hy)
+      exact ⟨rfl, rfl⟩
+    | _ => simp only [hs, Option.some.injEq, reduceCtorEq] at *
+  | @stop n m f hs =>
+    intro d₂ w₂ x₁ x₂ z h he hx hy
+    cases h with
+    | stop _ => exact ⟨rfl, rfl⟩
+    | more hs' ha hb =>
+      cases hs.symm.trans hs'
+      have := same (u := []) (prod hs List.mem_cons_self)
+        (prod hs (List.mem_cons_of_mem _ List.mem_cons_self)) rfl he .nil
+        (by rw [List.map_append]; exact .node (str ha) (node (str hb))) hx hy
+      cases this
+    | _ => simp only [hs, Option.some.injEq, reduceCtorEq] at *
+  | @more n m f d ds u v hs h₁ h₂ ih₁ ih₂ =>
+    intro d₂ w₂ x₁ x₂ z h he hx hy
+    have h1 := prod hs (List.mem_cons_of_mem _ List.mem_cons_self)
+    cases h with
+    | stop _ =>
+      have := same (v := []) h1 (prod hs List.mem_cons_self) rfl he
+        (by rw [List.map_append]; exact .node (str h₁) (node (str h₂))) .nil hx hy
+      cases this
+    | more hs' ha hb =>
+      cases hs.symm.trans hs'
+      rw [List.append_assoc, List.append_assoc] at he
+      have la := before_left h1 rfl hx (str h₂)
+      have lb := before_left h1 rfl hy (str hb)
+      rw [← List.append_assoc, ← List.map_append] at la lb
+      obtain ⟨rfl, rfl⟩ := ih₁ ha he la lb
+      obtain ⟨he', rfl⟩ := ih₂ hb (List.append_cancel_left he)
+        (before_right h1 rfl hx (str h₁)) (before_right h1 rfl hy (str h₁))
+      cases he'
+      exact ⟨rfl, rfl⟩
+    | _ => simp only [hs, Option.some.injEq, reduceCtorEq] at *
+
+theorem U1_unambiguous_holds : U1_unambiguous := by
+  intro T K V _ G hG kind n w d₁ d₂ h₁ h₂
+  have hwf := (G3_lower_wf_holds G hG.sound.names).1
+  have hc := (G3c_lower_closed_holds G hG.sound.names).mpr ⟨hG.sound.start, hG.sound.refs⟩
+  have hn : n ∈ (lower G).ids := by
+    have : ∃ s, (lower G).shape n = some s := by cases h₁ <;> exact ⟨_, ‹_›⟩
+    obtain ⟨s, hs⟩ := this
+    exact List.mem_map_of_mem ((shape_listed hwf).mp hs)
+  -- Something can come after `n`, and it is the same for both trees.
+  obtain ⟨α, β, h⟩ := all_reachable hG hn
+  have hl := listed_of_derives hwf hc h
+  obtain ⟨u, hu⟩ := word_of_form hG.productive α fun m hm =>
+    (hl m (List.mem_append_left _ hm)).1
+  obtain ⟨z, hz⟩ := word_of_form hG.productive β fun m hm =>
+    (hl m (List.mem_append_right _ (List.mem_cons_of_mem _ hm))).1
+  have hb : Before (lower G) n z := ⟨u, (h.trans (hu.append_right _)).trans
+    ((hz.append_left [.nonterminal n]).append_left _)⟩
+  exact (tree_unique hG kind h₁ (x₁ := []) (x₂ := []) (z := z) h₂ rfl hb hb).1
+
 end Heald

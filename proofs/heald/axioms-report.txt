@@ -29,6 +29,7 @@
 'Heald.H2l_leftRecursion_reported_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Heald.H3_factorHint_sound_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Heald.H3k_hint_firstFirst_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Heald.U1_unambiguous_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Heald.Admissible.sound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Heald.Admissible.productive' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Heald.Admissible.reachable' depends on axioms: [propext, Classical.choice, Quot.sound]

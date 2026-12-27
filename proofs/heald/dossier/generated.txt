@@ -1001,6 +1001,7 @@ Heald.Theorems.Tables Heald.A2r_reachable_holds._simp_1_2
 Heald.Theorems.Tables Heald.A4_first_sound_holds._simp_1_9
 Heald.Theorems.Tables Heald.A4_first_sound_holds.match_1_1
 Heald.Theorems.Tables Heald.A4_first_sound_holds.match_1_3
+Heald.Theorems.Tables Heald.Admissible.congr_simp
 Heald.Theorems.Tables Heald.AllProductive.congr_simp
 Heald.Theorems.Tables Heald.DerivesK.congr_simp
 Heald.Theorems.Tables Heald.FollowSpec.congr_simp

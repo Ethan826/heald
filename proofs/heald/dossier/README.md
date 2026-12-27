@@ -38,14 +38,15 @@ Task P-b2 proved I1 in the same module. Task P-c proved A7 and A5 there.
 Task P-i2 proved I2 in `Heald/Theorems/Tables.lean`.
 Task P-d proved A6s, A6c, A6, H1, H1l, H1c, H2, H2c, H2n, H2l, H3
 and H3k in `Heald/Theorems/Tables.lean`.
+Task P-e proved U1 in `Heald/Theorems/Tables.lean`.
 `proofs/tools/Identity.lean` compares each theorem's type with its named
 proposition as a Lean expression.
 
 Every `bun run proofs` regenerates `axioms-report.txt` from
 `Heald/Axioms.lean` and compares it byte for byte. The report follows the
 order in `theorems.txt`. The theorems the proof modules prove occupy
-lines 1 to 31, the generated field accessors occupy lines 32 to 40,
-and the controls occupy lines 41 to 54.
+lines 1 to 32, the generated field accessors occupy lines 33 to 41,
+and the controls occupy lines 42 to 55.
 
 Each of the three laws depends on `propext`, `Classical.choice` and
 `Quot.sound`, the set approved in design 10.8.
@@ -104,6 +105,10 @@ and `Quot.sound`. The coordinator traced these dependencies with
 `leftCycles`, `conflictsOf` or `factorHint`, and each of these
 definitions already depends on all three axioms.
 
+U1 depends on `propext`, `Classical.choice` and `Quot.sound`. The
+coordinator traced these dependencies with `#print axioms` on 2026-12-27.
+The statement uses `Admissible`, which already depends on all three.
+
 Every other statement in the table is proposed and unproved.
 
 ### Generated field accessors
@@ -123,15 +128,15 @@ not a theorem written by hand.
 
 | Accessor | Report line | Axioms the report names |
 | --- | --- | --- |
-| `Heald.Admissible.sound` | 32 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.productive` | 33 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.reachable` | 34 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.noLeftRec` | 35 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.ll1` | 36 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.NamesSound.names` | 37 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.start` | 38 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.refs` | 39 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.owned` | 40 | `propext`, `Quot.sound` |
+| `Heald.Admissible.sound` | 33 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.productive` | 34 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.reachable` | 35 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.noLeftRec` | 36 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.ll1` | 37 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.NamesSound.names` | 38 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.start` | 39 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.refs` | 40 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.owned` | 41 | `propext`, `Quot.sound` |
 
 An accessor's proof only takes a field from its argument, so these
 axioms come from the definitions its type mentions (`#print axioms`
@@ -322,6 +327,8 @@ whose header says how to check them.
 The coordinator checked P-d's grammar examples in Lean on 2026-12-27.
 Their proofs are in
 [`docs/plans/2026-12-27-pd-witnesses.lean`](../../../docs/plans/2026-12-27-pd-witnesses.lean).
+The proofs for P-e's examples are in
+[`docs/plans/2026-12-27-pe-witnesses.lean`](../../../docs/plans/2026-12-27-pe-witnesses.lean).
 
 The controls that wait, and why:
 
@@ -393,7 +400,7 @@ distinct rule names for G2, G3 and G3c.
 | `H2l_leftRecursion_reported` | 11 | derived: [`H2l_leftRecursion_reported_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 29: `propext`, `Classical.choice`, `Quot.sound` | none | proved | In A6c's grammar a `check` that reports just one of the two cycles satisfies H1 and H2 but breaks H2l. |
 | `H3_factorHint_sound` | 11 | derived: [`H3_factorHint_sound_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 30: `propext`, `Classical.choice`, `Quot.sound` | none | proved | The group's example gives no hint for alternatives beginning with different rules that share a FIRST terminal. For `S -> A c \| A d` with `A -> a`, the hint is `A`. With `A -> ε \| a` there is no hint. A rule that requires only a shared symbol would give a hint in both cases. |
 | `H3k_hint_firstFirst` | 11 | derived: [`H3k_hint_firstFirst_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 31: `propext`, `Classical.choice`, `Quot.sound` | none | proved | The group's `zipRight(ref(A), pure(1))` against `zipRight(ref(A), pure(2))` with `A = pure(unit)` yields no hint (K15). H3's grammar with `A -> a` gives a first/first conflict with hint `A`, so the theorem's condition is met. A `conflictKind` that gives first/follow for two nonnullable alternatives satisfies H1 to H3 but breaks H3k. |
-| `U1_unambiguous` | 12 | unresolved | entry 2 proves well-typed grammars unambiguous in its own type system; entry 10 NOT FOUND for LL(1) | proposed | `S -> a \| a b` is unambiguous and not admissible. It separates this theorem from its converse. |
+| `U1_unambiguous` | 12 | derived: [`U1_unambiguous_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 32: `propext`, `Classical.choice`, `Quot.sound` | entry 2 proves well-typed grammars unambiguous in its own type system, with no LL(1) result located in entry 10 | proved | `S -> a \| a b` fails admissibility. For every kind function, each node has at most one tree for each word. This gives a counterexample to the converse of U1. The admissible grammar `S -> a R`, `R -> ε \| b` gives exactly one tree for `ab`. The grammars `S -> a \| a` and `S -> E*`, `E -> ε` both fail admissibility. The first gives two trees for `a`, and the second gives more than one tree for the empty word. These grammars show why U1 requires admissibility. |
 | `P1_parse_not_stuck` | 12 | unresolved | entry 3 proves termination without fuel for its parser | proposed | The P1, P1f and P1p group's: K12; the grammar `pure(0)` on the empty input needs both steps of its fuel of 2 (M23). It separates this theorem from a smaller fuel bound. |
 | `P1f_fuel` | 12 | unresolved | entry 3 proves termination without fuel for its parser | proposed | The group's example concerns the bound and says nothing of extra fuel; no theorem-specific separating example yet. |
 | `P1p_prefix_not_stuck` | 12 | unresolved | entry 3 proves termination without fuel for its parser | proposed | The group's example is a full parse and does not exercise prefix mode; no theorem-specific separating example yet. |
