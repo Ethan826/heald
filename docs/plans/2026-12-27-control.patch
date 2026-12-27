@@ -51,7 +51,7 @@ index a90cf64..fbe9323 100644
  #print axioms Heald.Examples.Realized_unit
 +#print axioms Heald.Examples.Admissible_aR
 diff --git a/proofs/heald/Heald/Examples.lean b/proofs/heald/Heald/Examples.lean
-index 15587d8..c18a81c 100644
+index 15587d8..3b97037 100644
 --- a/proofs/heald/Heald/Examples.lean
 +++ b/proofs/heald/Heald/Examples.lean
 @@ -1,12 +1,12 @@
@@ -65,9 +65,9 @@ index 15587d8..c18a81c 100644
 --- kernel by `decide`, `decide +kernel` or `rfl`, never by native code.
 +-- The kernel controls of design 10.8 whose statements the owner approved:
 +-- fourteen on 2026-12-14 (task T02e), and `Admissible_aR` on 2026-12-27. A
-+-- change to any goes back to the owner. The first fourteen are evaluated in
-+-- the kernel by `decide`, `decide +kernel` or `rfl`. The last evaluates
-+-- `check` so and applies H1. None uses native code.
++-- change to any goes back to the owner. The refusals and the values are
++-- evaluated in the kernel, and the facts about specifications are short
++-- proofs. The last evaluates `check` and applies H1. None uses native code.
  --
 --- `dossier/controls-required.txt` names the fourteen, and
 +-- `dossier/controls-required.txt` names the fifteen, and
@@ -164,7 +164,7 @@ index 7a9acb2..4e5b555 100644
    })
  })
 diff --git a/test/docs/boundary-review.test.ts b/test/docs/boundary-review.test.ts
-index 4990c7b..11685f5 100644
+index 4990c7b..a59c42f 100644
 --- a/test/docs/boundary-review.test.ts
 +++ b/test/docs/boundary-review.test.ts
 @@ -25,7 +25,7 @@
@@ -180,25 +180,34 @@ index 4990c7b..11685f5 100644
    }
    return out.join("\n")
  }
-+/** The header a case's text must have: that of Heald/Examples.lean for its text and edits of it, or the synthetic files' own. */
-+const headerFor = (text: string): string => (text.startsWith(examplesHeader) ? examplesHeader : "import Heald.Parser")
- /** A plan that expects exactly the genuine commands' text, sliced by code points. */
+-/** A plan that expects exactly the genuine commands' text, sliced by code points. */
++/** The header of the synthetic files under fixtures/boundary. */
++const syntheticHeader = "import Heald.Parser"
++/** A plan for a synthetic file: its header, and exactly the genuine commands' text, sliced by code points. */
  const planFrom = (text: string, entry: Obj): Plan => ({
 -  imports: ["import Heald.Parser"],
-+  imports: [headerFor(text)],
++  imports: [syntheticHeader],
    commands: cmds(entry).map((c) => {
      const want = cpSlice(text, numbersOf(objOf(c).range))
      const kind = String(objOf(c).kind)
-@@ -127,7 +129,7 @@ interface Case {
+@@ -121,13 +123,15 @@ interface Case {
+   readonly text?: string
+   readonly plan?: Plan
+   readonly path?: string
++  /** The header the stage must find; by default that of Heald/Examples.lean. */
++  readonly header?: string
+   /** The sources the stage's reader asks for; by default the one file. */
+   readonly stageSources?: ReadonlyArray<Source>
+ }
  const textOf = (c: Case): string => c.text ?? exText
  const pathOf = (c: Case): string => c.path ?? EX
  const comparatorOf = (c: Case): ReadonlyArray<string> => compareJson(pathOf(c), textOf(c), c.raw, J, c.plan ?? examplesPlan)
 -const stageOf = (c: Case): Result.Result<unknown, string> => placementFromJson(textOf(c), pathOf(c), c.raw, J, c.stageSources ?? onlySource(pathOf(c), textOf(c)))
-+const stageOf = (c: Case): Result.Result<unknown, string> => placementFromJson(textOf(c), pathOf(c), c.raw, J, headerFor(textOf(c)), c.stageSources ?? onlySource(pathOf(c), textOf(c)))
++const stageOf = (c: Case): Result.Result<unknown, string> => placementFromJson(textOf(c), pathOf(c), c.raw, J, c.header ?? examplesHeader, c.stageSources ?? onlySource(pathOf(c), textOf(c)))
  const boundaryOf = (c: Case): Result.Result<unknown, string> => readParses(c.raw, J, onlySource(pathOf(c), textOf(c)))
  
  /** Each case must be refused by `readParses` itself, with the raw parse in the refusal (item R29-13), and by both consumers. */
-@@ -240,13 +242,13 @@ describe("R: raw bytes and text", () => {
+@@ -240,13 +244,13 @@ describe("R: raw bytes and text", () => {
      { id: "R4", label: "a repeated declaration field", raw: rawEdit('"name":"gR1"', '"name":"gR1","name":"gR1"') },
      { id: "R4", label: "a repeated key in a literal", raw: rawEdit('{"kind":"str","range":[25,38', '{"kind":"str","kind":"str","range":[25,38') },
      { id: "R4", label: "a repeated key spelled with an escape", raw: rawEdit('"name":"gR1"', '"name":"gR1","na\\u006de":"gR1"') },
@@ -219,7 +228,7 @@ index 4990c7b..11685f5 100644
      { id: "R6", label: "null", raw: "null" },
      { id: "R6", label: "a string", raw: '"x"' },
      { id: "R6", label: "a number", raw: "42" },
-@@ -268,8 +270,8 @@ describe("R: raw bytes and text", () => {
+@@ -268,8 +272,8 @@ describe("R: raw bytes and text", () => {
    })
  
    it("R5 twin: 0 and the largest safe integer are plain integers, so only the span checks speak", () => {
@@ -230,7 +239,7 @@ index 4990c7b..11685f5 100644
    })
  
    it("R13: a refusal of a short parse quotes it whole and names its length", () => {
-@@ -280,7 +282,7 @@ describe("R: raw bytes and text", () => {
+@@ -280,7 +284,7 @@ describe("R: raw bytes and text", () => {
    })
  
    it("R13: a refusal of a long parse quotes its first 600 characters and names its whole length", () => {
@@ -239,12 +248,76 @@ index 4990c7b..11685f5 100644
      const out = readParses(raw, J, onlySource(EX, exText))
      expect(Result.isFailure(out) ? out.failure : "").toContain(`the raw parse (${String(raw.length)} characters, its first 600 shown): ${JSON.stringify(raw.slice(0, 600))}`)
    })
-@@ -648,7 +650,7 @@ describe("N: near misses that must pass", () => {
+@@ -296,9 +300,9 @@ describe("S: shape", () => {
+     { name: "type command", pick: (e) => cmd(e, 1), fields: ["variant", "kind", "range", "declaration"], types: true },
+     { name: "literal", pick: (e) => lit0(e), fields: ["kind", "range"], types: false },
+   ]
+-  const base = (onTypes: boolean): { readonly text: string; readonly entry: Obj; readonly plan: Plan } => {
++  const base = (onTypes: boolean): { readonly text: string; readonly entry: Obj; readonly plan: Plan; readonly header: string } => {
+     const fresh = synth("types")
+-    return onTypes ? { text: fresh.text, entry: fresh.entry, plan: planFrom(fresh.text, fresh.entry) } : { text: exText, entry: entry0(), plan: examplesPlan }
++    return onTypes ? { text: fresh.text, entry: fresh.entry, plan: planFrom(fresh.text, fresh.entry), header: syntheticHeader } : { text: exText, entry: entry0(), plan: examplesPlan, header: examplesHeader }
+   }
+   const s1: Array<Case> = objects.flatMap((o) =>
+     o.fields.flatMap((field) =>
+@@ -309,19 +313,19 @@ describe("S: shape", () => {
+           ["of the wrong type", (x: Obj) => (x[field] = { wrong: true })],
+         ] as const
+       ).map(([how, edit]) => {
+-        const { text, entry, plan } = base(o.types)
++        const { text, entry, plan, header } = base(o.types)
+         edit(o.pick(entry))
+-        return { id: "S1", label: `${o.name} ${field} ${how}`, raw: one(entry), text, plan }
++        return { id: "S1", label: `${o.name} ${field} ${how}`, raw: one(entry), text, plan, header }
+       }),
+     ),
+   )
+   const s2: Array<Case> = objects.map((o) => {
+-    const { text, entry, plan } = base(o.types)
++    const { text, entry, plan, header } = base(o.types)
+     o.pick(entry).extra = 1
+-    return { id: "S2", label: `an extra field on the ${o.name}`, raw: one(entry), text, plan }
++    return { id: "S2", label: `an extra field on the ${o.name}`, raw: one(entry), text, plan, header }
+   })
+   it("twin: the genuine types.lean parse passes the boundary and both consumers", () => {
+-    const c: Case = { id: "N", label: "types", raw: one(types.entry), text: types.text, plan: planFrom(types.text, types.entry) }
++    const c: Case = { id: "N", label: "types", raw: one(types.entry), text: types.text, plan: planFrom(types.text, types.entry), header: syntheticHeader }
+     expect(Result.isSuccess(boundaryOf(c))).toBe(true)
+     expect(comparatorOf(c)).toEqual([])
+     expect(Result.isSuccess(stageOf(c))).toBe(true)
+@@ -348,7 +352,7 @@ describe("S: shape", () => {
+     { id: "S4", label: "an unknown literal kind", raw: withEntry((e) => (lit0(e).kind = "num")) },
+     { id: "S4", label: "an unknown header kind", raw: withEntry((e) => (objOf(e.header).kind = "Lean.Parser.Module.other")) },
+     { id: "S5", label: "commands empty for a source with commands", raw: withEntry((e) => (e.commands = [])) },
+-    { id: "S5", label: "commands empty for a source with commands and no literals (nonl.lean)", raw: one({ ...nonl.entry, commands: [] }), text: nonl.text, plan: planFrom(nonl.text, nonl.entry) },
++    { id: "S5", label: "commands empty for a source with commands and no literals (nonl.lean)", raw: one({ ...nonl.entry, commands: [] }), text: nonl.text, plan: planFrom(nonl.text, nonl.entry), header: syntheticHeader },
+     { id: "S5", label: "no end command", raw: withEntry((e) => cmds(e).pop()) },
+     {
+       id: "S5",
+@@ -519,7 +523,7 @@ describe("M: meaning against the source", () => {
+       for (const k of ["range", "id", "value"]) if (Array.isArray(o[k])) o[k] = bump(numbersOf(o[k]))
+     })
+     lits(entry).forEach((l) => (objOf(l).range = bump(numbersOf(objOf(l).range))))
+-    return { id: "M8", label: `${name}.lean with UTF-16 columns on line ${String(line)}`, raw: one(entry), text, plan }
++    return { id: "M8", label: `${name}.lean with UTF-16 columns on line ${String(line)}`, raw: one(entry), text, plan, header: syntheticHeader }
+   }
+   refuseAll([utf16("nonbmp", 2, 6, 3), utf16("utf16", 2, 5, 3), utf16("lit", 1, 5, 19)])
+   it("M8: the gap check alone names a command start at its UTF-16 column, which stays inside its line", () => {
+@@ -625,7 +629,7 @@ describe("C4: nesting deeper than Lean's parse", () => {
+ describe("N: near misses that must pass", () => {
+   const n = (name: string, comparatorMay?: ReadonlyArray<string>): Case & { readonly comparatorMay?: ReadonlyArray<string> } => {
+     const { text, entry } = synth(name)
+-    return { id: "N", label: name, raw: one(entry), text, plan: planFrom(text, entry), ...(comparatorMay === undefined ? {} : { comparatorMay }) }
++    return { id: "N", label: name, raw: one(entry), text, plan: planFrom(text, entry), header: syntheticHeader, ...(comparatorMay === undefined ? {} : { comparatorMay }) }
+   }
+   const reversed = (v: unknown): unknown =>
+     Array.isArray(v) ? arrOf(v).map(reversed) : isObj(v) ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, reversed(x)])) : v
+@@ -648,7 +652,7 @@ describe("N: near misses that must pass", () => {
    })
    it("N4: the stage places the theorem after the non-BMP comment exactly", () => {
      const { text, entry } = synth("nonbmp")
 -    const p = placementFromJson(text, EX, one(entry), J)
-+    const p = placementFromJson(text, EX, one(entry), J, headerFor(text))
++    const p = placementFromJson(text, EX, one(entry), J, syntheticHeader)
      const d = Result.isSuccess(p) ? p.success.declarations.find((x) => x.name === "t") : undefined
      expect(d === undefined ? "none" : text.slice(d.start, d.end)).toBe("theorem t : True := trivial")
      expect(d === undefined ? "none" : text.slice(d.value.start, d.value.end)).toBe(":= trivial")
@@ -412,9 +485,18 @@ index feae287..d98f635 100644
    })
  
 diff --git a/test/docs/examples.test.ts b/test/docs/examples.test.ts
-index 74ad87d..9d4e8d1 100644
+index 74ad87d..bda5156 100644
 --- a/test/docs/examples.test.ts
 +++ b/test/docs/examples.test.ts
+@@ -1,6 +1,6 @@
+ // The literal rule for Heald/Examples.lean (task T02e, ruling C6), and the
+-// file's literals and comments against the appendix the owner approved on
+-// 2026-12-14 (owner ruling R1 of the task).
++// file's literals and comments against the approved appendix (owner ruling
++// R1 of T02e), which the task of the control Admissible_aR now holds.
+ //
+ // Facts:
+ // - Heald/Examples.lean alone may hold a double-quoted string of one or
 @@ -35,7 +35,7 @@ import { readText } from "../support/statements.ts"
  declare const process: { cwd: () => string }
  
@@ -474,7 +556,7 @@ index 198ee42..d4f901f 100644
   * repository root; or why the list cannot be read.
   */
 diff --git a/test/support/controls.ts b/test/support/controls.ts
-index c1f1f73..0227c30 100644
+index c1f1f73..f3543a3 100644
 --- a/test/support/controls.ts
 +++ b/test/support/controls.ts
 @@ -174,19 +174,19 @@ const inOrder = (whole: Span, id: Span, value: Span): boolean =>
@@ -555,6 +637,15 @@ index c1f1f73..0227c30 100644
      : Result.fail(`${jsonPath}: the reader was not asked for ${path} with the text placed`)
  
  /** A variant's text: the committed text with R6's value replaced, as Lean places it. */
+@@ -803,7 +813,7 @@ export const parseProbeOf = (round: number, tmp: string): Result.Result<string,
+       : Result.map(
+           bodyOf(commandsToolPath),
+           (body) =>
+-            `import Heald.Parser\n${body}\n#eval show Lean.Elab.Command.CommandElabM Unit from do\n  HealdCommands.parseAll (← Lean.getEnv) ${leanStrings(sources.map((source) => sourcePath(tmp, source)))} ${JSON.stringify(parsePath(tmp, round))}\n`,
++            `${examplesHeader}\n${body}\n#eval show Lean.Elab.Command.CommandElabM Unit from do\n  HealdCommands.parseAll (← Lean.getEnv) ${leanStrings(sources.map((source) => sourcePath(tmp, source)))} ${JSON.stringify(parsePath(tmp, round))}\n`,
+         )
+   })
+ 
 diff --git a/test/support/modules.ts b/test/support/modules.ts
 index ef2ab6f..82af613 100644
 --- a/test/support/modules.ts

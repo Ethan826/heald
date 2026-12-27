@@ -67,8 +67,8 @@ not name is one.
 | `theorems.txt`, `Axioms.lean`, `axioms-report.txt`, `controls-required.txt`, `controls.txt`, `axioms.test.ts`, `modules.ts` | the control, last |
 | `proofs/check.sh` | 56 theorems in place of 55 and 15 controls in place of 14, each twice, and the word in two comments |
 | `axioms.ts`, `axioms.test.ts`, `controls.test.ts`, `functions.test.ts` | the count or the word |
-| `controls.ts` | the approved text is read from this task's appendix, and C4 |
-| `controls.test.ts`, `boundary-review.test.ts`, `examples.test.ts` | C4's argument, one new test, the length of the new header, and this task's path |
+| `controls.ts` | the approved text is read from this task's appendix, C4, and the probe that parses the sources imports what `Examples.lean` does |
+| `controls.test.ts`, `boundary-review.test.ts`, `examples.test.ts` | C4's argument, one new test, the length of the new header, this task's path, and what the opening comment says of the appendix |
 | `parsed/` | Lean's parses of `Examples.lean` and `Axioms.lean` |
 
 ### C3. The approved text
@@ -84,7 +84,8 @@ task does not change.
 gives them `examplesHeader`, the new import. The tests that use small stand-in
 texts and stored parses give them the old one, so those inputs stay as they were
 reviewed. The check is as strict as before: one exact header for each call. A new
-test refuses a text that has the other one.
+test refuses a text that has the other one. In `boundary-review.test.ts` a case says
+which header it expects by the file it uses, and never by reading its text.
 
 ### C5. The dossier
 
@@ -92,13 +93,19 @@ In `proofs/heald/dossier/README.md`:
 
 - The opening section gives the owner's approval of the fifteenth control and its
   date. The controls are on lines 42 to 56 of the report.
-- The section "Controls" speaks of fifteen. Its sentence on how they are evaluated
-  holds for the first fourteen, and it says that the last evaluates `check` in the
-  kernel and applies H1. The table gains a row for `Admissible_aR`, for the bullet of
+- The section "Controls" speaks of fifteen. Its sentence that each is evaluated by
+  `decide`, `decide +kernel` or `rfl` was never right for all of them. Say that the
+  refusals and the values are evaluated so, that the facts about specifications
+  (`Closed_A2r`, `Closed_A5`, `Realized_identity`, `Realized_unit`) are short proofs,
+  and that
+  `Admissible_aR` evaluates `check` by `decide` and applies H1. The table gains a row for `Admissible_aR`, for the bullet of
   10.8 that asks for `Admissible`. The fixture that adds a theorem adds a sixteenth.
 - In "The controls that wait, and why", the bullet on `S -> a R`, `R -> ε | b` goes.
   In the paragraph on P-c's examples, "the fourteen approved controls" becomes "the
   approved controls".
+- Under "What the gate leaves to review", the bullet on a change to `Examples.lean`
+  says that the pin compares with the appendix in T02e's task. It is now the one in
+  this task, `docs/plans/2026-12-27-control-task.md`.
 - The table of files gives the new count, and this task's appendix as the approved
   text.
 
@@ -123,7 +130,8 @@ the implementer's.
 | --- | --- |
 | The control is the statement the owner approved. | The controls stage's pin, against this task's appendix, and the digest in `controls.txt`. |
 | The first fourteen are as approved. | The same pin, and their unchanged digests. |
-| The control rests on no other axiom. | The controls stage and `test/support/axioms.ts`. |
+| The control rests on no other axiom. | The controls stage, whose `native` fixture shows it refusing one, and `test/support/axioms.ts`, whose test adds one to a control's entry. |
+| The proof is a proof. | Lean's kernel, in the build and again in the controls stage. The pin stops before the proof, so a reviewer reads that it uses `check` and H1. |
 | The module holds nothing that no control reaches. | The controls stage, by reachability. |
 | Every list names the control. | The gate that reads that list. |
 | A file with another header is refused. | The new test in `controls.test.ts`, and the pin. |
@@ -133,12 +141,15 @@ stated check to fail:
 
 | Fault | Caught by |
 | --- | --- |
-| the control left out of each list | the check that reads that list |
-| the control stated for another grammar, or as `True` | the pin |
-| the new control's proof by `split` | the controls stage, by reachability |
-| the old import back in `Examples.lean` | the build |
-| the header check in `placementOf` left out | the new test |
-| one word changed in one of the first fourteen statements, in the file and the appendix alike | the digest |
+| the control left out of one list at a time: `theorems.txt`, `Axioms.lean`, the report, `controls-required.txt`, `controls.txt`, `modules.ts`, the list in `axioms.test.ts` | the check that reads that list |
+| the control stated as `True`, with the proof `trivial`; or for the grammar `S -> ε`, with the same proof | the pin, which says that the file differs from the appendix |
+| the proof by `split` on a `match` over `check gAR` | the controls stage, by its message on a declaration that no control reaches |
+| R3's equation turned round, with the same proof, in the file and the appendix alike | the digest of R3 |
+| `import Heald.Theorems.Bridge` added above the import | the stage's header check |
+| `examplesHeader` set to the old import | the stage's header check, and the boundary tests |
+| the comparison with the expected header left out of `placementOf` | the new test |
+
+Each Lean fault here builds, as the coordinator tried, so what refuses it is the gate.
 
 A missing run of these is not a finding against the implementer.
 
@@ -158,6 +169,20 @@ A missing run of these is not a finding against the implementer.
   three pass. The last passes but for the five tests named above.
 - The handoff lists every file changed, says that the patch applied as it
   is, and reports anything in C2 to C5 that did not hold as written.
+
+## Task review
+
+Codex reviewed the first version at `d0e2cad` (`my679bg7-czeu5a`) and had five
+findings. All are taken:
+
+- F1: C5 covers the paragraph on which appendix the pin reads.
+- F2: the comments no longer say that all fourteen first proofs are evaluations, and
+  the literal test names the right appendix.
+- F3: the probe that parses the sources imports what `Examples.lean` imports.
+- F4: each fault is an exact edit that builds, with the message that must refuse it.
+- F5: a boundary test took the header it expected from the text under test, so it
+  would have passed with either import. The header is now fixed for each file, and
+  two faults reach the check on the stage's own path.
 
 ## Appendix: the controls as probed
 
