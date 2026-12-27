@@ -132,7 +132,7 @@ it("every catalog membership holds in both oracles, which agree", () => {
       }
     }
   }
-  expect([catalog.length, inputs, queries]).toEqual([6, 43, 8048])
+  expect([catalog.length, inputs, queries]).toEqual([6, 43, 7656])
 }, 60_000)
 
 it("K14b's empty derivation shares 61 witnesses from round 41", () => {

@@ -92,6 +92,31 @@ it("string matches the ordered sequence and yields the original text", () => {
   }
 })
 
+const expectLiteralBehavior = (scalars: ReadonlyArray<string>) => {
+  const text = scalars.join("")
+  const source = grammar(string(text))
+  expect(read(source, text)).toEqual(Option.some([{ value: text, left: [] }]))
+  expect(read(source, text + "x"))
+    .toEqual(Option.some([{ value: text, left: [120] }]))
+  for (let index = 0; index < scalars.length; index += 1) {
+    const prefix = scalars.slice(0, index).join("")
+    const altered = prefix + "x" + scalars.slice(index + 1).join("")
+    expect(read(source, prefix)).toEqual(Option.some([]))
+    expect(read(source, altered)).toEqual(Option.some([]))
+  }
+}
+
+it("keeps literal values, leftovers and refusals for lengths 0 to 9", () => {
+  const scalars = Array.from("𝄞abcdefgh")
+  for (let length = 0; length <= scalars.length; length += 1) {
+    expectLiteralBehavior(scalars.slice(0, length))
+  }
+})
+
+it("keeps literal values, leftovers and refusals for repeated scalars", () => {
+  expectLiteralBehavior(Array.from("a𝄞a"))
+})
+
 it("empty string is a pure node and leaves every input untouched", () => {
   const source = grammar(string(""))
   expect(source).toEqual({ _tag: "Pure", value: "" })

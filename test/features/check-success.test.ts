@@ -106,7 +106,7 @@ it("preserves the exact generic signatures and inferred start value", () => {
 
 it("K14a compares each accepted catalog row with its source empty tree", () => {
   const catalog = [
-    { source: success(factoring()).factored, rows: 27, trees: 5 },
+    { source: success(factoring()).factored, rows: 25, trees: 3 },
     { source: success(numbers()), rows: 19, trees: 5 },
     { source: success(optionalTail()), rows: 6, trees: 3 },
     { source: success(recursive()), rows: 12, trees: 4 },

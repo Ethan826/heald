@@ -71,14 +71,13 @@ export const numbersProductions = (): ReadonlyArray<P> => {
   ]
 }
 
-/** `string(text)` at `from`: pure, then each character, left nested. */
+/** A two-scalar literal at `from`: a map over a sequence of terminals. */
 const literal = (from: NodeId, first: string, second: string): Array<P> => {
   const inner = id(from.rule, ...from.path, 0)
-  const pure = id(from.rule, ...from.path, 0, 0)
-  const head = id(from.rule, ...from.path, 0, 1)
-  const tail = id(from.rule, ...from.path, 1)
-  return [one(from, inner, tail), one(inner, pure, head),
-    expected(pure, 0), leaf(head, first), leaf(tail, second)]
+  const head = id(from.rule, ...from.path, 0, 0)
+  const tail = id(from.rule, ...from.path, 0, 1)
+  return [one(from, inner), one(inner, head, tail),
+    leaf(head, first), leaf(tail, second)]
 }
 
 const kEvent = (): Array<P> => {

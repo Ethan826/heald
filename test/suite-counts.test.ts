@@ -16,7 +16,7 @@ it("pins every kind and its rounded limit", () => {
     "O3": 17_000_000,
     "O3 differential": 15_000_000,
     "O3 differential fixture": 25_000_000,
-    "O3 differential catalog": 570_000,
+    "O3 differential catalog": 530_000,
     "O3 context": 1_500_000,
     "O3 rehearsal": 7_900_000,
     "K4 E": 88_000,

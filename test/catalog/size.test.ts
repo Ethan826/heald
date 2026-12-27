@@ -1,15 +1,16 @@
 import { Predicate } from "effect"
 import { assert, expect, it } from "vitest"
+import { zipLeft } from "../../src/domain/Derived.ts"
 import { oneOf, pure } from "../../src/domain/Grammar.ts"
 import {
   productions, type Lowered, type NodeId,
 } from "../../src/domain/Lowered.ts"
 import { succ, zero, type Natural } from "../../src/domain/Natural.ts"
 import { fromList } from "../../src/domain/Rules.ts"
-import { string } from "../../src/format/chars.ts"
+import { char, string, type TextGrammar } from "../../src/format/chars.ts"
 import { codePoints } from "../../src/format/codePoints.ts"
 import { lower } from "../../src/features/lower.ts"
-import { classOf, id, prod, success, symbol } from "./expected.ts"
+import { classOf, entry, id, prod, success, symbol, term } from "./expected.ts"
 
 const size = 4096
 const timeout = 30000
@@ -20,9 +21,13 @@ const checkPath = (actual: NodeId, path: ReadonlyArray<Natural>) => {
   expect(actual.path.every((part, index) => part === path[index])).toBe(true)
 }
 
-it("lowers a 4096-scalar literal in complete preorder", () => {
+it("lowers a 4096-scalar left-nested grammar in complete preorder", () => {
   const started = Date.now()
-  const source = success(string("a".repeat(size - 1) + "b"))
+  const text = "a".repeat(size - 1) + "b"
+  const terminals = Array.from(text, letter => success(char(letter)))
+  const source = terminals.reduce<TextGrammar<string>>(
+    (left, right) => zipLeft(left, right), pure(text),
+  )
   const result = lower(fromList(() => [["S", source]], "S"))
   expect(result.nodes).toHaveLength(2 * size + 1)
   const a = classOf("a")
@@ -50,9 +55,66 @@ it("lowers a 4096-scalar literal in complete preorder", () => {
       index === size - 1 ? b : a)).toBe(true)
   }
   process.stdout.write(
-    `Deep literal test (ms): ${String(Date.now() - started)}\n`,
+    `Deep grammar test (ms): ${String(Date.now() - started)}\n`,
   )
 }, timeout)
+
+const literalNodes = (text: string) =>
+  lower(fromList(() => [["S", success(string(text))]], "S")).nodes
+
+const distinctScalars = (count: number) => Array.from(
+  { length: count }, (_, index) =>
+    String.fromCodePoint(index === 0 ? 0x1d11e : 0x20 + index),
+)
+
+it("lowers a 4096-scalar literal to 8192 nodes with ordered terminals", () => {
+  const scalars = distinctScalars(size)
+  const nodes = literalNodes(scalars.join(""))
+  expect(nodes).toHaveLength(8192)
+  for (const { id } of nodes) expect(id.path.length).toBeLessThanOrEqual(13)
+  expect(nodes.map(({ shape }) => shape).filter(Predicate.isTagged("Term")))
+    .toEqual(scalars.map(term))
+}, timeout)
+
+it("lowers each literal of 1 to 40 scalars to twice as many nodes", () => {
+  for (let count = 1; count <= 40; count += 1) {
+    const nodes = literalNodes(distinctScalars(count).join(""))
+    expect(nodes, `scalar count ${String(count)}`).toHaveLength(2 * count)
+  }
+})
+
+it("bounds terminal depth by the pairing rounds and root map", () => {
+  for (let count = 1; count <= 40; count += 1) {
+    const nodes = literalNodes(distinctScalars(count).join(""))
+    for (const { id, shape } of nodes) {
+      if (Predicate.isTagged("Term")(shape)) {
+        expect(id.path.length, `scalar count ${String(count)}`)
+          .toBeLessThanOrEqual(Math.ceil(Math.log2(count)) + 1)
+      }
+    }
+  }
+})
+
+it("lowers terminals in scalar order for literals of 1 to 40 scalars", () => {
+  for (let count = 1; count <= 40; count += 1) {
+    const scalars = distinctScalars(count)
+    const nodes = literalNodes(scalars.join(""))
+    expect(nodes.map(({ shape }) => shape).filter(Predicate.isTagged("Term")))
+      .toEqual(scalars.map(term))
+  }
+})
+
+it("pairs the first two of three scalars before pairing with the third", () => {
+  const at = (...path: Array<number>) => id("S", ...path)
+  expect(literalNodes("a𝄞b")).toEqual([
+    entry(at(), { _tag: "Map", child: at(0) }),
+    entry(at(0), { _tag: "Seq", left: at(0, 0), right: at(0, 1) }),
+    entry(at(0, 0), { _tag: "Seq", left: at(0, 0, 0), right: at(0, 0, 1) }),
+    entry(at(0, 0, 0), term("a")),
+    entry(at(0, 0, 1), term("𝄞")),
+    entry(at(0, 1), term("b")),
+  ])
+})
 
 it("lowers a 4096-alternative choice with every production identity", () => {
   const started = Date.now()

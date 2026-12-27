@@ -6,7 +6,7 @@ export const limits: ReadonlyMap<string, number> = new Map([
   ["O3", 17_000_000], // 16_650_980
   ["O3 differential", 15_000_000], // 14_012_343
   ["O3 differential fixture", 25_000_000], // 24_789_436
-  ["O3 differential catalog", 570_000], // 565_311
+  ["O3 differential catalog", 530_000], // 526_033
   ["O3 context", 1_500_000], // 1_418_753
   ["O3 rehearsal", 7_900_000], // 7_899_171
   ["K4 E", 88_000], // 87_224

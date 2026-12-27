@@ -1,5 +1,5 @@
-import { Array as Arr, Result } from "effect"
-import { zipLeft } from "../domain/Derived.ts"
+import { Array as Arr, Combiner, Option, Result } from "effect"
+import { as, zipRight } from "../domain/Derived.ts"
 import { type Grammar, pure, terminal } from "../domain/Grammar.ts"
 import { type Natural, succ, zero } from "../domain/Natural.ts"
 import {
@@ -57,14 +57,20 @@ export const char = (text: string):
 
 /**
  * Match text in order and yield it, including empty text.
- * Refuse malformed text.
+ * Refuse malformed text. For a nonempty literal of k scalars, pair
+ * neighbors in balanced rounds, then add a root map, so terminal paths
+ * have at most ceil(log2 k) + 1 steps. This limits the rounds needed
+ * for facts such as FIRST to pass through the literal one level at a time.
  */
 export const string = (text: string):
   Result.Result<TextGrammar<string>, CharProblem> => {
   const build = (points: ReadonlyArray<CodePoint>): TextGrammar<string> => {
-    const append = (source: TextGrammar<string>, point: CodePoint) =>
-      zipLeft(source, single(point))
-    return Arr.reduce(points, pure(text), append)
+    const operand = (point: CodePoint) => Option.some(single(point))
+    const combined = sequences.combineAll(Arr.map(points, operand))
+    return Option.match(combined, {
+      onNone: () => pure(text),
+      onSome: (source) => as(source, text),
+    })
   }
   return Result.map(readArgument("string", "text", text), build)
 }
@@ -123,6 +129,14 @@ const single = (point: CodePoint) => matchClass(codePoints.only(point))
 
 /** Unite classes in balanced rounds, with the empty class as identity. */
 const classes = balancedReducer(codePoints.union, codePoints.empty)
+
+/** Lift zipRight into Option so none, the absence of a grammar, is its identity. */
+const sequences = (() => {
+  const reducer = Option.makeReducer(
+    Combiner.make<TextGrammar<CodePoint>>(zipRight),
+  )
+  return balancedReducer(reducer.combine, reducer.initialValue)
+})()
 
 /**
  * Build a class by balanced unions of one-scalar classes.
