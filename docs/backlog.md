@@ -140,6 +140,15 @@ is in the coordinator's checks folder (`T04/phase1-answer.md`). Decisions:
 
 ## Open items
 
+- `check` on a large grammar (measured on 2026-12-27, on a loaded machine, with
+  the coordinator's draft of T04e over the landed analyses). A play grammar of
+  1,640 nodes took 1.9 seconds, and one of 3,570 nodes 6.3. FOLLOW took 1.1 and 3.8
+  of them. It passes a lookahead on by one link in each round, 182 rounds on the
+  larger one, and each round works out every production again, with the FIRST sets
+  of what follows, which never change. Working those out once would keep the
+  rounds that Lean has. A work list would depart from them. The Retrosheet spike
+  after T04e decides whether either is needed.
+
 - `predicts` in `test/oracle/context.ts` puts the pairs of the probe into a map
   and reads them back at once, so the code looks as if the probe were a row of
   the relation (T04f3's last review, 2026-12-27). Use the pairs directly, in T04e.
