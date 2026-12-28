@@ -29,9 +29,9 @@ each checked against independent oracles on the generated families E and R.
 lists each departure from the design as approved. Open work and the
 queued tasks stay in `docs/backlog.md`, with the T04 split.
 
-The balanced nesting of `string` has landed. The order from here (owner,
-2026-12-25 and 2026-12-27): T05, T06, P-f, rendering, T07, P-g, T09, P-h,
-T10. The Retrosheet spike is done.
+T05a, the shared text format, has landed. The order from here (owner,
+2026-12-25 and 2026-12-27): T05b, then P-f, P-g, P-h and the faster
+analysis, then T06, rendering, T07, T09 and T10.
 T05 lands before fourth-out depends on heald. The queued small tasks
 in `docs/backlog.md` run between slices.
 
@@ -180,9 +180,12 @@ These hold for every agent tarlatan launches here, and for anyone else:
   in the handoff report for the supervisor to make.
 - The sandbox has no network. Anything a session must cite goes into the
   repository as a cited note first.
-- The commands a handoff must pass are `bun run check`, `bun run test`
-  and `bun run proofs`, exactly as written. Wrap anything that needs
-  globs, redirects or file arguments in a package script.
+- Before a handoff the implementer runs `bun run check`, the test files
+  that cover its change, and `bun run proofs` only if it changed anything
+  under `proofs/`. The handoff names the test files it ran. CI runs the
+  full suites on the handoff's exact tree, and the review waits for it to
+  pass (owner, 2026-12-27). Wrap anything else that needs globs, redirects
+  or file arguments in a package script.
 
 ## Prior art and provenance
 

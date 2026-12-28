@@ -981,6 +981,19 @@ made-up lines, each in one way, and refused 32 others. Rare forms that the refer
 counts and does not list are not covered. So neither the cost of `check` nor the
 factoring needs design work before the parser.
 
+T05a, the shared text format in TypeScript (`docs/plans/2026-12-27-t05a-wire-task.md`),
+landed on 2026-12-27 as `038f47c`, in session `my6g07g6-mwmsd9`. Codex implemented and
+corrected, and Claude reviewed. One line of JSON holds a grammar, and one its analysis. The
+round trip runs on all of family R and on the fixed sample of family E. CI ran the landed
+files in run 52197065572, and every planted fault is caught.
+The first review found that the writer dropped a kind outside the alphabet, which would have
+hidden such a fault from T05b. It now stays in the line, and the reader refuses it.
+
+The 13 hand-written results were checked against a Lean prototype, which shares no code with
+them. Twelve have the same bytes. The thirteenth defines a rule name twice, where that
+prototype looks rows up by id and the format takes them by position. The review judged that
+line by hand from the Lean definitions.
+
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and
 reported the owner's approval.

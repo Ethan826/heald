@@ -86,6 +86,63 @@ after T04e, and the Retrosheet spike before T06.
    claims as novel in P5 rests on a reading of the section. Record the
    result in `docs/references/parsing-sources.md`, entry 11.
 4. A Retrosheet-scale spike: done on 2026-12-27 (`docs/landings.md`).
+5. Refuse a token that the caller's equality does not hold equal to itself
+   (owner, 2026-12-27). With `representatives(Equivalence.strictEqual())` and
+   the token `NaN`, `check` accepts a choice between `NaN` and `NaN`, which is
+   ambiguous. Lean's tokens have a decidable equality, so no proof
+   sees it. Building the class of one token can then fail, which changes the
+   public API. No analysis calls `only`, so it can leave the shared
+   interface: `representatives` and `kinds` give a result (for `kinds`, a
+   token of an unlisted kind is refused), and `codePoints` stays total. The
+   TSDoc states the rest of what an equality owes, and the table of
+   section 11.7 gains the gap.
+6. The faster analysis, after T05b and before T06. Its section is below.
+
+## The faster analysis (owner, 2026-12-27)
+
+`check`
+must not be slow on deep nesting or long chains of rules. Each table
+now takes about one round for each level, and every round visits every node
+and hashes whole paths: about 1,030 rounds in all for a nesting of 100, and
+400 for a chain of 40 rules. Measured before: 1.9 seconds for a
+play grammar of 1,640 nodes, 6.3 for one of 3,570, 10.7 for a chain of 400
+rules, and 0.4 for the Retrosheet event field of 521 nodes.
+Methods, by a prototype that agreed with `src/` on families E and R:
+counts of unmet symbols for nullable and productive, a search for
+reachable, components in dependency order for FIRST and FOLLOW, one pass
+for items and empty trees (the last not tried), and components with a
+breadth-first search for left cycles. One plain queue for all of them can still be
+quadratic. Under left recursion the items have no fixed point, so T05b's comparison of
+items there needs a decision when their method changes.
+The sources need a cited note first.
+
+The owner approved two statements for section 10. `...Step` names the function
+that an approved table already passes to `iterate` or `repeatSteps`. For any `g`:
+
+```lean
+def IsLeast (le : α → α → Prop) (step : Table α → Table α) (tb : Table α) : Prop :=
+  step tb = tb ∧ ∀ tb', step tb' = tb' →
+    ∀ i r r', tb[i]? = some r → tb'[i]? = some r' → le r.2 r'.2
+
+IsLeast (· ⊆ ·) (followStep g) tb ↔ tb = followTable g
+```
+
+The same for FIRST and `leftReach`, and for nullable, productive and
+reachable with `fun a b => a = true → b = true` as the order. And without left
+recursion:
+
+```lean
+g.WF → (∀ m, ¬ Relation.TransGen (LeftCalls g) m m) →
+  (itemsStep g tb = tb ↔ tb = itemsTable g)
+```
+
+The same for FIRST and the empty trees. Both are proved in scratch files.
+
+The owner also decided which token a conflict shows: the shared token written
+first in the grammar. Under `representatives` it now depends on the
+length of rules outside the conflict. Join the classes of all `Term` nodes in lowered
+order, intersect that class with the shared one, and take its witness. End
+of input still comes first, and `kinds` keeps its witnesses.
 
 ## T04 split and decisions (owner, 2026-12-18)
 
@@ -127,16 +184,17 @@ is in the coordinator's checks folder (`T04/phase1-answer.md`). Decisions:
 
 ## Open items
 
-- `check` on a large grammar (measured on 2026-12-27, on a loaded machine, with
-  the coordinator's draft of T04e over the landed analyses). A play grammar of
-  1,640 nodes took 1.9 seconds, and one of 3,570 nodes 6.3. FOLLOW took 1.1 and 3.8
-  of them. It passes a lookahead on by one link in each round, 182 rounds on the
-  larger one, and each round works out every production again, with the FIRST sets
-  of what follows, which never change. Working those out once would keep the
-  rounds that Lean has. A work list would depart from them. Long chains cost
-  most: 400 rules, each a letter and the next rule, took 10.7 seconds. The
-  Retrosheet spike found neither needed before the parser: the event field has 521
-  nodes, and `check` takes 0.4 seconds on it.
+- Two gaps that a reading of `nullable`, `follow` and `check` beside their Lean
+  definitions found on 2026-12-27. No test in the suite of `check` defines a rule named
+  `__proto__` twice. It is refused as it should be, since Effect's `groupBy`
+  assigns that key safely, and a test should pin that. And no generated grammar of
+  families E and R repeats a rule name, so a table row found by its last match in place of its
+  first passes both families. T05b needs cases of its own with repeated names.
+
+- For T05b, a minor finding of T05a's gate review. `buildResult`
+  (`test/differential/result.ts`) refuses a table with too few rows. It should
+  also require that each row's id is the id of the node at its position, and that
+  no table has more rows than there are nodes, with a test for each.
 
 - T03a uses a weaker typing option in the test reader
   (`test/support/source.ts`). Lookup by name loses the rule's result type

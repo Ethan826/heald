@@ -42,6 +42,8 @@ owner (design, section 10).
 | 28 | `K7` compares `conflictsOf` with the context oracle on every generated form, whatever `check` says of it. The last stage of `check` sees 5,481 of family E's 168,510 grammars | T04e | 11.6 |
 | 29 | M78 cannot be seen through `check`, since the analyses already freeze what they give. The tests of `makeChecked` in `test/domain/` catch it | T04e | 15.3 |
 | 30 | `string` pairs its scalars in balanced rounds under one map, where decision 5 of the T04 split kept a left nesting. k scalars give 2k nodes about log2 k deep. What it matches and yields is unchanged | `string` task (owner, 2026-12-25 and 2026-12-27) | 9.4 |
+| 31 | The result line has a row for every node of every grammar, also a refused one, read by position, with `productive`, `reachable` and the empty tree beside the design's fields, and then the left cycles. It leaves out `positions` and the witness, which Lean lacks. `parses` and `expected` come with T06 and T07 | T05a | 11.3 |
+| 32 | A line's reader accepts exactly the texts its writer gives, builds no rule set, and refuses a line nested more than 200 deep. The owner of a reference is 0 or 1. A refusal gives the path of the field, or the UTF-16 index of the first difference | T05a | 11.3 |
 
 Rows 1 to 20 were compiled from the landing notes on 2026-12-25; the
 notes themselves are in `docs/landings.md`, under each task.
