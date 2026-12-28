@@ -57,8 +57,8 @@ example : ¬ ∃ d, Valid (lower aR) id (lower aR).start d ['b'] := fun ⟨d, h�
 example : isStuck (run cR id ['a', 'b'] 1 (State.init cR)) = true ∧
     isStuck (parse cR id ['a', 'b']) = false := by decide +kernel
 
--- P1 needs `check`: this value is not one that `check` gives. Its lowering has no nodes, so
--- its fuel is too small, and the parser is stuck.
+-- P1 needs `check`: this value is not one that `check` gives. Its FIRST table still admits `a`
+-- at the start, its lowering has no node to expand there, and the first step is stuck.
 private def noNodes : Checked Char Char Nat :=
   { cR with lowered := { (lower aR) with nodes := [] } }
 example : check aR ≠ .ok noNodes := fun h => by
@@ -90,3 +90,28 @@ example : expectedOk (expectedNext cR id ['a']) = some [.cls {'b'}, .endOfInput]
 example : expectedError (expectedNext cR id ['b']) = some 0 := by decide
 -- It needs `check` too, for the same reason as P1.
 example : expectedStuck (expectedNext noNodes id ['a', 'b']) = true := by decide
+
+-- P1f is about the whole result. With more fuel than the bound the run gives the tree and
+-- value that `parse` gives, and not only something other than stuck.
+example : fuelFor cR 2 = 50 ∧ valueOf (run cR id ['a', 'b'] 100 (State.init cR)) = some 2 := by
+  decide +kernel
+example (f : Nat) (hf : fuelFor cR 2 ≤ f) :
+    ∃ v, run cR id ['a', 'b'] f (State.init cR) = .ok abTree v := by
+  obtain ⟨v, hv⟩ := P3_parse_complete_holds aR cR ok_aR id _ _ ab_valid
+  exact ⟨v, (P1f_fuel_holds aR cR ok_aR id ['a', 'b'] f hf).trans hv⟩
+
+-- P2 is about the whole input: the tree of `ab` is not one of `abb`. A parser that gave it
+-- there, with its right value, would fail P2.
+example : ¬ Valid (lower aR) id (lower aR).start abTree ['a', 'b', 'b'] := fun h => by
+  obtain ⟨v, hv⟩ := P3_parse_complete_holds aR cR ok_aR id _ _ h
+  have : valueOf (parse cR id ['a', 'b', 'b']) = none := by decide
+  rw [hv] at this; cases this
+
+-- P3 names the tree. A parser that refused `ab` could still be sound, and one that accepted
+-- it with another tree would only recognize it. Both fail P3, since `parse` gives this tree.
+private def otherTree : Tree Char := .two (.tok 'a') (.one (.pick 0 .unit))
+example : ¬ ∃ v, parse cR id ['a', 'b'] = .ok otherTree v := fun ⟨v, hv⟩ => by
+  obtain ⟨v', hv'⟩ := P3_parse_complete_holds aR cR ok_aR id _ _ ab_valid
+  rw [hv'] at hv
+  injection hv with ht
+  simp [abTree, otherTree] at ht

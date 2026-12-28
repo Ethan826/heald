@@ -9,7 +9,7 @@ every grammar that `check` accepts:
 - `P2_parse_sound_holds`: a tree that `parse` gives derives the whole input from
   the start, and the value beside it is that tree's value.
 - `P1_parse_not_stuck_holds`: `parse` never gives `stuck`.
-- `P1f_fuel_holds`: more fuel than `fuelFor` changes nothing.
+- `P1f_fuel_holds`: with any fuel from `fuelFor` up, the run gives the same result.
 - `P1p_prefix_not_stuck_holds`: `expectedNext` never gives `stuck`.
 - `P3_parse_complete_holds`: when a tree derives the input from the start, `parse` gives
   that tree, with a value.
@@ -98,19 +98,28 @@ In `proofs/heald/dossier/README.md`:
   source. Their examples, which `docs/plans/2026-12-28-pf-witnesses.lean` proves, are these.
   Write R for the grammar `S -> a R`, `R -> ε | b`, whose value counts letters.
   - P1: `pure(0)` on the empty input takes both steps of its fuel of 2, and with 1 it is
-    stuck (M23). A value of type `Checked` whose lowering has no nodes, which `check` does
-    not give, is stuck on `a`. So P1 needs its condition.
-  - P1f: on R and `ab`, a run with 1 step of fuel is stuck, and `parse` is not. So the
-    theorem needs its bound.
+    stuck. (M23 is another fault. It drops the `+ 2`, which leaves no fuel there.) A value of
+    type `Checked` that `check` does not give, whose FIRST table still admits `a` while its
+    lowering has no node to expand, is stuck at the first step on `a`. So P1 needs its condition.
+  - P1f: on R and `ab` the fuel is 50. A run with 1 step is stuck, so the theorem needs its
+    bound. With any fuel from 50 up, the run gives the tree and the value that `parse` gives,
+    which says more than that it is not stuck.
   - P1p: on R, `expectedNext` gives `a` before any token, `b` or the end after `a`, and an
     error at 0 on `b`. On the value without nodes it is stuck on `ab`.
-  - P2: on R, `a` has the value 1 and `ab` the value 2, so a parser that always gives one value
-    fails P2.
-  - P3: on R, the theorem gives the tree of `ab`. The parser refuses the empty input and `b` at
-    0 and `abb` at 2, and by P3 no tree of the start derives `b`.
+  - P2: on R, `a` has the value 1 and `ab` the value 2, so a parser that gives the right trees
+    with one fixed value fails P2. The tree of `ab` is not a tree of `abb`, so a parser that
+    gives it on `abb`, with its right value, fails P2 too.
+  - P3: on R, `parse` gives the tree of `ab`. A parser that refuses `ab` can still be sound,
+    and one that accepts it with another tree only recognizes it. Both fail P3. The
+    refusals of the empty input and `b` at 0 and of `abb` at 2 show something else, that the
+    parser does not accept everything.
+- The first row of the gap table no longer says that the differential tests are planned or that
+  nothing compares TypeScript with Lean. T05b compares the whole analysis on families E, R and
+  D, by whole lines, at the end of `bun run proofs`. The parser's comparison comes with T06, and
+  the correspondence gate is still planned. What the row says of K4 to K8, K14 and O4 stays.
 - A sentence names that file beside P-e's.
 
-Change no other row. If the prose gate stops on a row that this task does not name, report
+Change no other row of any table. If the prose gate stops on a row that this task does not name, report
 its message and leave the row. The coordinator runs the prose review that AGENTS.md asks for
 after the handoff.
 
@@ -123,19 +132,19 @@ after the handoff.
 ## Checks
 
 The gates are those of task P-e's table, and they show the same facts for these five. After
-the handoff the coordinator plants these faults in copies, and requires the stated check to
-fail:
+the handoff the coordinator plants these faults in copies. Each must fail at the stated check
+with the message that check gives for it, and not at an earlier one:
 
 | Fault | Caught by |
 | --- | --- |
 | one of the five left out of each table | the check that reads that table |
 | one left out of the list, the axioms file and the report at once | the vendored gate run by itself |
 | P2 stated with its proposition unfolded; a `sorry` | the identity check; the source scan |
-| a private theorem that `proofs.ts` does not list | the commands stage |
-| one new row removed from `generated.txt` | the identity check |
+| a private theorem that `proofs.ts` does not list | the comparison of commands, given a fresh parse of the changed file, since the whole gate stops earlier, at the committed parse |
+| the row of `Heald.build.eq_1` removed from `generated.txt` | the identity check |
 | one space added to a committed parse | the byte comparison |
-| a fourth axiom added to the report and to `axioms-report.txt` alike | `axioms.ts` |
-| in `Spec.lean`, P1f without `hf`, and P3 without `h` | the statements test, for each |
+| a fourth axiom added to the report and to `axioms-report.txt` alike | `axioms.ts --report`, given the two files |
+| in `Spec.lean`, P1f without `hf`, and P3 without `h` | the statements test, for each. These pin the text. What the statements mean is shown by the witnesses |
 
 A missing run of these is not a finding against the implementer. The build does not compile
 the witnesses. The coordinator checks that file in Lean on the handoff's tree, as its first
@@ -152,8 +161,19 @@ comment says.
 ## Done when
 
 - After the last edit to the dossier, `bun run check` and `bun run proofs` pass, and so do
-  the files of `test/docs` that read what changed (`axioms`, `statements`, `boundary-review`,
-  `identity`, `controls` and `functions`), run by the `bun` and `node` test commands of your
-  brief. Do not run the full suites (AGENTS.md, "Working under tarlatan"). CI runs them.
+  the files of `test/docs` that read what changed: `axioms`, `statements`, `boundary-review`,
+  `identity`, `controls` and `functions`. Your brief gives two test commands, `bun` and `node`.
+  They run `bun --bun vitest run` and `node node_modules/vitest/vitest.mjs run` on the files you
+  give, as `test/docs/axioms.test.ts`, without `test/suite.config.ts`, which fails on a part of
+  the suite. Run the six files with each. Do not run the full suites (AGENTS.md, "Working
+  under tarlatan"). CI runs them.
 - The handoff lists every file changed, says that the patch applied as it is, and reports
   anything in C2 or C3 that did not hold as written.
+
+## Task review
+
+Codex reviewed the first version at `8ad2ef2` (`my7e7opc-ychllf`), ran the patch through every gate,
+and had eight findings. All are taken. F1: the test commands are written out. F2: the gap table
+records the comparison of T05b. F3: two comments of the patch said too much and are corrected.
+F4: a witness gave the wrong reason for a stuck parser. F5 to F7: the examples of P1f, P2 and P3
+separate each from its nearest weaker claim. F8: two faults need a probe of their own.
