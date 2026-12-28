@@ -44,6 +44,11 @@ owner (design, section 10).
 | 30 | `string` pairs its scalars in balanced rounds under one map, where decision 5 of the T04 split kept a left nesting. k scalars give 2k nodes about log2 k deep. What it matches and yields is unchanged | `string` task (owner, 2026-12-25 and 2026-12-27) | 9.4 |
 | 31 | The result line has a row for every node of every grammar, also a refused one, read by position, with `productive`, `reachable` and the empty tree beside the design's fields, and then the left cycles. It leaves out `positions` and the witness, which Lean lacks. `parses` and `expected` come with T06 and T07 | T05a | 11.3 |
 | 32 | A line's reader accepts exactly the texts its writer gives, builds no rule set, and refuses a line nested more than 200 deep. The owner of a reference is 0 or 1. A refusal gives the path of the field, or the UTF-16 index of the first difference | T05a | 11.3 |
+| 33 | The runner is outside the approved modules: its root is `proofs/heald/Runner.lean`, and its reader is `proofs/heald/Runner/Read.lean` in place of `Heald/Wire.lean`. The gates on `Heald/` expect approved text or proofs, and each would need an exception. The Lean reader refuses a line by its number and the step that refused it, without a path or an offset | T05b | 11.3, 11.4 |
+| 34 | The comparison has a third family, D: the 10,504 grammars of the fixed sample of E with two rules, with the second renamed to the first. Families E and R never repeat a name, and a row found by its last match passes both | T05b | 11.5, 11.6 |
+| 35 | A case nests at most 200 deep, and its result may nest deeper, since an empty tree grows with a chain of references. Both sides write such a result in full, and the comparison compares texts | T05b | 11.3 |
+| 36 | M43 changes `items`, which no result line calls, so the comparison cannot see it. Three tests of `test/features/items.test.ts` catch it | T05b | 15.3 |
+| 37 | Eight kernel controls outside the fifteen of 10.8, in `proofs/heald/Runner/Kernel.lean`, hold the tables of two hand-written cases to the kernel. The compiled runner prints the same rows | owner, 2026-12-27 (T05b) | 10.8, 11.4 |
 
 Rows 1 to 20 were compiled from the landing notes on 2026-12-25; the
 notes themselves are in `docs/landings.md`, under each task.

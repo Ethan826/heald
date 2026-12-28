@@ -29,9 +29,10 @@ each checked against independent oracles on the generated families E and R.
 lists each departure from the design as approved. Open work and the
 queued tasks stay in `docs/backlog.md`, with the T04 split.
 
-T05a, the shared text format, has landed. The order from here (owner,
-2026-12-25 and 2026-12-27): T05b, then P-f, P-g, P-h and the faster
-analysis, then T06, rendering, T07, T09 and T10.
+T05 has landed: `bun run proofs` ends by comparing the analysis in TypeScript
+with the Lean model on every generated grammar. The order from here (owner,
+2026-12-25 and 2026-12-27): P-f, P-g, P-h and the faster analysis, then
+T06, rendering, T07, T09 and T10.
 T05 lands before fourth-out depends on heald. The queued small tasks
 in `docs/backlog.md` run between slices.
 
@@ -54,6 +55,7 @@ bun run test:exhaustive    # vitest: the oracles on all of family E
 bun run test:exhaustive:o3-a      # one of the three parts CI runs; also :o3-b and :k10-o1
 bun run proofs       # the Lean axioms gate on its fixtures, then on proofs/heald
 bun run proofs:functions   # the functions stage alone, after a lake build that never cleans
+bun run proofs:differential   # the comparison of TypeScript with Lean alone, in the same way
 bun run verify       # check, test, test:exhaustive and proofs; CI runs it before a commit lands
 bun run diagram      # rewrite docs/diagrams/layers.svg after editing layers.ts
 ```

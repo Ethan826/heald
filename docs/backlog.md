@@ -184,17 +184,21 @@ is in the coordinator's checks folder (`T04/phase1-answer.md`). Decisions:
 
 ## Open items
 
-- Two gaps that a reading of `nullable`, `follow` and `check` beside their Lean
-  definitions found on 2026-12-27. No test in the suite of `check` defines a rule named
-  `__proto__` twice. It is refused as it should be, since Effect's `groupBy`
-  assigns that key safely, and a test should pin that. And no generated grammar of
-  families E and R repeats a rule name, so a table row found by its last match in place of its
-  first passes both families. T05b needs cases of its own with repeated names.
+- No test in the suite of `check` defines a rule named `__proto__` twice (found on 2026-12-27).
+  It is refused as it should be, since Effect's `groupBy` assigns that
+  key safely, and a test should pin that.
 
-- For T05b, a minor finding of T05a's gate review. `buildResult`
-  (`test/differential/result.ts`) refuses a table with too few rows. It should
-  also require that each row's id is the id of the node at its position, and that
-  no table has more rows than there are nodes, with a test for each.
+- The named functions of the text format (`fst`, `count` and the others) have a
+  meaning on both sides, and no analysis applies them. T06 compares values,
+  and with them these meanings.
+
+- Three minor findings of T05b's gate review, for one small task. The source check of
+  `test/docs/runner.test.ts` looks for `while` and `repeat`, and should look for `Loop`
+  too, since both words expand to `for _ in Loop.mk do`. The numbered header of
+  `proofs/check.sh` lacks an entry for the differential stage. And the approved kernel
+  text is compared with a copy in `test/differential/fixtures/kernel.txt` alone. A test
+  should take the block from the plan of T05b and require the same text, as
+  `test/docs/statements.test.ts` does for the statements.
 
 - T03a uses a weaker typing option in the test reader
   (`test/support/source.ts`). Lookup by name loses the rule's result type

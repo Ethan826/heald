@@ -994,6 +994,23 @@ them. Twelve have the same bytes. The thirteenth defines a rule name twice, wher
 prototype looks rows up by id and the format takes them by position. The review judged that
 line by hand from the Lean definitions.
 
+T05b, the Lean runner and the comparison (`docs/plans/2026-12-27-t05b-runner-task.md`),
+landed on 2026-12-28 as `f49bb38`, in session `my6rm4bp-8lbul8`. Codex implemented and
+corrected, and Claude reviewed. `bun run proofs` now ends by comparing the whole analysis of
+both sides, byte for byte, on 168,510 grammars of family E, 2,000 of family R and
+10,504 of the new family D, with every count of refusals pinned. The stage takes about three
+minutes on the owner's machine. It is bounded evidence that the TypeScript does what
+the proved model does, and no proof of it. CI ran the landed files in run 52234974472.
+
+Ten faults were planted, each on the stage alone, and each gives the message meant for it. A
+row found by its last match passes families E and R and fails on D. The first review found that
+the Lean writer dropped a kind outside the alphabet, as the review of T05a had found of the
+TypeScript writer. It now stops with an error.
+
+This was the first task whose implementer ran no full suites. Tarlatan allowed it no command
+for single test files, which the coordinator had not foreseen, so the coordinator ran
+those.
+
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and
 reported the owner's approval.

@@ -353,6 +353,7 @@ The controls that wait, and why:
 | `../theorems.txt` | The theorems the proof modules prove, the generated field accessors, then the controls |
 | `../axioms-report.txt` | The axioms for each listed theorem, as reported by `#print axioms` |
 | `../Heald/Examples.lean` | The fifteen kernel controls of design 10.8, with the approved text in the appendix of `docs/plans/2026-12-27-control-task.md` |
+| `../Runner/Kernel.lean` | Eight kernel controls on the tables of two hand-written cases, with the approved text in C3 of `docs/plans/2026-12-27-t05b-runner-task.md` |
 | `controls-required.txt` | The fifteen controls in appendix order, one fully qualified name per line, each under `Heald.Examples` |
 | `../controls.txt` | Each of those fifteen with the SHA-256 of its statement's text, as `bun run proofs` regenerates it |
 | `functions-required.txt` | The 65 executable definitions of the design's section 10 tables, one fully qualified name per line, in table order |
