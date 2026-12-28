@@ -1011,6 +1011,21 @@ This was the first task whose implementer ran no full suites. Tarlatan allowed i
 for single test files, which the coordinator had not foreseen, so the coordinator ran
 those.
 
+P-f (`docs/plans/2026-12-28-pf-parser-task.md`) landed on 2026-12-28 as `76c1324`, in
+session `my7fh078-dqvw01`. Codex implemented, and Claude reviewed. It proves P1, P1f, P1p, P2
+and P3 for the Lean parser. On every grammar that `check` accepts, the parser never gets stuck,
+its fuel is enough, and it gives exactly the trees that derive the input, each with
+its value. CI ran the landed files in run 52327625784, and every planted fault is caught.
+
+heald has no parser in TypeScript yet. T06 writes it from these definitions and extends the
+comparison of T05b to it. A smaller fuel, 3 L n + 2 in place of 4 L n + 2, is enough by a
+proof in the coordinator's files. The design's bound stays.
+
+The proofs were joined to `Tables.lean`, where their helpers stay private. Lean gives a
+recursive definition an unsafe copy, which the identity check refuses, so four
+helpers are folds. This was the first session with tarlatan's test commands for single files
+(owner, 2026-12-28), and they worked under Bun and Node.
+
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and
 reported the owner's approval.

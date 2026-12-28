@@ -18,7 +18,7 @@ to Mathlib (G1, G1L, G4), the nullable, productive, reachable and
 FIRST tables (A1, A2, A2r, A3, A4, A3n), the indexed lookup (I1),
 FOLLOW (A5), the expectation items (A7), the stop of repeated rounds
 (I2), left cycles (A6, A6s, A6c), `check` with its hints (H1 to H3 and
-their parts) and unambiguity (U1).
+their parts), unambiguity (U1) and the Lean parser (P1, P1f, P1p, P2, P3).
 
 In `src/` are the Domain layer, the Format layer's start (code points,
 the string cursor, positions) and the first Features code: the
@@ -31,7 +31,7 @@ queued tasks stay in `docs/backlog.md`, with the T04 split.
 
 T05 has landed: `bun run proofs` ends by comparing the analysis in TypeScript
 with the Lean model on every generated grammar. The order from here (owner,
-2026-12-25 and 2026-12-27): P-f, P-g, P-h and the faster analysis, then
+2026-12-25 and 2026-12-27): P-g, P-h and the faster analysis, then
 T06, rendering, T07, T09 and T10.
 T05 lands before fourth-out depends on heald. The queued small tasks
 in `docs/backlog.md` run between slices.
