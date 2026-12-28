@@ -1,0 +1,1550 @@
+diff --git a/proofs/check.sh b/proofs/check.sh
+index 339daa8..4b2ce9d 100644
+--- a/proofs/check.sh
++++ b/proofs/check.sh
+@@ -53,7 +53,7 @@
+ #    field accessors of Admissible and NamesSound, then the fifteen
+ #    controls of dossier/controls-required.txt
+ #    (task T02e, ruling C3). The gate must exit 0 with the last line `OK:
+-#    own modules rebuilt, no placeholders, 56 theorems in an unchanged
++#    own modules rebuilt, no placeholders, 61 theorems in an unchanged
+ #    axioms report without sorryAx`. A gate build that fails, or a placeholder the gate
+ #    finds, fails with the build stand-ins' messages of step 1.
+ # 6. The report (ruling C3, C4): the gate deletes the report it
+@@ -267,7 +267,7 @@ echo "proofs: gate fixtures OK (gate-clean passes; gate-sorry and gate-extra fai
+ build_failed="the build of proofs/heald failed"
+ build_sorry="proofs/heald, or something it uses, holds a placeholder (sorry or admit)"
+ closure_started="proofs: closure check"
+-gate_ok="OK: own modules rebuilt, no placeholders, 56 theorems in an unchanged axioms report without sorryAx"
++gate_ok="OK: own modules rebuilt, no placeholders, 61 theorems in an unchanged axioms report without sorryAx"
+ controls_ok="proofs: controls OK: 15 controls, by name, reachability, axioms, kernel and statement digest"
+ stale_name="heald-stale-file"
+ 
+diff --git a/proofs/heald/Heald/Axioms.lean b/proofs/heald/Heald/Axioms.lean
+index fbe9323..b43d49f 100644
+--- a/proofs/heald/Heald/Axioms.lean
++++ b/proofs/heald/Heald/Axioms.lean
+@@ -31,6 +31,11 @@ import Heald
+ #print axioms Heald.H3_factorHint_sound_holds
+ #print axioms Heald.H3k_hint_firstFirst_holds
+ #print axioms Heald.U1_unambiguous_holds
++#print axioms Heald.P2_parse_sound_holds
++#print axioms Heald.P1_parse_not_stuck_holds
++#print axioms Heald.P1f_fuel_holds
++#print axioms Heald.P1p_prefix_not_stuck_holds
++#print axioms Heald.P3_parse_complete_holds
+ #print axioms Heald.Admissible.sound
+ #print axioms Heald.Admissible.productive
+ #print axioms Heald.Admissible.reachable
+diff --git a/proofs/heald/Heald/Theorems/Tables.lean b/proofs/heald/Heald/Theorems/Tables.lean
+index 131f1b3..568ad93 100644
+--- a/proofs/heald/Heald/Theorems/Tables.lean
++++ b/proofs/heald/Heald/Theorems/Tables.lean
+@@ -2897,4 +2897,1172 @@ theorem U1_unambiguous_holds : U1_unambiguous := by
+     ((hz.append_left [.nonterminal n]).append_left _)⟩
+   exact (tree_unique hG kind h₁ (x₁ := []) (x₂ := []) (z := z) h₂ rfl hb hb).1
+ 
++/-- What `check` keeps is the grammar, its lowering and the four finished tables. -/
++private theorem checked_eq {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (h : check G = .ok c) :
++    c = ⟨G, lower G, nullableTable (lower G), firstTable (lower G), itemsTable (lower G),
++      epsilonTable (lower G)⟩ := by
++  rw [check_eq] at h
++  split at h
++  · cases h
++  · split at h
++    · cases h
++    · split at h
++      · cases h
++      · cases h; rfl
++
++/-- A nullable node has a production whose right-hand side is nullable. -/
++private theorem prod_of_nullable {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
++    {n : NodeId} {s : Shape T K V} (hs : g.shape n = some s) (h : nullable g n = true) :
++    ∃ q ∈ s.prods n, seqNullable (nullable g) q.rhs = true := by
++  rw [nullable_eq, row_eq nullable_grows hwf ((shape_listed hwf).mp hs)] at h
++  exact List.any_eq_true.mp h
++
++/-- A kind in a node's FIRST class is in that of one of its productions. -/
++private theorem prod_of_first {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
++    {n : NodeId} {s : Shape T K V} (hs : g.shape n = some s) {k : K} (h : k ∈ first g n) :
++    ∃ q ∈ s.prods n, k ∈ firstSeq (nullable g) (first g) q.rhs := by
++  rw [first_eq, row_eq (first_grows g) hwf ((shape_listed hwf).mp hs)] at h
++  exact mem_firstRow.mp h
++
++/-- A nullable node has a shape. -/
++private theorem shape_of_nullable {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
++    {n : NodeId} (h : nullable g n = true) : ∃ s, g.shape n = some s := by
++  by_contra hn
++  have hn : n ∉ g.ids := fun hm => by
++    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hm
++    exact hn ⟨p.2, (shape_listed hwf).mpr hp⟩
++  have := nullable_eq g n
++  rw [tableOf, iterate_eq, Lowered.rounds, Function.iterate_succ_apply', h] at this
++  exact Bool.noConfusion (this.trans (valueAt_absent false (nullableRow _) hn))
++
++/-- A node with a non-empty FIRST class has a shape. -/
++private theorem shape_of_first {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
++    {n : NodeId} {k : K} (h : k ∈ first g n) : ∃ s, g.shape n = some s := by
++  by_contra hn
++  have hn : n ∉ g.ids := fun hm => by
++    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hm
++    exact hn ⟨p.2, (shape_listed hwf).mpr hp⟩
++  have := first_eq g n
++  rw [tableOf, iterate_eq, Lowered.rounds, Function.iterate_succ_apply'] at this
++  rw [this.trans (valueAt_absent ∅ (firstRow g _) hn)] at h
++  exact Finset.notMem_empty k h
++
++/-- Only a class node has a production that is a class. -/
++private theorem term_of_prod {T K V : Type} [DecidableEq K] {n m : NodeId} {i : Nat}
++    {cl : Finset K} {s : Shape T K V} (h : (⟨m, i, [.terminal cl]⟩ : Prod K) ∈ s.prods n) :
++    ∃ f, s = .term cl f := by
++  cases s <;> simp [Shape.prods] at h
++  obtain ⟨_, _, rfl⟩ := h; exact ⟨_, rfl⟩
++
++/-- The number of listed nodes that `n` reaches by left calls, `n` among them. -/
++private def rank {T K V : Type} [DecidableEq K] (g : Lowered T K V) (n : NodeId) : Nat :=
++  (g.ids.toFinset.filter fun m => m = n ∨ m ∈ (leftReach g).valueAt ∅ n).card
++
++/-- No rank is above the number of nodes. -/
++private theorem rank_le {T K V : Type} [DecidableEq K] (g : Lowered T K V) (n : NodeId) :
++    rank g n ≤ g.nodes.length := by
++  refine (Finset.card_filter_le _ _).trans ((List.toFinset_card_le _).trans ?_)
++  simp [Lowered.ids]
++
++/-- A listed node has a positive rank. -/
++private theorem rank_pos {T K V : Type} [DecidableEq K] {g : Lowered T K V} {n : NodeId}
++    (h : n ∈ g.ids) : 0 < rank g n :=
++  Finset.card_pos.mpr ⟨n, Finset.mem_filter.mpr ⟨List.mem_toFinset.mpr h, .inl rfl⟩⟩
++
++/-- Without left cycles, a left call lowers the rank. -/
++private theorem rank_lt {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
++    (hl : ∀ n, ¬ Relation.TransGen (LeftCalls g) n n) {n m : NodeId} (h : LeftCalls g n m) :
++    rank g m < rank g n := by
++  have reach : ∀ {x}, x = m ∨ x ∈ (leftReach g).valueAt ∅ m →
++      Relation.TransGen (LeftCalls g) n x := by
++    rintro x (rfl | hx)
++    · exact .single h
++    · exact .head h ((mem_leftReach hwf).mp hx)
++  refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨fun x hx => ?_, fun he => ?_⟩)
++  · obtain ⟨h₁, h₂⟩ := Finset.mem_filter.mp hx
++    exact Finset.mem_filter.mpr ⟨h₁, .inr ((mem_leftReach hwf).mpr (reach h₂))⟩
++  · have : n ∈ g.ids.toFinset.filter fun x => x = n ∨ x ∈ (leftReach g).valueAt ∅ n :=
++      Finset.mem_filter.mpr ⟨List.mem_toFinset.mpr (listed_of_calls h), .inl rfl⟩
++    rw [← he] at this
++    exact hl n (reach (Finset.mem_filter.mp this).2)
++
++/-- The first node of a right-hand side is a left call. -/
++private theorem calls_head {T K V : Type} [DecidableEq K] {g : Lowered T K V} {q : Prod K}
++    (hq : q ∈ g.prods) {a : NodeId} {β : List (Sym K)} (hr : q.rhs = .nonterminal a :: β) :
++    LeftCalls g q.lhs a :=
++  ⟨q, hq, rfl, [], β, hr, by simp⟩
++
++/-- The second node is a left call when the first is nullable. -/
++private theorem calls_second {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
++    {q : Prod K} (hq : q ∈ g.prods) {a b : NodeId}
++    (hr : q.rhs = [.nonterminal a, .nonterminal b]) (ha : nullable g a = true) :
++    LeftCalls g q.lhs b :=
++  ⟨q, hq, rfl, [.nonterminal a], [], hr, by
++    simpa [SymNullable] using (A1_nullable_holds g hwf a).mp ha⟩
++
++/-- After `k` rounds each entry is an empty tree of its node, and each
++nullable node of rank at most `k` has one. -/
++private theorem epsilon_rounds {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
++    (hl : ∀ n, ¬ Relation.TransGen (LeftCalls g) n n) (kind : T → K) (k : Nat) :
++    ∀ n, (∀ d, ((epsilonStep g (nullable g))^[k] (g.blank none)).valueAt none n = some d →
++        Valid g kind n d []) ∧
++      (nullable g n = true → rank g n ≤ k →
++        ∃ d, ((epsilonStep g (nullable g))^[k] (g.blank none)).valueAt none n = some d) := by
++  induction k with
++  | zero =>
++    intro n
++    refine ⟨fun d h => ?_, fun hn hk => ?_⟩
++    · rw [Function.iterate_zero, id, blank_valueAt] at h; cases h
++    · obtain ⟨s, hs⟩ := shape_of_nullable hwf hn
++      have := rank_pos (List.mem_map_of_mem ((shape_listed hwf).mp hs))
++      dsimp only at this
++      omega
++  | succ k ih =>
++    intro n
++    rw [Function.iterate_succ_apply']
++    generalize (epsilonStep g (nullable g))^[k] (g.blank none) = tb at ih
++    by_cases hn : n ∈ g.ids
++    · obtain ⟨⟨n, s⟩, hp, rfl⟩ := List.mem_map.mp hn
++      have hs := (shape_listed hwf).mpr hp
++      unfold epsilonStep
++      rw [valueAt_map hwf none _ hp]
++      dsimp only
++      cases hN : nullable g n with
++      | false => simp
++      | true =>
++      simp only [Bool.true_eq_false, ite_false, true_implies]
++      have mem : ∀ {q}, q ∈ s.prods n → q ∈ g.prods := fun h => mem_prods.mpr ⟨_, hp, h⟩
++      -- A nullable node that `n` left-calls has its tree by now.
++      have earlier : rank g n ≤ k + 1 → ∀ {q : Prod K} {a : NodeId} {β}, q ∈ s.prods n →
++          q.rhs = .nonterminal a :: β → nullable g a = true → ∃ d, tb.valueAt none a = some d := by
++        intro hk q a β hq hr ha
++        have := rank_lt hwf hl (calls_head (mem hq) hr)
++        rw [lhs_of_mem hq] at this
++        exact (ih a).2 ha (by omega)
++      obtain ⟨q, hq, hsn⟩ := prod_of_nullable hwf hs hN
++      cases s with
++      | term c f => simp [Shape.prods] at hq; subst hq; simp [seqNullable] at hsn
++      | pure v => exact ⟨fun d h => by cases h; exact .pure hs, fun _ => ⟨_, rfl⟩⟩
++      | star f m => exact ⟨fun d h => by cases h; exact .stop hs, fun _ => ⟨_, rfl⟩⟩
++      | map f m =>
++        refine ⟨fun d h => ?_, fun hk => ?_⟩
++        · obtain ⟨d, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
++          exact .map hs ((ih m).1 d h₁)
++        · have hq' := hq
++          simp [Shape.prods] at hq; subst hq; simp [seqNullable] at hsn
++          obtain ⟨d, h⟩ := earlier hk hq' rfl hsn
++          exact ⟨_, by simp [h]; rfl⟩
++      | label l m =>
++        refine ⟨fun d h => ?_, fun hk => ?_⟩
++        · obtain ⟨d, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
++          exact .label hs ((ih m).1 d h₁)
++        · have hq' := hq
++          simp [Shape.prods] at hq; subst hq; simp [seqNullable] at hsn
++          obtain ⟨d, h⟩ := earlier hk hq' rfl hsn
++          exact ⟨_, by simp [h]; rfl⟩
++      | ref o m =>
++        refine ⟨fun d h => ?_, fun hk => ?_⟩
++        · obtain ⟨d, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
++          exact .ref hs ((ih m).1 d h₁)
++        · have hq' := hq
++          simp [Shape.prods] at hq; subst hq; simp [seqNullable] at hsn
++          obtain ⟨d, h⟩ := earlier hk hq' rfl hsn
++          exact ⟨_, by simp [h]; rfl⟩
++      | seq f a b =>
++        refine ⟨fun d h => ?_, fun hk => ?_⟩
++        · dsimp only at h
++          split at h
++          · next da db h₁ h₂ =>
++            cases h
++            exact Valid.seq (w₁ := []) (w₂ := []) hs ((ih a).1 _ h₁) ((ih b).1 _ h₂)
++          · cases h
++        · have hq' := hq
++          simp [Shape.prods] at hq; subst hq; simp [seqNullable] at hsn
++          obtain ⟨d₁, h₁⟩ := earlier hk hq' rfl hsn.1
++          have := rank_lt hwf hl (calls_second hwf (mem hq') rfl hsn.1)
++          obtain ⟨d₂, h₂⟩ := (ih b).2 hsn.2 (by dsimp only at this; omega)
++          exact ⟨_, by simp only [h₁, h₂]; rfl⟩
++      | alt ms =>
++        refine ⟨fun d h => ?_, fun hk => ?_⟩
++        · dsimp only at h
++          split at h
++          · split at h
++            · next i _ m hm =>
++              obtain ⟨d, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
++              exact .alt hs hm ((ih m).1 d h₁)
++            · cases h
++          · cases h
++        · simp only [Shape.prods, List.mem_map] at hq
++          obtain ⟨⟨m, i⟩, hm, rfl⟩ := hq
++          simp [seqNullable] at hsn
++          have hsome : (ms.findIdx? (nullable g)).isSome := by
++            rw [List.findIdx?_isSome, List.any_eq_true]
++            exact ⟨m, List.fst_mem_of_mem_zipIdx hm, hsn⟩
++          obtain ⟨j, hj⟩ := Option.isSome_iff_exists.mp hsome
++          obtain ⟨hlt, hj', _⟩ := List.findIdx?_eq_some_iff_getElem.mp hj
++          obtain ⟨d, h⟩ := earlier hk (q := ⟨n, j, [.nonterminal ms[j]]⟩) (by
++            simp only [Shape.prods, List.mem_map]
++            exact ⟨(ms[j], j), List.mem_zipIdx_iff_getElem?.mpr (by simp [hlt]), rfl⟩) rfl hj'
++          exact ⟨_, by simp [hj, hlt, h]; rfl⟩
++    · have hv : (epsilonStep g (nullable g) tb).valueAt none n = none :=
++        valueAt_absent none _ hn
++      rw [hv]
++      refine ⟨fun _ h => (by cases h), fun h _ => ?_⟩
++      obtain ⟨s, hs⟩ := shape_of_nullable hwf h
++      exact absurd (List.mem_map_of_mem ((shape_listed hwf).mp hs)) hn
++
++/-- Exact repetition is iteration. -/
++private theorem repeatSteps_eq {α : Type} (step : α → α) :
++    ∀ (k : Nat) (a : α), repeatSteps step k a = step^[k] a
++  | 0, _ => rfl
++  | k + 1, a => repeatSteps_eq step k (step a)
++
++/-- What the parser's proofs use of a checked grammar. -/
++private inductive Ready {T K V : Type} [DecidableEq K] (G : Grammar T K V)
++    (c : Checked T K V) : Prop
++  | intro (adm : Admissible G) (source : c.source = G) (lowered : c.lowered = lower G)
++      (null : ∀ n, c.nullableOf n = nullable (lower G) n)
++      (fst : ∀ n, c.firstOf n = first (lower G) n)
++      (eps : ∀ (kind : T → K) (n : NodeId),
++        (∀ d, c.epsilonOf n = some d → Valid (lower G) kind n d []) ∧
++          (nullable (lower G) n = true → ∃ d, c.epsilonOf n = some d)) : Ready G c
++
++/-- The grammar is admissible. -/
++private theorem Ready.adm {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) :
++    Admissible G := by
++  cases R; assumption
++
++/-- The checked grammar keeps its source. -/
++private theorem Ready.source {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) :
++    c.source = G := by
++  cases R; assumption
++
++/-- It keeps the lowering. -/
++private theorem Ready.lowered {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) :
++    c.lowered = lower G := by
++  cases R; assumption
++
++/-- Its nullable table answers as `nullable` does. -/
++private theorem Ready.null {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) :
++    ∀ n, c.nullableOf n = nullable (lower G) n := by
++  cases R; assumption
++
++/-- Its FIRST table answers as `first` does. -/
++private theorem Ready.fst {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) :
++    ∀ n, c.firstOf n = first (lower G) n := by
++  cases R; assumption
++
++/-- Its empty trees are valid, and each nullable node has one. -/
++private theorem Ready.eps {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) :
++    ∀ (kind : T → K) (n : NodeId),
++      (∀ d, c.epsilonOf n = some d → Valid (lower G) kind n d []) ∧
++        (nullable (lower G) n = true → ∃ d, c.epsilonOf n = some d) := by
++  cases R; assumption
++
++/-- A checked grammar is ready. -/
++private theorem ready {T K V : Type} [DecidableEq K] {G : Grammar T K V} {c : Checked T K V}
++    (h : check G = .ok c) : Ready G c := by
++  have hA := (H1_check_ok_holds G).mp ⟨c, h⟩
++  obtain rfl := checked_eq h
++  have hwf := (G3_lower_wf_holds G hA.sound.names).1
++  refine ⟨hA, rfl, rfl, fun _ => rfl, fun _ => rfl, fun kind n => ?_⟩
++  have := epsilon_rounds hwf hA.noLeftRec kind (lower G).rounds n
++  rw [← repeatSteps_eq] at this
++  exact ⟨this.1, fun hn => this.2 hn (Nat.le_succ_of_le (rank_le _ n))⟩
++
++/-- The entries an expansion pushes for a production, top first. -/
++private inductive Opens {K : Type} : Prod K → List (Entry K) → Prop
++  | cls {n : NodeId} {i : Nat} {c : Finset K} : Opens ⟨n, i, [.terminal c]⟩ [.cls c]
++  | one {n a : NodeId} {i : Nat} : Opens ⟨n, i, [.nonterminal a]⟩ [.node a, .close n i 1]
++  | two {n a b : NodeId} {i : Nat} :
++      Opens ⟨n, i, [.nonterminal a, .nonterminal b]⟩ [.node a, .node b, .close n i 2]
++
++/-- Tree `d` of a node comes from production `q` and reads `u`; `build`
++makes it from the trees of the nodes on the right-hand side. -/
++private inductive Made {T K V : Type} [DecidableEq K] (G : Grammar T K V) (c : Checked T K V)
++    (kind : T → K) : Prod K → Tree T → List T → Prop
++  | cls {n : NodeId} {i : Nat} {cl : Finset K} {t : T} :
++      kind t ∈ cl → Made G c kind ⟨n, i, [.terminal cl]⟩ (.tok t) [t]
++  | nil {n : NodeId} {i : Nat} {d : Tree T} : Made G c kind ⟨n, i, []⟩ d []
++  | one {n a : NodeId} {i : Nat} {d₁ d : Tree T} {u : List T} :
++      Valid (lower G) kind a d₁ u → build c n i [d₁] = some d →
++      Made G c kind ⟨n, i, [.nonterminal a]⟩ d u
++  | two {n a b : NodeId} {i : Nat} {d₁ d₂ d : Tree T} {u₁ u₂ : List T} :
++      Valid (lower G) kind a d₁ u₁ → Valid (lower G) kind b d₂ u₂ →
++      build c n i [d₁, d₂] = some d →
++      Made G c kind ⟨n, i, [.nonterminal a, .nonterminal b]⟩ d (u₁ ++ u₂)
++
++/-- Every tree of a node comes from one of its productions. -/
++private theorem made_of_valid {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {n : NodeId} {d : Tree T} {u : List T}
++    (h : Valid (lower G) kind n d u) :
++    ∃ s, (lower G).shape n = some s ∧ ∃ q ∈ s.prods n, Made G c kind q d u := by
++  have hc := R.lowered
++  cases h with
++  | term hs hk => exact ⟨_, hs, _, List.mem_singleton_self _, .cls hk⟩
++  | pure hs => exact ⟨_, hs, _, List.mem_singleton_self _, .nil⟩
++  | map hs h => exact ⟨_, hs, _, List.mem_singleton_self _, .one h (by simp [build, hc, hs])⟩
++  | label hs h => exact ⟨_, hs, _, List.mem_singleton_self _, .one h (by simp [build, hc, hs])⟩
++  | ref hs h => exact ⟨_, hs, _, List.mem_singleton_self _, .one h (by simp [build, hc, hs])⟩
++  | seq hs h₁ h₂ =>
++    exact ⟨_, hs, _, List.mem_singleton_self _, .two h₁ h₂ (by simp [build, hc, hs])⟩
++  | @alt _ m ms i d _ hs hi h =>
++    refine ⟨_, hs, ⟨n, i, [.nonterminal m]⟩, ?_, .one h (by simp [build, hc, hs])⟩
++    simp only [Shape.prods, List.mem_map]
++    exact ⟨(_, _), List.mem_zipIdx_iff_getElem?.mpr hi, rfl⟩
++  | stop hs => exact ⟨_, hs, _, List.mem_cons_self, .nil⟩
++  | more hs h₁ h₂ =>
++    exact ⟨_, hs, _, List.mem_cons_of_mem _ (List.mem_singleton_self _),
++      .two h₁ h₂ (by simp [build, hc, hs])⟩
++
++/-- A close marker of a production with one node builds a tree of its node. -/
++private theorem build_one {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {n a : NodeId} {i : Nat}
++    {s : Shape T K V} (hs : (lower G).shape n = some s)
++    (hq : ⟨n, i, [.nonterminal a]⟩ ∈ s.prods n) {d : Tree T} {u : List T}
++    (h : Valid (lower G) kind a d u) :
++    ∃ t, build c n i [d] = some t ∧ Valid (lower G) kind n t u := by
++  have hc := R.lowered
++  cases s <;> simp [Shape.prods] at hq
++  case map => obtain ⟨_, rfl⟩ := hq; exact ⟨_, by simp only [build, hc, hs], .map hs h⟩
++  case label => obtain ⟨_, rfl⟩ := hq; exact ⟨_, by simp only [build, hc, hs], .label hs h⟩
++  case ref => obtain ⟨_, rfl⟩ := hq; exact ⟨_, by simp only [build, hc, hs], .ref hs h⟩
++  case alt ms =>
++    have hi := List.mem_zipIdx_iff_getElem?.mp hq
++    exact ⟨_, by simp only [build, hc, hs], .alt hs hi h⟩
++
++/-- A close marker of a production with two nodes builds a tree of its node. -/
++private theorem build_two {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {n a b : NodeId} {i : Nat}
++    {s : Shape T K V} (hs : (lower G).shape n = some s)
++    (hq : ⟨n, i, [.nonterminal a, .nonterminal b]⟩ ∈ s.prods n) {d₁ d₂ : Tree T} {u₁ u₂ : List T}
++    (h₁ : Valid (lower G) kind a d₁ u₁) (h₂ : Valid (lower G) kind b d₂ u₂) :
++    ∃ t, build c n i [d₁, d₂] = some t ∧ Valid (lower G) kind n t (u₁ ++ u₂) := by
++  have hc := R.lowered
++  cases s <;> simp [Shape.prods] at hq
++  case seq => obtain ⟨_, rfl, rfl⟩ := hq; exact ⟨_, by simp only [build, hc, hs], .seq hs h₁ h₂⟩
++  case star f m =>
++    obtain ⟨_, rfl, rfl⟩ := hq
++    cases h₂ with
++    | stop _ => exact ⟨_, by simp only [build, hc, hs], .more hs h₁ (.stop hs)⟩
++    | more h h' h'' => exact ⟨_, by simp only [build, hc, hs], .more hs h₁ (.more h h' h'')⟩
++    | _ => simp only [hs, Option.some.injEq, reduceCtorEq] at *
++
++/-- An expansion opens a production that can start with the lookahead. -/
++private theorem expand_opens {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {n : NodeId} {k : K} (h : k ∈ first (lower G) n) :
++    ∃ s, (lower G).shape n = some s ∧ ∃ q ∈ s.prods n,
++      k ∈ firstSeq (nullable (lower G)) (first (lower G)) q.rhs ∧
++      ∃ es, expand c n (some k) = some es ∧ Opens q es := by
++  have hwf := (G3_lower_wf_holds G R.adm.sound.names).1
++  have hc := R.lowered
++  obtain ⟨s, hs⟩ := shape_of_first hwf h
++  obtain ⟨q, hq, hk⟩ := prod_of_first hwf hs h
++  refine ⟨s, hs, ?_⟩
++  cases s with
++  | term cl f =>
++    simp [Shape.prods] at hq; subst hq
++    exact ⟨_, List.mem_singleton_self _, hk, _, by simp only [expand, hc, hs], .cls⟩
++  | pure v => simp [Shape.prods] at hq; subst hq; simp [firstSeq] at hk
++  | map f m =>
++    simp [Shape.prods] at hq; subst hq
++    exact ⟨_, List.mem_singleton_self _, hk, _, by simp only [expand, hc, hs], .one⟩
++  | label f m =>
++    simp [Shape.prods] at hq; subst hq
++    exact ⟨_, List.mem_singleton_self _, hk, _, by simp only [expand, hc, hs], .one⟩
++  | ref f m =>
++    simp [Shape.prods] at hq; subst hq
++    exact ⟨_, List.mem_singleton_self _, hk, _, by simp only [expand, hc, hs], .one⟩
++  | seq f a b =>
++    simp [Shape.prods] at hq; subst hq
++    exact ⟨_, List.mem_singleton_self _, hk, _, by simp only [expand, hc, hs], .two⟩
++  | star f m =>
++    refine ⟨q, hq, hk, ?_⟩
++    simp [Shape.prods] at hq
++    rcases hq with rfl | rfl
++    · simp [firstSeq] at hk
++    · exact ⟨_, by simp only [expand, hc, hs], .two⟩
++  | alt ms =>
++    simp only [Shape.prods, List.mem_map] at hq
++    obtain ⟨⟨m, i⟩, hm, rfl⟩ := hq
++    have hsome : (ms.findIdx? fun a => admits (c.firstOf a) (some k)).isSome := by
++      rw [List.findIdx?_isSome, List.any_eq_true]
++      exact ⟨m, List.fst_mem_of_mem_zipIdx hm, by simpa [firstSeq, admits, R.fst] using hk⟩
++    obtain ⟨j, hj⟩ := Option.isSome_iff_exists.mp hsome
++    obtain ⟨hlt, hj', _⟩ := List.findIdx?_eq_some_iff_getElem.mp hj
++    refine ⟨⟨n, j, [.nonterminal ms[j]]⟩, ?_, ?_, [.node ms[j], .close n j 1], ?_, .one⟩
++    · simp only [Shape.prods, List.mem_map]
++      exact ⟨(ms[j], j), List.mem_zipIdx_iff_getElem?.mpr (by simp [hlt]), rfl⟩
++    · simpa [firstSeq, admits, R.fst] using hj'
++    · simp [expand, hc, hs, hj, hlt]
++
++/-- What one step that goes on does to the state. The targets are left
++open: no proof but that of the scan depends on them. -/
++private inductive Move {T K V : Type} [DecidableEq K] (G : Grammar T K V) (c : Checked T K V)
++    (kind : T → K) : Option T → State T K → State T K → Prop
++  | close {la : Option T} {n : NodeId} {i r p : Nat} {rest : List (Entry K)}
++      {ts : List (Tree T)} {g g' : Option Nat} {d : Tree T} :
++      build c n i (ts.take r).reverse = some d →
++      Move G c kind la ⟨.close n i r :: rest, ts, p, g⟩ ⟨rest, d :: ts.drop r, p, g'⟩
++  | read {t : T} {cl : Finset K} {p : Nat} {rest : List (Entry K)}
++      {ts : List (Tree T)} {g g' : Option Nat} :
++      kind t ∈ cl →
++      Move G c kind (some t) ⟨.cls cl :: rest, ts, p, g⟩ ⟨rest, .tok t :: ts, p + 1, g'⟩
++  | expand {t : T} {n : NodeId} {s : Shape T K V} {q : Prod K} {es : List (Entry K)} {p : Nat}
++      {rest : List (Entry K)} {ts : List (Tree T)} {g g' : Option Nat} :
++      kind t ∈ first (lower G) n → (lower G).shape n = some s → q ∈ s.prods n →
++      kind t ∈ firstSeq (nullable (lower G)) (first (lower G)) q.rhs → Opens q es →
++      Move G c kind (some t) ⟨.node n :: rest, ts, p, g⟩ ⟨es ++ rest, ts, p, g'⟩
++  | skip {la : Option T} {n : NodeId} {p : Nat} {rest : List (Entry K)}
++      {ts : List (Tree T)} {g g' : Option Nat} {d : Tree T} :
++      admits (first (lower G) n) (la.map kind) = false → nullable (lower G) n = true →
++      Valid (lower G) kind n d [] →
++      Move G c kind la ⟨.node n :: rest, ts, p, g⟩ ⟨rest, d :: ts, p, g'⟩
++
++/-- Every step that goes on is such a move. -/
++private theorem move_of_step {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {la : Option T} {s s' : State T K}
++    (h : step c kind la s = .next s') : Move G c kind la s s' := by
++  obtain ⟨stack, ts, p, g⟩ := s
++  match stack with
++  | [] =>
++    simp only [step] at h
++    split at h
++    · split at h
++      · split at h <;> cases h
++      · cases h
++    · cases h
++    · cases h
++  | .close n i r :: rest =>
++    simp only [step] at h
++    split at h
++    · next hb => cases h; exact .close hb
++    · cases h
++  | .cls cl :: rest =>
++    simp only [step] at h
++    split at h
++    · split at h
++      · next ha => cases h; exact .read (by simpa [admits] using ha)
++      · cases h
++    · cases h
++  | .node m :: rest =>
++    simp only [step] at h
++    split at h
++    · next ha =>
++      cases la with
++      | none => simp [admits] at ha
++      | some t =>
++        have hk : kind t ∈ first (lower G) m := by simpa [admits, R.fst] using ha
++        obtain ⟨s, hs, q, hq, hkq, es, he, ho⟩ := expand_opens R hk
++        simp only [Option.map_some, he] at h
++        cases h
++        exact .expand hk hs hq hkq ho
++    · next ha =>
++      split at h
++      · next hn =>
++        split at h
++        · next he =>
++          cases h
++          exact .skip (by simpa [R.fst] using ha) (by rw [← R.null]; exact hn)
++            ((R.eps kind m).1 _ he)
++        · cases h
++        · cases h
++      · cases h
++
++/-- The stack `st` over the finished trees `ts` can read `x` and leave the
++one tree `D`. -/
++private inductive Finish {T K V : Type} [DecidableEq K] (G : Grammar T K V)
++    (c : Checked T K V) (kind : T → K) (D : Tree T) :
++    List (Entry K) → List (Tree T) → List T → Prop
++  | done : Finish G c kind D [] [D] []
++  | node {n : NodeId} {d : Tree T} {u x : List T} {st : List (Entry K)} {ts : List (Tree T)} :
++      Valid (lower G) kind n d u → Finish G c kind D st (d :: ts) x →
++      Finish G c kind D (.node n :: st) ts (u ++ x)
++  | cls {cl : Finset K} {t : T} {x : List T} {st : List (Entry K)} {ts : List (Tree T)} :
++      kind t ∈ cl → Finish G c kind D st (.tok t :: ts) x →
++      Finish G c kind D (.cls cl :: st) ts (t :: x)
++  | close {n : NodeId} {i r : Nat} {d : Tree T} {x : List T} {st : List (Entry K)}
++      {ts : List (Tree T)} :
++      build c n i (ts.take r).reverse = some d → Finish G c kind D st (d :: ts.drop r) x →
++      Finish G c kind D (.close n i r :: st) ts x
++
++/-- A word with a next token is that token and the rest. -/
++private theorem drop_cons {T : Type} {w : List T} {p : Nat} {t : T} (h : some t = w[p]?) :
++    w.drop p = t :: w.drop (p + 1) := by
++  obtain ⟨hp, rfl⟩ := List.getElem?_eq_some_iff.mp h.symm
++  exact List.drop_eq_getElem_cons hp
++
++/-- A move loses nothing: what can finish after it could finish before it. -/
++private theorem finish_back {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {w : List T} {D : Tree T}
++    {la : Option T} {s s' : State T K} (h : Move G c kind la s s') (hla : la = w[s.pos]?)
++    (hf : Finish G c kind D s'.stack s'.trees (w.drop s'.pos)) :
++    Finish G c kind D s.stack s.trees (w.drop s.pos) := by
++  cases h with
++  | close hb => exact .close hb hf
++  | read hk => rw [drop_cons hla]; exact .cls hk hf
++  | skip _ _ hd => exact .node hd hf
++  | expand hk hs hq hkq ho =>
++    dsimp only at hf ⊢
++    generalize List.drop _ w = x at hf
++    cases ho with
++    | cls =>
++      cases hf with
++      | cls hk hf =>
++        obtain ⟨f, rfl⟩ := term_of_prod hq
++        exact Finish.node (u := [_]) (.term hs hk) hf
++    | one =>
++      obtain rfl := lhs_of_mem hq
++      cases hf with
++      | node h₁ hf =>
++        cases hf with
++        | close hb hf =>
++          obtain ⟨t, ht, hv⟩ := build_one R hs hq h₁
++          obtain rfl := Option.some.inj (ht.symm.trans hb)
++          exact .node hv hf
++    | two =>
++      obtain rfl := lhs_of_mem hq
++      cases hf with
++      | node h₁ hf =>
++        cases hf with
++        | node h₂ hf =>
++          cases hf with
++          | close hb hf =>
++            obtain ⟨t, ht, hv⟩ := build_two R hs hq h₁ h₂
++            obtain rfl := Option.some.inj (ht.symm.trans hb)
++            rw [← List.append_assoc]
++            exact .node hv hf
++
++/-- The parser accepts only at the end of input, with an empty stack over
++one tree, and with that tree's value. -/
++private theorem step_ok {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {la : Option T} {s : State T K}
++    {d : Tree T} {v : V} (h : step c kind la s = .done (.ok d v)) :
++    la = none ∧ s.stack = [] ∧ s.trees = [d] ∧ eval (lower G) (lower G).start d = some v := by
++  obtain ⟨stack, ts, p, g⟩ := s
++  match stack with
++  | [] =>
++    simp only [step] at h
++    split at h
++    · split at h
++      · next e he =>
++        split at h
++        · next hv =>
++          cases h
++          rw [R.source] at he hv
++          refine ⟨rfl, rfl, rfl, ?_⟩
++          rw [← hv]
++          exact (G2_lower_holds G R.adm.sound.names kind _ e he _ []).2.symm
++        · cases h
++      · cases h
++    · cases h
++    · cases h
++  | .close n i r :: rest => simp only [step] at h; split at h <;> cases h
++  | .cls cl :: rest =>
++    simp only [step] at h
++    split at h
++    · split at h <;> cases h
++    · cases h
++  | .node m :: rest =>
++    simp only [step] at h
++    split at h
++    · split at h <;> cases h
++    · split at h
++      · split at h <;> cases h
++      · cases h
++
++/-- An accepting run reads the rest of the input into the tree it returns. -/
++private theorem run_sound {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {w : List T} {D : Tree T} {v : V}
++    (f : Nat) : ∀ s : State T K, run c kind w f s = .ok D v →
++      Finish G c kind D s.stack s.trees (w.drop s.pos) ∧
++        eval (lower G) (lower G).start D = some v := by
++  induction f with
++  | zero => intro s h; cases h
++  | succ f ih =>
++    intro s h
++    rw [run] at h
++    split at h
++    · next s' hs =>
++      obtain ⟨hf, hv⟩ := ih s' h
++      exact ⟨finish_back R (move_of_step R hs) rfl hf, hv⟩
++    · next r hs =>
++      subst h
++      obtain ⟨hla, h₁, h₂, hv⟩ := step_ok R hs
++      rw [h₁, h₂, List.drop_eq_nil_iff.mpr (List.getElem?_eq_none_iff.mp hla)]
++      exact ⟨.done, hv⟩
++
++theorem P2_parse_sound_holds : P2_parse_sound := by
++  intro T K V _ G c hc kind w d v h
++  have R := ready hc
++  obtain ⟨hf, hv⟩ := run_sound R _ _ h
++  refine ⟨?_, hv⟩
++  simp only [State.init, R.lowered, List.drop_zero] at hf
++  generalize w = x at hf
++  cases hf with
++  | node h hf => cases hf; simpa using h
++
++/-- Whatever valid trees the entries of a stack give, every close marker
++can build, and one tree of the start node is left. -/
++private def Good {T K V : Type} [DecidableEq K] (G : Grammar T K V) (c : Checked T K V)
++    (kind : T → K) (stack : List (Entry K)) : List (Tree T) → Prop :=
++  stack.foldr (fun entry rest ts => match entry with
++    | .close n i r => ∃ d, build c n i (ts.take r).reverse = some d ∧ rest (d :: ts.drop r)
++    | .cls cl => ∀ t, kind t ∈ cl → rest (.tok t :: ts)
++    | .node n => ∀ d u, Valid (lower G) kind n d u → rest (d :: ts))
++    fun ts => ∃ d u, ts = [d] ∧ Valid (lower G) kind (lower G).start d u
++
++/-- A move keeps a stack good. -/
++private theorem good_move {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {la : Option T} {s s' : State T K}
++    (h : Move G c kind la s s') (hg : Good G c kind s.stack s.trees) :
++    Good G c kind s'.stack s'.trees := by
++  cases h with
++  | close hb =>
++    obtain ⟨d, hd, hg⟩ := hg
++    obtain rfl := Option.some.inj (hd.symm.trans hb)
++    exact hg
++  | read hk => exact hg _ hk
++  | skip _ _ hd => exact hg _ _ hd
++  | expand hk hs hq hkq ho =>
++    have hl := lhs_of_mem hq
++    cases ho with
++    | cls =>
++      obtain ⟨f, rfl⟩ := term_of_prod hq
++      exact fun t ht => hg _ _ (.term hs ht)
++    | one =>
++      obtain rfl := hl
++      intro d u hd
++      obtain ⟨t, ht, hv⟩ := build_one R hs hq hd
++      exact ⟨t, by simpa using ht, by simpa using hg _ _ hv⟩
++    | two =>
++      obtain rfl := hl
++      intro d₁ u₁ h₁ d₂ u₂ h₂
++      obtain ⟨t, ht, hv⟩ := build_two R hs hq h₁ h₂
++      exact ⟨t, by simpa using ht, by simpa using hg _ _ hv⟩
++
++/-- The value of a repetition, item by item. -/
++private theorem eval_many {T K V : Type} [DecidableEq K] {g : Lowered T K V} {n m : NodeId}
++    {f : List V → V} (hs : g.shape n = some (.star f m)) (ds : List (Tree T)) :
++    eval g n (.many ds) = (ds.mapM (eval g m)).map f := by
++  rw [eval, hs]
++  simp
++
++/-- Every valid tree has a value. -/
++private theorem eval_valid {T K V : Type} [DecidableEq K] {g : Lowered T K V} {kind : T → K}
++    {n : NodeId} {d : Tree T} {w : List T} (h : Valid g kind n d w) :
++    ∃ v, eval g n d = some v := by
++  induction h with
++  | term hs _ => exact ⟨_, by rw [eval, hs]⟩
++  | pure hs => exact ⟨_, by rw [eval, hs]⟩
++  | map hs _ ih => obtain ⟨v, hv⟩ := ih; exact ⟨_, by rw [eval, hs]; simp only [hv]; rfl⟩
++  | label hs _ ih => obtain ⟨v, hv⟩ := ih; exact ⟨v, by rw [eval, hs]; exact hv⟩
++  | ref hs _ ih => obtain ⟨v, hv⟩ := ih; exact ⟨v, by rw [eval, hs]; exact hv⟩
++  | seq hs _ _ ih₁ ih₂ =>
++    obtain ⟨v₁, h₁⟩ := ih₁
++    obtain ⟨v₂, h₂⟩ := ih₂
++    exact ⟨_, by rw [eval, hs]; simp only [h₁, h₂]; rfl⟩
++  | alt hs hi _ ih =>
++    obtain ⟨v, hv⟩ := ih
++    exact ⟨v, by rw [eval, hs]; simp only [hi]; exact hv⟩
++  | stop hs => exact ⟨_, by rw [eval_many hs]; rfl⟩
++  | more hs _ _ ih₁ ih₂ =>
++    obtain ⟨v₁, h₁⟩ := ih₁
++    obtain ⟨v₂, h₂⟩ := ih₂
++    rw [eval_many hs] at h₂
++    obtain ⟨vs, hvs, _⟩ := Option.map_eq_some_iff.mp h₂
++    exact ⟨_, by rw [eval_many hs, List.mapM_cons, h₁, hvs]; rfl⟩
++
++/-- At the end of input, an empty stack over a valid tree accepts it. -/
++private theorem step_accept {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {d : Tree T} {u : List T} {p : Nat}
++    {g : Option Nat} (h : Valid (lower G) kind (lower G).start d u) :
++    ∃ v, step c kind none ⟨[], [d], p, g⟩ = .done (.ok d v) := by
++  obtain ⟨v, hv⟩ := eval_valid h
++  obtain ⟨e, he⟩ := Option.isSome_iff_exists.mp R.adm.sound.start
++  have := (G2_lower_holds G R.adm.sound.names kind _ e he d u).2.trans hv
++  exact ⟨v, by simp only [step, R.source, he, this]⟩
++
++/-- A step from a good stack is not stuck. -/
++private theorem step_good {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {la : Option T} {s : State T K}
++    (hg : Good G c kind s.stack s.trees) : step c kind la s ≠ .done .stuck := by
++  obtain ⟨stack, ts, p, g⟩ := s
++  match stack with
++  | [] =>
++    obtain ⟨d, u, rfl, hv⟩ := hg
++    cases la with
++    | none => obtain ⟨v, h⟩ := step_accept R (p := p) (g := g) hv; rw [h]; simp
++    | some t => simp [step]
++  | .close n i r :: rest =>
++    obtain ⟨d, hd, _⟩ := hg
++    simp [step, hd]
++  | .cls cl :: rest =>
++    simp only [step]
++    split
++    · split <;> simp
++    · simp
++  | .node m :: rest =>
++    simp only [step]
++    split
++    · next ha =>
++      cases la with
++      | none => simp [admits] at ha
++      | some t =>
++        obtain ⟨_, _, _, _, _, es, he, _⟩ :=
++          expand_opens R (k := kind t) (n := m) (by simpa [admits, R.fst] using ha)
++        simp [he]
++    · split
++      · next hn =>
++        obtain ⟨d, hd⟩ := (R.eps kind m).2 (by rw [← R.null]; exact hn)
++        rw [hd]
++        split
++        · simp
++        · next h => cases h
++        · simp
++      · simp
++
++/-- The rank of the node that accepts lookahead `k`, found as the scan
++finds it, and zero when a class accepts it or nothing does. -/
++private def need {T K V : Type} [DecidableEq K] (g : Lowered T K V) (la : Option K)
++    (stack : List (Entry K)) : Nat :=
++  stack.foldr (fun entry rest => match entry with
++    | .close .. => rest
++    | .cls _ => 0
++    | .node n => if admits (first g n) la then rank g n else if nullable g n then rest else 0) 0
++
++/-- What `need` is under a close marker. -/
++private theorem need_close {T K V : Type} [DecidableEq K] (g : Lowered T K V) (la : Option K)
++    (n : NodeId) (i r : Nat) (st : List (Entry K)) :
++    need g la (.close n i r :: st) = need g la st := rfl
++
++/-- A class needs nothing. -/
++private theorem need_cls {T K V : Type} [DecidableEq K] (g : Lowered T K V) (la : Option K)
++    (cl : Finset K) (st : List (Entry K)) : need g la (.cls cl :: st) = 0 := rfl
++
++/-- A node needs its rank, or what is below it when it is nullable. -/
++private theorem need_node {T K V : Type} [DecidableEq K] (g : Lowered T K V) (la : Option K)
++    (n : NodeId) (st : List (Entry K)) : need g la (.node n :: st) =
++      if admits (first g n) la then rank g n
++      else if nullable g n then need g la st else 0 := rfl
++
++/-- What bounds the moves left: the entries on the stack, and three for
++each expansion that can still happen. -/
++private def bound {T K V : Type} [DecidableEq K] (g : Lowered T K V)
++    (kind : T → K) (w : List T) (s : State T K) : Nat :=
++  s.stack.length +
++    3 * (g.nodes.length * (w.length - (s.pos + 1)) + need g (w[s.pos]?.map kind) s.stack)
++
++/-- No need is above the number of nodes. -/
++private theorem need_le {T K V : Type} [DecidableEq K] (g : Lowered T K V) (la : Option K) :
++    ∀ st, need g la st ≤ g.nodes.length
++  | [] => Nat.zero_le _
++  | .close .. :: st => need_le g la st
++  | .cls _ :: _ => Nat.zero_le _
++  | .node n :: st => by
++    rw [need_node]
++    split
++    · exact rank_le g n
++    · split
++      · exact need_le g la st
++      · exact Nat.zero_le _
++
++/-- At the end of input nothing is needed. -/
++private theorem need_none {T K V : Type} [DecidableEq K] (g : Lowered T K V) :
++    ∀ st, need g none st = 0
++  | [] => rfl
++  | .close .. :: st => need_none g st
++  | .cls _ :: _ => rfl
++  | .node n :: st => by simp [need_node, admits, need_none g st]
++
++/-- Every move lowers the bound. -/
++private theorem bound_move {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {w : List T} {la : Option T}
++    {s s' : State T K} (h : Move G c kind la s s') (hla : la = w[s.pos]?) :
++    bound (lower G) kind w s' < bound (lower G) kind w s := by
++  have hwf := (G3_lower_wf_holds G R.adm.sound.names).1
++  unfold bound
++  cases h with
++  | close hb => simp only [need_close, List.length_cons]; omega
++  | skip ha hn _ =>
++    dsimp only at hla ⊢
++    rw [← hla]
++    simp only [need_node, ha, hn, List.length_cons, Bool.false_eq_true, ite_true, ite_false]
++    omega
++  | @read t cl p rest ts _ _ hk =>
++    dsimp only at hla ⊢
++    have hp : p < w.length := (List.getElem?_eq_some_iff.mp hla.symm).1
++    simp only [need_cls, List.length_cons]
++    by_cases he : p + 1 = w.length
++    · rw [List.getElem?_eq_none (by omega), Option.map_none, need_none]
++      have : w.length - (p + 1 + 1) = w.length - (p + 1) := by omega
++      rw [this]; omega
++    · have h₁ := need_le (lower G) (w[p + 1]?.map kind) rest
++      have h₂ : w.length - (p + 1) = (w.length - (p + 1 + 1)) + 1 := by omega
++      rw [h₂, Nat.mul_add_one]; omega
++  | @expand t n s q es p rest ts _ _ hk hs hq hkq ho =>
++    dsimp only at hla ⊢
++    rw [← hla, Option.map_some]
++    have hm := (shape_listed hwf).mp hs
++    have hq' : q ∈ (lower G).prods := mem_prods.mpr ⟨_, hm, hq⟩
++    have hrest : (need (lower G) (some (kind t)) (.node n :: rest)) = rank (lower G) n := by
++      simp [need_node, admits, hk]
++    have key : need (lower G) (some (kind t)) (es ++ rest) < rank (lower G) n ∧
++        es.length ≤ 3 := by
++      have hl := lhs_of_mem hq
++      cases ho with
++      | cls => exact ⟨rank_pos (List.mem_map_of_mem hm), by simp⟩
++      | one =>
++        have := rank_lt hwf R.adm.noLeftRec (calls_head hq' rfl)
++        rw [hl] at this
++        simp only [firstSeq, ite_self, Finset.union_empty] at hkq
++        exact ⟨by simpa [need_close, need_cls, need_node, admits, hkq] using this, by simp⟩
++      | @two _ a b _ =>
++        have h₁ := rank_lt hwf R.adm.noLeftRec (calls_head hq' rfl)
++        rw [hl] at h₁
++        by_cases ha : kind t ∈ first (lower G) a
++        · exact ⟨by simpa [need_close, need_cls, need_node, admits, ha] using h₁, by simp⟩
++        · simp only [firstSeq, ite_self, Finset.union_empty, Finset.mem_union, ha,
++            false_or] at hkq
++          split at hkq
++          · next hN =>
++            have h₂ := rank_lt hwf R.adm.noLeftRec (calls_second hwf hq' rfl hN)
++            rw [hl] at h₂
++            exact ⟨by simpa [need_close, need_cls, need_node, admits, ha, hN, hkq] using h₂, by simp⟩
++          · exact absurd hkq (Finset.notMem_empty _)
++    rw [hrest, List.length_append, List.length_cons]
++    omega
++
++/-- The first bound is below the fuel. -/
++private theorem bound_init {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) (kind : T → K) (w : List T) :
++    bound (lower G) kind w (State.init c) < fuelFor c w.length := by
++  unfold bound fuelFor
++  rw [R.lowered]
++  simp only [State.init, List.length_singleton]
++  cases w with
++  | nil => rw [List.getElem?_nil, Option.map_none, need_none]; simp
++  | cons t w =>
++    have := need_le (lower G) ((t :: w)[0]?.map kind) [.node c.lowered.start]
++    simp only [List.length_cons, Nat.zero_add, Nat.add_sub_cancel]
++    rw [Nat.mul_assoc, Nat.mul_add_one]
++    omega
++
++/-- The parser's first stack is good. -/
++private theorem good_init {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) (kind : T → K) :
++    Good G c kind (State.init c).stack (State.init c).trees := by
++  simp only [State.init, R.lowered]
++  exact fun d u h => ⟨d, u, rfl, h⟩
++
++/-- With fuel above the bound, a run from a good stack is not stuck, and
++any other such fuel gives the same result. -/
++private theorem run_good {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {w : List T} (f : Nat) :
++    ∀ s : State T K, Good G c kind s.stack s.trees → bound (lower G) kind w s < f →
++      run c kind w f s ≠ .stuck ∧
++        ∀ f', bound (lower G) kind w s < f' → run c kind w f' s = run c kind w f s := by
++  induction f with
++  | zero => intro s _ h; exact absurd h (Nat.not_lt_zero _)
++  | succ f ih =>
++    intro s hg hb
++    have hs := step_good R (la := w[s.pos]?) hg
++    cases he : step c kind w[s.pos]? s with
++    | next s' =>
++      have hm := move_of_step R he
++      have hlt := bound_move R hm rfl
++      obtain ⟨h₁, h₂⟩ := ih s' (good_move R hm hg) (by omega)
++      refine ⟨by simpa only [run, he] using h₁, fun f' hf' => ?_⟩
++      cases f' with
++      | zero => omega
++      | succ f' => simpa only [run, he] using h₂ f' (by omega)
++    | done r =>
++      refine ⟨?_, fun f' hf' => ?_⟩
++      · simp only [run, he]; rintro rfl; exact hs he
++      · cases f' with
++        | zero => omega
++        | succ f' => simp only [run, he]
++
++theorem P1_parse_not_stuck_holds : P1_parse_not_stuck := by
++  intro T K V _ G c hc kind w
++  have R := ready hc
++  exact (run_good R _ _ (good_init R kind) (bound_init R kind w)).1
++
++theorem P1f_fuel_holds : P1f_fuel := by
++  intro T K V _ G c hc kind w f hf
++  have R := ready hc
++  have hb := bound_init R kind w
++  exact (run_good R _ _ (good_init R kind) hb).2 f (Nat.lt_of_lt_of_le hb hf)
++
++/-- With fuel above the bound, prefix mode from a good stack is not stuck. -/
++private theorem prefix_good {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {p : List T} (f : Nat) :
++    ∀ s : State T K, Good G c kind s.stack s.trees → bound (lower G) kind p s < f →
++      runPrefix c kind p f s ≠ .stuck := by
++  induction f with
++  | zero => intro s _ h; exact absurd h (Nat.not_lt_zero _)
++  | succ f ih =>
++    intro s hg hb
++    rw [runPrefix]
++    split
++    · simp
++    · next t ht =>
++      have hs := step_good R (la := some t) hg
++      split
++      · next s' he =>
++        have hm := move_of_step R he
++        have := bound_move R hm ht.symm
++        exact ih s' (good_move R hm hg) (by omega)
++      · simp
++      · next r hr he =>
++        cases r with
++        | ok d v => exact absurd (step_ok R he).1 (by simp)
++        | error d => exact absurd rfl (hr d)
++        | stuck => exact absurd he hs
++
++theorem P1p_prefix_not_stuck_holds : P1p_prefix_not_stuck := by
++  intro T K V _ G c hc kind p
++  have R := ready hc
++  have := prefix_good R (kind := kind) (p := p) (fuelFor c p.length + 1) _ (good_init R kind)
++    (Nat.lt_succ_of_lt (bound_init R kind p))
++  unfold expectedNext parsePrefix
++  split
++  · simp
++  · simp
++  · next h => exact absurd h this
++
++/-- The symbols a stack still has to derive. -/
++private def symsOf {K : Type} (stack : List (Entry K)) : List (Sym K) :=
++  stack.flatMap fun
++    | .close .. => []
++    | .cls cl => [.terminal cl]
++    | .node n => [.nonterminal n]
++
++/-- Each node on the stack can come, in a sentence, right before every
++string that the entries below it derive. -/
++private def Placed {T K V : Type} [DecidableEq K] (g : Lowered T K V)
++    (stack : List (Entry K)) : Prop :=
++  List.rec (motive := fun _ => Prop) True (fun entry st rest => match entry with
++    | .node n => (∀ z, SeqDerives g (symsOf st) z → Before g n z) ∧ rest
++    | _ => rest) stack
++
++/-- A move keeps the nodes of the stack placed. -/
++private theorem placed_move {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {la : Option T} {s s' : State T K}
++    (h : Move G c kind la s s') (hp : Placed (lower G) s.stack) :
++    Placed (lower G) s'.stack := by
++  have hwf := (G3_lower_wf_holds G R.adm.sound.names).1
++  have hc := (G3c_lower_closed_holds G R.adm.sound.names).mpr
++    ⟨R.adm.sound.start, R.adm.sound.refs⟩
++  cases h with
++  | close _ => exact hp
++  | read _ => exact hp
++  | skip _ _ _ => exact hp.2
++  | expand hk hs hq hkq ho =>
++    obtain ⟨hn, hp⟩ := hp
++    have hq' := mem_prods.mpr ⟨_, (shape_listed hwf).mp hs, hq⟩
++    obtain rfl := lhs_of_mem hq
++    cases ho with
++    | cls => exact hp
++    | one => exact ⟨fun z hz => before_one hq' rfl (hn z hz), hp⟩
++    | two =>
++      refine ⟨fun z hz => ?_, fun z hz => ?_, hp⟩
++      · cases hz with
++        | node hb hz => exact before_left hq' rfl (hn _ hz) hb
++      · obtain ⟨v, hv⟩ := R.adm.productive _ (hc.2 _ hq' _ List.mem_cons_self)
++        exact before_right hq' rfl (hn z hz) hv
++
++/-- What a stack reads, its symbols derive. -/
++private theorem syms_finish {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {D : Tree T} {st : List (Entry K)}
++    {ts : List (Tree T)} {x : List T} (h : Finish G c kind D st ts x) :
++    SeqDerives (lower G) (symsOf st) (x.map kind) := by
++  have hwf := (G3_lower_wf_holds G R.adm.sound.names).1
++  induction h with
++  | done => exact .nil
++  | node hv _ ih =>
++    rw [List.map_append]
++    exact .node ((G1_bridge_holds _ hwf kind _ _).mp ⟨_, hv⟩) ih
++  | cls hk _ ih => exact .term hk ih
++  | close _ _ ih => exact ih
++
++/-- A tree whose node's FIRST class refuses the lookahead reads nothing. -/
++private theorem reads_nothing {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {n : NodeId} {d : Tree T}
++    {u x : List T} (hv : Valid (lower G) kind n d u)
++    (h : admits (first (lower G) n) ((u ++ x).head?.map kind) = false) : u = [] := by
++  have hwf := (G3_lower_wf_holds G R.adm.sound.names).1
++  cases u with
++  | nil => rfl
++  | cons t u =>
++    have := A3_first_complete_holds _ hwf n (kind t)
++      ⟨u.map kind, (G1_bridge_holds _ hwf kind n _).mp ⟨_, hv⟩⟩
++    simp [admits, this] at h
++
++/-- The scan finds what accepts the lookahead when the stack can finish. -/
++private theorem scan_finish {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {D : Tree T} {st : List (Entry K)}
++    {ts : List (Tree T)} {x : List T} (h : Finish G c kind D st ts x) :
++    ∀ k, ∃ j, scan c (x.head?.map kind) k st = some j := by
++  have hwf := (G3_lower_wf_holds G R.adm.sound.names).1
++  induction h with
++  | done => intro k; exact ⟨k, rfl⟩
++  | cls hk _ _ => intro k; exact ⟨k, by simp [scan, admits, hk]⟩
++  | close _ _ ih => intro k; exact ih (k + 1)
++  | node hv _ ih =>
++    intro k
++    rw [scan]
++    split
++    · exact ⟨k, rfl⟩
++    · next ha =>
++      rw [R.fst, Bool.not_eq_true] at ha
++      obtain rfl := reads_nothing R hv ha
++      have hn : c.nullableOf _ = true := (R.null _).trans ((A1_nullable_holds _ hwf _).mpr
++        ((G1_bridge_holds _ hwf kind _ []).mp ⟨_, hv⟩))
++      rw [ite_eq_left hn]
++      exact ih (k + 1)
++
++/-- Two productions of one node with one index are the same. -/
++private theorem prod_eq {T K V : Type} [DecidableEq K] {n : NodeId} {s : Shape T K V}
++    {p q : Prod K} (hp : p ∈ s.prods n) (hq : q ∈ s.prods n) (h : p.alt = q.alt) : p = q := by
++  cases s <;> simp only [Shape.prods, List.mem_cons, List.not_mem_nil, or_false,
++    List.mem_map] at hp hq
++  case alt =>
++    obtain ⟨⟨a, i⟩, ha, rfl⟩ := hp
++    obtain ⟨⟨b, j⟩, hb, rfl⟩ := hq
++    have h : i = j := h
++    subst h
++    have ha : _ = some a := List.mem_zipIdx_iff_getElem?.mp ha
++    have hb : _ = some b := List.mem_zipIdx_iff_getElem?.mp hb
++    exact congrArg (fun m => (⟨n, i, [.nonterminal m]⟩ : Prod K))
++      (Option.some.inj (ha.symm.trans hb))
++  case star =>
++    rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> first | rfl | cases h
++  all_goals rw [hp, hq]
++
++/-- The production behind a tree derives what the tree reads. -/
++private theorem seq_of_made {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {q : Prod K} {d : Tree T} {u : List T}
++    (h : Made G c kind q d u) : SeqDerives (lower G) q.rhs (u.map kind) := by
++  have hwf := (G3_lower_wf_holds G R.adm.sound.names).1
++  have str : ∀ {m d w}, Valid (lower G) kind m d w → DerivesK (lower G) m (w.map kind) :=
++    fun h => (G1_bridge_holds _ hwf kind _ _).mp ⟨_, h⟩
++  cases h with
++  | cls hk => exact .term hk .nil
++  | nil => exact .nil
++  | one h _ => simpa using SeqDerives.node (str h) .nil
++  | two h₁ h₂ _ => simpa using SeqDerives.node (str h₁) (.node (str h₂) .nil)
++
++/-- A state that can finish with `D` steps to another such state, or
++accepts `D`. -/
++private theorem step_finish {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {w : List T} {D : Tree T}
++    {u : List T} (hD : Valid (lower G) kind (lower G).start D u) {s : State T K}
++    (hf : Finish G c kind D s.stack s.trees (w.drop s.pos)) (hp : Placed (lower G) s.stack) :
++    (∃ s', step c kind w[s.pos]? s = .next s' ∧
++        Finish G c kind D s'.stack s'.trees (w.drop s'.pos)) ∨
++      ∃ v, step c kind w[s.pos]? s = .done (.ok D v) := by
++  have hwf := (G3_lower_wf_holds G R.adm.sound.names).1
++  have hc := (G3c_lower_closed_holds G R.adm.sound.names).mpr
++    ⟨R.adm.sound.start, R.adm.sound.refs⟩
++  obtain ⟨stack, ts, p, g⟩ := s
++  dsimp only at hf hp ⊢
++  rw [← List.head?_drop]
++  generalize hy : w.drop p = y at hf
++  cases hf with
++  | done => exact .inr (step_accept R hD)
++  | @cls cl t x _ _ hk hf =>
++    have hx : w.drop (p + 1) = x := by rw [← List.tail_drop, hy]; rfl
++    exact .inl ⟨⟨_, _, p + 1, none⟩, by simp [step, admits, hk], hx ▸ hf⟩
++  | @close n i r d _ _ _ hb hf =>
++    exact .inl ⟨⟨_, _, p, _⟩, by simp only [step, hb]; rfl, hy ▸ hf⟩
++  | @node n d u x st _ hv hf =>
++    obtain ⟨hn, _⟩ := hp
++    cases ha : admits (first (lower G) n) ((u ++ x).head?.map kind) with
++    | true =>
++      cases hh : (u ++ x).head? with
++      | none => rw [hh] at ha; simp [admits] at ha
++      | some t =>
++        rw [hh] at ha
++        have hk : kind t ∈ first (lower G) n := by simpa [admits] using ha
++        obtain ⟨s, hs, q, hq, hkq, es, he, ho⟩ := expand_opens R hk
++        obtain ⟨s', hs', q', hq', hm⟩ := made_of_valid R hv
++        obtain rfl := Option.some.inj (hs.symm.trans hs')
++        have mem : ∀ {q}, q ∈ s.prods n → q ∈ (lower G).prods := fun h =>
++          mem_prods.mpr ⟨_, (shape_listed hwf).mp hs, h⟩
++        -- The production of the tree and the one the parser opens are one.
++        have h₁ : PredictSpec (lower G) q (some (kind t)) :=
++          .inl ((firstSeq_spec hwf hc R.adm.productive (mem hq)).mp hkq)
++        have h₂ : PredictSpec (lower G) q' (some (kind t)) := by
++          have := predicts_next (seq_of_made R hm)
++            ((lhs_of_mem hq').symm ▸ hn _ (syms_finish R hf))
++          rwa [← List.map_append, List.head?_map, hh] at this
++        have hi : q.alt = q'.alt := by
++          by_contra hne
++          exact R.adm.ll1 q (mem hq) q' (mem hq')
++            ((lhs_of_mem hq).trans (lhs_of_mem hq').symm) hne _ ⟨h₁, h₂⟩
++        obtain rfl := prod_eq hq hq' hi
++        refine .inl ⟨⟨es ++ st, ts, p, none⟩, ?_, ?_⟩
++        · have ha' : admits (c.firstOf n) (some (kind t)) = true := by rw [R.fst]; exact ha
++          simp only [step, Option.map_some, ha', he, ite_true]
++        · dsimp only
++          rw [hy]
++          cases ho with
++          | cls => cases hm with | cls hk => exact .cls hk hf
++          | one =>
++            cases hm with
++            | one h hb => exact .node h (.close (by simpa using hb) (by simpa using hf))
++          | two =>
++            cases hm with
++            | two h h' hb =>
++              rw [List.append_assoc]
++              exact .node h (.node h' (.close (by simpa using hb) (by simpa using hf)))
++    | false =>
++      obtain rfl := reads_nothing R hv ha
++      have hN := (A1_nullable_holds _ hwf n).mpr ((G1_bridge_holds _ hwf kind n []).mp ⟨_, hv⟩)
++      obtain ⟨e, he⟩ := (R.eps kind n).2 hN
++      obtain rfl := U1_unambiguous_holds G R.adm kind n [] _ _ hv ((R.eps kind n).1 e he)
++      have ha' : admits (c.firstOf n) (x.head?.map kind) = false := by rw [R.fst]; exact ha
++      have hN' : c.nullableOf n = true := (R.null n).trans hN
++      obtain ⟨j, hj⟩ := scan_finish R hf 1
++      rw [List.nil_append] at hy ⊢
++      refine .inl ⟨⟨st, d :: ts, p, countDown (some (g.getD j))⟩, ?_, hy ▸ hf⟩
++      cases g <;> simp [step, ha', hN', hj, he]
++
++/-- With fuel above the bound, a run from a state that can finish with `D`
++returns `D`. -/
++private theorem run_finish {T K V : Type} [DecidableEq K] {G : Grammar T K V}
++    {c : Checked T K V} (R : Ready G c) {kind : T → K} {w : List T} {D : Tree T}
++    {u : List T} (hD : Valid (lower G) kind (lower G).start D u) (f : Nat) :
++    ∀ s : State T K, Finish G c kind D s.stack s.trees (w.drop s.pos) →
++      Placed (lower G) s.stack → bound (lower G) kind w s < f →
++      ∃ v, run c kind w f s = .ok D v := by
++  induction f with
++  | zero => intro s _ _ h; exact absurd h (Nat.not_lt_zero _)
++  | succ f ih =>
++    intro s hf hp hb
++    rcases step_finish R hD hf hp with ⟨s', he, hf'⟩ | ⟨v, he⟩
++    · have hm := move_of_step R he
++      have := bound_move R hm rfl
++      simpa only [run, he] using ih s' hf' (placed_move R hm hp) (by omega)
++    · exact ⟨v, by simp only [run, he]⟩
++
++theorem P3_parse_complete_holds : P3_parse_complete := by
++  intro T K V _ G c hc kind w d h
++  have R := ready hc
++  refine run_finish R h _ _ ?_ ?_ (bound_init R kind w)
++  · simp only [State.init, R.lowered, List.drop_zero]
++    simpa using Finish.node (x := []) h .done
++  · simp only [State.init, R.lowered]
++    refine ⟨fun z hz => ?_, trivial⟩
++    cases hz
++    exact ⟨[], ContextFreeGrammar.Derives.refl _⟩
++
+ end Heald
+diff --git a/proofs/heald/axioms-report.txt b/proofs/heald/axioms-report.txt
+index 73fdd62..408b910 100644
+--- a/proofs/heald/axioms-report.txt
++++ b/proofs/heald/axioms-report.txt
+@@ -30,6 +30,11 @@
+ 'Heald.H3_factorHint_sound_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
+ 'Heald.H3k_hint_firstFirst_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
+ 'Heald.U1_unambiguous_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
++'Heald.P2_parse_sound_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
++'Heald.P1_parse_not_stuck_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
++'Heald.P1f_fuel_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
++'Heald.P1p_prefix_not_stuck_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
++'Heald.P3_parse_complete_holds' depends on axioms: [propext, Classical.choice, Quot.sound]
+ 'Heald.Admissible.sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+ 'Heald.Admissible.productive' depends on axioms: [propext, Classical.choice, Quot.sound]
+ 'Heald.Admissible.reachable' depends on axioms: [propext, Classical.choice, Quot.sound]
+diff --git a/proofs/heald/dossier/generated.txt b/proofs/heald/dossier/generated.txt
+index a9e43bb..970a964 100644
+--- a/proofs/heald/dossier/generated.txt
++++ b/proofs/heald/dossier/generated.txt
+@@ -1015,17 +1015,34 @@ Heald.Theorems.Tables Heald.Lowered.WF.eq_1
+ Heald.Theorems.Tables Heald.Lowered.blank.eq_1
+ Heald.Theorems.Tables Heald.Lowered.ids.eq_1
+ Heald.Theorems.Tables Heald.Lowered.prods.eq_1
++Heald.Theorems.Tables Heald.Lowered.rounds.eq_1
++Heald.Theorems.Tables Heald.NullableSpec.congr_simp
+ Heald.Theorems.Tables Heald.PredictSpec.congr_simp
+ Heald.Theorems.Tables Heald.PredictSpec.eq_1
+ Heald.Theorems.Tables Heald.PredictSpec.eq_2
+ Heald.Theorems.Tables Heald.SeqDerives.congr_simp
++Heald.Theorems.Tables Heald.State.init.eq_1
+ Heald.Theorems.Tables Heald.Sym.node?.eq_1
+ Heald.Theorems.Tables Heald.Sym.node?.eq_2
+ Heald.Theorems.Tables Heald.SymNullable.congr_simp
+ Heald.Theorems.Tables Heald.SymNullable.eq_1
+ Heald.Theorems.Tables Heald.SymNullable.eq_2
++Heald.Theorems.Tables Heald.admits.congr_simp
++Heald.Theorems.Tables Heald.admits.eq_1
++Heald.Theorems.Tables Heald.admits.eq_2
++Heald.Theorems.Tables Heald.build._sparseCasesOn_4.else_eq
++Heald.Theorems.Tables Heald.build._sparseCasesOn_5.else_eq
++Heald.Theorems.Tables Heald.build._sparseCasesOn_8.else_eq
++Heald.Theorems.Tables Heald.build._sparseCasesOn_9.else_eq
++Heald.Theorems.Tables Heald.build.eq_1
++Heald.Theorems.Tables Heald.build.eq_2
++Heald.Theorems.Tables Heald.build.eq_3
++Heald.Theorems.Tables Heald.build.eq_4
++Heald.Theorems.Tables Heald.build.eq_5
+ Heald.Theorems.Tables Heald.conflictKind.congr_simp
+ Heald.Theorems.Tables Heald.conflictKind.eq_1
++Heald.Theorems.Tables Heald.countDown._sparseCasesOn_1.else_eq
++Heald.Theorems.Tables Heald.expand.eq_1
+ Heald.Theorems.Tables Heald.factorHint._sparseCasesOn_5.else_eq
+ Heald.Theorems.Tables Heald.firstSeq.eq_1
+ Heald.Theorems.Tables Heald.firstSeq.eq_2
+@@ -1050,6 +1067,19 @@ Heald.Theorems.Tables Heald.leftHeads.eq_2
+ Heald.Theorems.Tables Heald.leftHeads.eq_3
+ Heald.Theorems.Tables Heald.leftHeads.eq_def
+ Heald.Theorems.Tables Heald.predict.eq_1
++Heald.Theorems.Tables Heald.run.eq_1
++Heald.Theorems.Tables Heald.run.eq_2
++Heald.Theorems.Tables Heald.run.eq_def
++Heald.Theorems.Tables Heald.runPrefix._sparseCasesOn_1.else_eq
++Heald.Theorems.Tables Heald.runPrefix.eq_1
++Heald.Theorems.Tables Heald.runPrefix.eq_2
++Heald.Theorems.Tables Heald.runPrefix.eq_def
++Heald.Theorems.Tables Heald.scan.congr_simp
++Heald.Theorems.Tables Heald.scan.eq_1
++Heald.Theorems.Tables Heald.scan.eq_2
++Heald.Theorems.Tables Heald.scan.eq_3
++Heald.Theorems.Tables Heald.scan.eq_4
++Heald.Theorems.Tables Heald.scan.eq_def
+ Heald.Theorems.Tables Heald.seqNullable.eq_1
+ Heald.Theorems.Tables Heald.seqNullable.eq_2
+ Heald.Theorems.Tables Heald.seqNullable.eq_3
+@@ -1058,6 +1088,9 @@ Heald.Theorems.Tables Heald.seqProductive.eq_1
+ Heald.Theorems.Tables Heald.seqProductive.eq_2
+ Heald.Theorems.Tables Heald.seqProductive.eq_3
+ Heald.Theorems.Tables Heald.seqProductive.eq_def
++Heald.Theorems.Tables Heald.step.eq_1
++Heald.Theorems.Tables Heald.step.eq_2
++Heald.Theorems.Tables Heald.step.eq_3
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.FollowSpec.match_1.eq_1
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.FollowSpec.match_1.eq_2
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.FollowSpec.match_1.splitter
+@@ -1080,6 +1113,48 @@ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.Sym.node?.match_1.s
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.SymNullable.match_1.eq_1
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.SymNullable.match_1.eq_2
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.SymNullable.match_1.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.admits.match_1.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.admits.match_1.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.admits.match_1.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.build.match_4.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.build.match_4.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.build.match_4.eq_3
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.build.match_4.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.build.match_4.splitter._sparseCasesOn_3
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.build.match_4.splitter._sparseCasesOn_5
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.build.match_4.splitter._sparseCasesOn_7
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.build.match_8.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.build.match_8.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.build.match_8.eq_3
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.build.match_8.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.build.match_8.splitter._sparseCasesOn_3
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.build.match_8.splitter._sparseCasesOn_5
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_1.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_1.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_1.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_1.splitter._sparseCasesOn_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_3.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_3.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_3.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_5.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_5.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_5.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_7.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_7.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_7.eq_3
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_7.eq_4
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_7.eq_5
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_7.eq_6
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_7.eq_7
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_7.eq_8
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.epsilonStep.match_7.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.expand.match_1.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.expand.match_1.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.expand.match_1.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.expectedNext.match_1.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.expectedNext.match_1.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.expectedNext.match_1.eq_3
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.expectedNext.match_1.splitter
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.factorHint.match_1.eq_1
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.factorHint.match_1.eq_2
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.factorHint.match_1.splitter
+@@ -1093,6 +1168,9 @@ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.factorHint.match_5.
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.factorHint.match_5.splitter
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.factorHint.match_5.splitter._sparseCasesOn_2
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.factorHint.match_5.splitter._sparseCasesOn_4
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.fail.match_1.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.fail.match_1.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.fail.match_1.splitter
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.leads.match_1.eq_1
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.leads.match_1.eq_2
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.leads.match_1.eq_3
+@@ -1105,7 +1183,47 @@ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.leads.match_1.split
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.leads.match_5.eq_1
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.leads.match_5.eq_2
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.leads.match_5.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.readOut.match_1.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.readOut.match_1.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.readOut.match_1.eq_3
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.readOut.match_1.eq_4
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.readOut.match_1.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.run.match_1.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.run.match_1.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.run.match_1.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.run.match_3.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.run.match_3.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.run.match_3.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.runPrefix.match_1.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.runPrefix.match_1.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.runPrefix.match_1.eq_3
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.runPrefix.match_1.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.runPrefix.match_1.splitter._sparseCasesOn_3
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.scan.match_1.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.scan.match_1.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.scan.match_1.eq_3
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.scan.match_1.eq_4
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.scan.match_1.splitter
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.seqNullable.match_1.eq_1
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.seqNullable.match_1.eq_2
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.seqNullable.match_1.eq_3
+ Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.seqNullable.match_1.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_1.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_1.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_1.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_3.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_3.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_3.eq_3
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_3.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_3.splitter._sparseCasesOn_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_3.splitter._sparseCasesOn_4
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_5.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_5.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_5.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_7.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_7.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_7.splitter
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_9.eq_1
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_9.eq_2
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_9.eq_3
++Heald.Theorems.Tables _private.Heald.Theorems.Tables.0.Heald.step.match_9.splitter
+diff --git a/proofs/heald/theorems.txt b/proofs/heald/theorems.txt
+index c92e915..299e3c5 100644
+--- a/proofs/heald/theorems.txt
++++ b/proofs/heald/theorems.txt
+@@ -30,6 +30,11 @@ Heald.H2l_leftRecursion_reported_holds
+ Heald.H3_factorHint_sound_holds
+ Heald.H3k_hint_firstFirst_holds
+ Heald.U1_unambiguous_holds
++Heald.P2_parse_sound_holds
++Heald.P1_parse_not_stuck_holds
++Heald.P1f_fuel_holds
++Heald.P1p_prefix_not_stuck_holds
++Heald.P3_parse_complete_holds
+ Heald.Admissible.sound
+ Heald.Admissible.productive
+ Heald.Admissible.reachable
+diff --git a/proofs/tools/Identity.lean b/proofs/tools/Identity.lean
+index 13b6363..c977427 100644
+--- a/proofs/tools/Identity.lean
++++ b/proofs/tools/Identity.lean
+@@ -206,7 +206,12 @@ def proofModules : List ProofModule :=
+                   (`Heald.H2l_leftRecursion_reported_holds, `Heald.H2l_leftRecursion_reported),
+                   (`Heald.H3_factorHint_sound_holds, `Heald.H3_factorHint_sound),
+                   (`Heald.H3k_hint_firstFirst_holds, `Heald.H3k_hint_firstFirst),
+-                  (`Heald.U1_unambiguous_holds, `Heald.U1_unambiguous)] }]
++                  (`Heald.U1_unambiguous_holds, `Heald.U1_unambiguous),
++                  (`Heald.P2_parse_sound_holds, `Heald.P2_parse_sound),
++                  (`Heald.P1_parse_not_stuck_holds, `Heald.P1_parse_not_stuck),
++                  (`Heald.P1f_fuel_holds, `Heald.P1f_fuel),
++                  (`Heald.P1p_prefix_not_stuck_holds, `Heald.P1p_prefix_not_stuck),
++                  (`Heald.P3_parse_complete_holds, `Heald.P3_parse_complete)] }]
+ 
+ /-- Each listed theorem of a table, with its module and the proposition it proves. -/
+ def listedTheorems (table : List ProofModule) : List (Name × Name × Name) :=
+diff --git a/test/docs/axioms.test.ts b/test/docs/axioms.test.ts
+index 4e5b555..75dc12a 100644
+--- a/test/docs/axioms.test.ts
++++ b/test/docs/axioms.test.ts
+@@ -120,6 +120,11 @@ describe("the required theorems", () => {
+       "Heald.H3_factorHint_sound_holds",
+       "Heald.H3k_hint_firstFirst_holds",
+       "Heald.U1_unambiguous_holds",
++      "Heald.P2_parse_sound_holds",
++      "Heald.P1_parse_not_stuck_holds",
++      "Heald.P1f_fuel_holds",
++      "Heald.P1p_prefix_not_stuck_holds",
++      "Heald.P3_parse_complete_holds",
+       "Heald.Admissible.sound",
+       "Heald.Admissible.productive",
+       "Heald.Admissible.reachable",
+diff --git a/test/docs/fixtures/boundary/parsed/Axioms.json b/test/docs/fixtures/boundary/parsed/Axioms.json
+index ebb139b..2b81055 100644
+--- a/test/docs/fixtures/boundary/parsed/Axioms.json
++++ b/test/docs/fixtures/boundary/parsed/Axioms.json
+@@ -1 +1 @@
+-[{"commands":[{"kind":"Lean.Parser.Command.printAxioms","range":[2,0,2,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[3,0,3,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[4,0,4,35],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[5,0,5,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[6,0,6,42],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[7,0,7,34],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[8,0,8,35],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[9,0,9,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[10,0,10,33],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[11,0,11,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[12,0,12,39],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[13,0,13,39],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[14,0,14,43],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[15,0,15,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[16,0,16,52],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[17,0,17,34],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[18,0,18,34],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[19,0,19,35],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[20,0,20,41],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[21,0,21,46],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[22,0,22,46],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[23,0,23,44],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[24,0,24,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[25,0,25,43],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[26,0,26,42],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[27,0,27,42],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[28,0,28,48],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[29,0,29,52],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[30,0,30,52],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[31,0,31,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[32,0,32,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[33,0,33,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[34,0,34,36],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[35,0,35,41],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[36,0,36,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[37,0,37,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[38,0,38,34],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[39,0,39,36],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[40,0,40,36],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[41,0,41,35],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[42,0,42,36],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[43,0,43,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[44,0,44,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[45,0,45,46],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[46,0,46,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[47,0,47,47],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[48,0,48,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[49,0,49,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[50,0,50,48],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[51,0,51,39],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[52,0,52,38],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[53,0,53,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[54,0,54,48],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[55,0,55,46],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[56,0,56,42],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[57,0,57,42],"variant":"plain"}],"complete":true,"header":{"kind":"Lean.Parser.Module.header","range":[1,0,1,12]},"literals":[],"messages":[],"path":"Heald/Axioms.lean"}]
++[{"commands":[{"kind":"Lean.Parser.Command.printAxioms","range":[2,0,2,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[3,0,3,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[4,0,4,35],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[5,0,5,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[6,0,6,42],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[7,0,7,34],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[8,0,8,35],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[9,0,9,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[10,0,10,33],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[11,0,11,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[12,0,12,39],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[13,0,13,39],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[14,0,14,43],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[15,0,15,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[16,0,16,52],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[17,0,17,34],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[18,0,18,34],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[19,0,19,35],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[20,0,20,41],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[21,0,21,46],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[22,0,22,46],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[23,0,23,44],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[24,0,24,37],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[25,0,25,43],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[26,0,26,42],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[27,0,27,42],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[28,0,28,48],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[29,0,29,52],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[30,0,30,52],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[31,0,31,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[32,0,32,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[33,0,33,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[34,0,34,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[35,0,35,44],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[36,0,36,34],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[37,0,37,46],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[38,0,38,43],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[39,0,39,36],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[40,0,40,41],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[41,0,41,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[42,0,42,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[43,0,43,34],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[44,0,44,36],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[45,0,45,36],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[46,0,46,35],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[47,0,47,36],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[48,0,48,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[49,0,49,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[50,0,50,46],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[51,0,51,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[52,0,52,47],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[53,0,53,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[54,0,54,40],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[55,0,55,48],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[56,0,56,39],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[57,0,57,38],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[58,0,58,45],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[59,0,59,48],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[60,0,60,46],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[61,0,61,42],"variant":"plain"},{"kind":"Lean.Parser.Command.printAxioms","range":[62,0,62,42],"variant":"plain"}],"complete":true,"header":{"kind":"Lean.Parser.Module.header","range":[1,0,1,12]},"literals":[],"messages":[],"path":"Heald/Axioms.lean"}]
+diff --git a/test/docs/fixtures/boundary/parsed/Theorems_Tables.json b/test/docs/fixtures/boundary/parsed/Theorems_Tables.json
+index eb41ec3..a7f96c3 100644
+--- a/test/docs/fixtures/boundary/parsed/Theorems_Tables.json
++++ b/test/docs/fixtures/boundary/parsed/Theorems_Tables.json
+@@ -1 +1 @@
+-[{"commands":[{"kind":"Lean.Parser.Command.namespace","range":[3,0,3,15],"variant":"plain"},{"declaration":"Lean.Parser.Command.theorem","id":[6,16,6,26],"kind":"Lean.Parser.Command.declaration","name":"iterate_eq","range":[5,0,13,38],"value":[8,2,13,38],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[17,16,17,27],"kind":"Lean.Parser.Command.declaration","name":"chain_stops","range":[15,0,46,7],"value":[20,30,46,7],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[49,16,49,27],"kind":"Lean.Parser.Command.declaration","name":"valueAt_map","range":[48,0,62,15],"value":[51,64,62,15],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[65,16,65,30],"kind":"Lean.Parser.Command.declaration","name":"valueAt_absent","range":[64,0,75,13],"value":[67,60,75,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[82,12,82,17],"kind":"Lean.Parser.Command.declaration","name":"Grows","range":[77,0,86,45],"value":[83,59,86,45],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[89,12,89,19],"kind":"Lean.Parser.Command.declaration","name":"roundOf","range":[88,0,91,50],"value":[90,77,91,50],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[94,12,94,19],"kind":"Lean.Parser.Command.declaration","name":"tableOf","range":[93,0,96,48],"value":[95,62,96,48],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[99,16,99,29],"kind":"Lean.Parser.Command.declaration","name":"blank_valueAt","range":[98,0,106,7],"value":[100,32,106,7],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[109,16,109,21],"kind":"Lean.Parser.Command.declaration","name":"fixed","range":[108,0,180,20],"value":[113,53,180,20],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[183,16,183,24],"kind":"Lean.Parser.Command.declaration","name":"table_eq","range":[182,0,188,60],"value":[186,71,188,60],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[191,16,191,22],"kind":"Lean.Parser.Command.declaration","name":"row_eq","range":[190,0,196,30],"value":[194,74,196,30],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[199,16,199,21],"kind":"Lean.Parser.Command.declaration","name":"least","range":[198,0,219,70],"value":[204,53,219,70],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[222,12,222,21],"kind":"Lean.Parser.Command.declaration","name":"kindShape","range":[221,0,230,24],"value":[223,2,230,24],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[233,12,233,20],"kind":"Lean.Parser.Command.declaration","name":"kindForm","range":[232,0,234,54],"value":[233,75,234,54],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[237,16,237,30],"kind":"Lean.Parser.Command.declaration","name":"rules_kindForm","range":[236,0,250,19],"value":[238,49,250,19],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[253,16,253,25],"kind":"Lean.Parser.Command.declaration","name":"mem_prods","range":[252,0,255,40],"value":[254,51,255,40],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[258,16,258,26],"kind":"Lean.Parser.Command.declaration","name":"lhs_of_mem","range":[257,0,264,24],"value":[259,49,264,24],"variant":"declaration"},{"declaration":"Lean.Parser.Command.inductive","kind":"Lean.Parser.Command.declaration","range":[266,0,271,64],"variant":"type"},{"declaration":"Lean.Parser.Command.theorem","id":[274,16,274,27],"kind":"Lean.Parser.Command.declaration","name":"form_of_mem","range":[273,0,284,33],"value":[275,37,284,33],"variant":"declaration"},{"declaration":"Lean.Parser.Command.inductive","kind":"Lean.Parser.Command.declaration","range":[286,0,296,53],"variant":"type"},{"declaration":"Lean.Parser.Command.theorem","id":[299,16,299,28],"kind":"Lean.Parser.Command.declaration","name":"rule_of_prod","range":[298,0,331,37],"value":[305,64,331,37],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[334,16,334,28],"kind":"Lean.Parser.Command.declaration","name":"step_of_prod","range":[333,0,338,82],"value":[337,49,338,82],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[341,16,341,31],"kind":"Lean.Parser.Command.declaration","name":"derives_of_word","range":[340,0,352,71],"value":[342,64,352,71],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[355,16,355,29],"kind":"Lean.Parser.Command.declaration","name":"prod_of_shape","range":[354,0,364,47],"value":[357,61,364,47],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[367,16,367,29],"kind":"Lean.Parser.Command.declaration","name":"word_of_valid","range":[366,0,404,89],"value":[368,90,404,89],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[407,16,407,24],"kind":"Lean.Parser.Command.declaration","name":"word_iff","range":[406,0,418,24],"value":[408,60,418,24],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[421,16,421,26],"kind":"Lean.Parser.Command.declaration","name":"grows_bool","range":[420,0,427,16],"value":[425,51,427,16],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[430,16,430,31],"kind":"Lean.Parser.Command.declaration","name":"seqNullable_iff","range":[429,0,434,53],"value":[431,75,434,53],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[437,16,437,33],"kind":"Lean.Parser.Command.declaration","name":"seqProductive_iff","range":[436,0,443,55],"value":[440,45,443,55],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[446,12,446,23],"kind":"Lean.Parser.Command.declaration","name":"nullableRow","range":[445,0,448,50],"value":[447,58,448,50],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[451,16,451,30],"kind":"Lean.Parser.Command.declaration","name":"nullable_grows","range":[450,0,460,27],"value":[452,88,460,27],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[463,12,463,25],"kind":"Lean.Parser.Command.declaration","name":"productiveRow","range":[462,0,465,52],"value":[464,58,465,52],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[468,16,468,32],"kind":"Lean.Parser.Command.declaration","name":"productive_grows","range":[467,0,477,44],"value":[469,90,477,44],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[480,16,480,27],"kind":"Lean.Parser.Command.declaration","name":"nullable_eq","range":[479,0,481,91],"value":[481,85,481,91],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[484,16,484,29],"kind":"Lean.Parser.Command.declaration","name":"productive_eq","range":[483,0,485,95],"value":[485,89,485,95],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[488,16,488,32],"kind":"Lean.Parser.Command.declaration","name":"nullable_of_prod","range":[487,0,493,40],"value":[490,74,493,40],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[496,16,496,34],"kind":"Lean.Parser.Command.declaration","name":"productive_of_prod","range":[495,0,501,40],"value":[498,80,501,40],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[504,16,504,28],"kind":"Lean.Parser.Command.declaration","name":"nullable_iff","range":[503,0,535,94],"value":[505,66,535,94],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[537,8,537,25],"kind":"Lean.Parser.Command.declaration","name":"A1_nullable_holds","range":[537,0,539,54],"value":[537,40,539,54],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[541,8,541,27],"kind":"Lean.Parser.Command.declaration","name":"A2_productive_holds","range":[541,0,581,82],"value":[541,44,581,82],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[584,16,584,25],"kind":"Lean.Parser.Command.declaration","name":"names_iff","range":[583,0,591,30],"value":[585,77,591,30],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[594,12,594,24],"kind":"Lean.Parser.Command.declaration","name":"reachableRow","range":[593,0,597,59],"value":[595,58,597,59],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[600,16,600,31],"kind":"Lean.Parser.Command.declaration","name":"reachable_grows","range":[599,0,607,47],"value":[601,64,607,47],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[610,16,610,28],"kind":"Lean.Parser.Command.declaration","name":"reachable_eq","range":[609,0,611,77],"value":[611,71,611,77],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[614,16,614,29],"kind":"Lean.Parser.Command.declaration","name":"reachable_row","range":[613,0,624,9],"value":[617,25,624,9],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[627,16,627,26],"kind":"Lean.Parser.Command.declaration","name":"reach_prod","range":[626,0,655,54],"value":[629,52,655,54],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[658,16,658,28],"kind":"Lean.Parser.Command.declaration","name":"prod_of_rule","range":[657,0,699,77],"value":[661,66,699,77],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[701,8,701,27],"kind":"Lean.Parser.Command.declaration","name":"A2r_reachable_holds","range":[701,0,734,29],"value":[701,44,734,29],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[737,16,737,28],"kind":"Lean.Parser.Command.declaration","name":"mem_firstRow","range":[736,0,742,29],"value":[739,72,742,29],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[745,16,745,29],"kind":"Lean.Parser.Command.declaration","name":"firstSeq_mono","range":[744,0,756,18],"value":[748,2,756,18],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[759,12,759,20],"kind":"Lean.Parser.Command.declaration","name":"firstRow","range":[758,0,761,76],"value":[760,66,761,76],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[764,16,764,27],"kind":"Lean.Parser.Command.declaration","name":"first_grows","range":[763,0,770,57],"value":[765,50,770,57],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[773,16,773,24],"kind":"Lean.Parser.Command.declaration","name":"first_eq","range":[772,0,774,61],"value":[774,55,774,61],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[777,16,777,29],"kind":"Lean.Parser.Command.declaration","name":"first_of_prod","range":[776,0,782,36],"value":[779,72,782,36],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[784,8,784,31],"kind":"Lean.Parser.Command.declaration","name":"A3_first_complete_holds","range":[784,0,803,33],"value":[784,52,803,33],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[806,16,806,27],"kind":"Lean.Parser.Command.declaration","name":"second_word","range":[805,0,834,32],"value":[810,20,834,32],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[836,8,836,28],"kind":"Lean.Parser.Command.declaration","name":"A4_first_sound_holds","range":[836,0,870,18],"value":[836,46,870,18],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[875,12,875,20],"kind":"Lean.Parser.Command.declaration","name":"loopForm","range":[872,0,881,70],"value":[875,46,881,70],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[884,16,884,25],"kind":"Lean.Parser.Command.declaration","name":"loop_dead","range":[883,0,895,58],"value":[885,61,895,58],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[897,8,897,40],"kind":"Lean.Parser.Command.declaration","name":"A3n_first_needs_productive_holds","range":[897,0,901,47],"value":[897,70,901,47],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[903,8,903,22],"kind":"Lean.Parser.Command.declaration","name":"I1_index_holds","range":[903,0,909,35],"value":[903,34,909,35],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[912,12,912,17],"kind":"Lean.Parser.Command.declaration","name":"cover","range":[911,0,914,48],"value":[913,22,914,48],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[917,16,917,25],"kind":"Lean.Parser.Command.declaration","name":"mem_cover","range":[916,0,922,28],"value":[918,89,922,28],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[925,12,925,19],"kind":"Lean.Parser.Command.declaration","name":"kindsOf","range":[924,0,930,32],"value":[926,13,930,32],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[933,16,933,27],"kind":"Lean.Parser.Command.declaration","name":"mem_kindsOf","range":[932,0,940,34],"value":[934,71,940,34],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[943,12,943,20],"kind":"Lean.Parser.Command.declaration","name":"itemsRow","range":[942,0,947,81],"value":[944,76,947,81],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[950,16,950,24],"kind":"Lean.Parser.Command.declaration","name":"items_eq","range":[949,0,951,63],"value":[951,57,951,63],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[955,16,955,27],"kind":"Lean.Parser.Command.declaration","name":"rounds_keep","range":[953,0,971,53],"value":[959,40,971,53],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[975,16,975,29],"kind":"Lean.Parser.Command.declaration","name":"kind_itemsSeq","range":[973,0,991,52],"value":[978,2,991,52],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[994,12,994,20],"kind":"Lean.Parser.Command.declaration","name":"labelRow","range":[993,0,998,23],"value":[995,66,998,23],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1001,16,1001,27],"kind":"Lean.Parser.Command.declaration","name":"label_grows","range":[1000,0,1007,40],"value":[1002,50,1007,40],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1010,16,1010,27],"kind":"Lean.Parser.Command.declaration","name":"label_table","range":[1009,0,1036,67],"value":[1011,70,1036,67],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1039,16,1039,30],"kind":"Lean.Parser.Command.declaration","name":"kinds_of_items","range":[1038,0,1064,89],"value":[1040,53,1064,89],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[1068,12,1068,17],"kind":"Lean.Parser.Command.declaration","name":"Shown","range":[1066,0,1069,53],"value":[1068,89,1069,53],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1072,16,1072,30],"kind":"Lean.Parser.Command.declaration","name":"shown_itemsSeq","range":[1071,0,1089,17],"value":[1075,2,1089,17],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1092,16,1092,27],"kind":"Lean.Parser.Command.declaration","name":"shown_items","range":[1091,0,1105,33],"value":[1093,46,1105,33],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1107,8,1107,22],"kind":"Lean.Parser.Command.declaration","name":"A7_items_holds","range":[1107,0,1117,62],"value":[1107,34,1117,62],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[1120,12,1120,21],"kind":"Lean.Parser.Command.declaration","name":"followRow","range":[1119,0,1125,61],"value":[1121,84,1125,61],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1128,16,1128,25],"kind":"Lean.Parser.Command.declaration","name":"follow_eq","range":[1127,0,1129,63],"value":[1129,57,1129,63],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1132,16,1132,25],"kind":"Lean.Parser.Command.declaration","name":"mem_gifts","range":[1131,0,1159,28],"value":[1135,31,1159,28],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1163,16,1163,28],"kind":"Lean.Parser.Command.declaration","name":"mem_followOf","range":[1161,0,1202,47],"value":[1168,2,1202,47],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1205,16,1205,29],"kind":"Lean.Parser.Command.declaration","name":"mem_followRow","range":[1204,0,1222,80],"value":[1210,62,1222,80],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1225,16,1225,28],"kind":"Lean.Parser.Command.declaration","name":"follow_grows","range":[1224,0,1232,79],"value":[1226,60,1232,79],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1235,16,1235,26],"kind":"Lean.Parser.Command.declaration","name":"mem_follow","range":[1234,0,1243,21],"value":[1240,69,1243,21],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[1247,12,1247,18],"kind":"Lean.Parser.Command.declaration","name":"Begins","range":[1245,0,1251,95],"value":[1248,40,1251,95],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1254,16,1254,27],"kind":"Lean.Parser.Command.declaration","name":"begins_back","range":[1253,0,1261,90],"value":[1259,2,1261,90],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1265,16,1265,33],"kind":"Lean.Parser.Command.declaration","name":"prod_of_rule_form","range":[1263,0,1311,45],"value":[1271,55,1311,45],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1314,16,1314,27],"kind":"Lean.Parser.Command.declaration","name":"begins_rule","range":[1313,0,1338,86],"value":[1317,44,1338,86],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1341,16,1341,33],"kind":"Lean.Parser.Command.declaration","name":"listed_of_derives","range":[1340,0,1356,95],"value":[1344,69,1356,95],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1359,16,1359,27],"kind":"Lean.Parser.Command.declaration","name":"split_three","range":[1358,0,1375,51],"value":[1362,74,1375,51],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1379,16,1379,30],"kind":"Lean.Parser.Command.declaration","name":"follow_in_prod","range":[1377,0,1414,31],"value":[1384,51,1414,31],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1417,16,1417,26],"kind":"Lean.Parser.Command.declaration","name":"step_parts","range":[1416,0,1425,46],"value":[1421,57,1425,46],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1428,16,1428,33],"kind":"Lean.Parser.Command.declaration","name":"follow_of_derives","range":[1427,0,1448,62],"value":[1431,79,1448,62],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1452,16,1452,28],"kind":"Lean.Parser.Command.declaration","name":"word_of_form","range":[1450,0,1465,54],"value":[1456,2,1465,54],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1468,16,1468,37],"kind":"Lean.Parser.Command.declaration","name":"followSpec_of_context","range":[1467,0,1480,59],"value":[1473,53,1480,59],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1484,16,1484,34],"kind":"Lean.Parser.Command.declaration","name":"followSpec_inherit","range":[1482,0,1505,77],"value":[1488,94,1505,77],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1507,8,1507,23],"kind":"Lean.Parser.Command.declaration","name":"A5_follow_holds","range":[1507,0,1569,61],"value":[1507,36,1569,61],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1571,8,1571,29],"kind":"Lean.Parser.Command.declaration","name":"I2_repeat_stops_holds","range":[1571,0,1583,66],"value":[1571,48,1583,66],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1586,16,1586,29],"kind":"Lean.Parser.Command.declaration","name":"mem_leftHeads","range":[1585,0,1619,96],"value":[1589,2,1619,96],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1622,16,1622,31],"kind":"Lean.Parser.Command.declaration","name":"mem_leftCallsOf","range":[1621,0,1635,49],"value":[1623,72,1635,49],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1638,16,1638,31],"kind":"Lean.Parser.Command.declaration","name":"listed_of_calls","range":[1637,0,1642,51],"value":[1639,38,1642,51],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[1645,12,1645,20],"kind":"Lean.Parser.Command.declaration","name":"reachRow","range":[1644,0,1647,78],"value":[1646,76,1647,78],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1649,16,1649,28],"kind":"Lean.Parser.Command.declaration","name":"mem_reachRow","range":[1649,0,1659,33],"value":[1651,68,1659,33],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1661,16,1661,27],"kind":"Lean.Parser.Command.declaration","name":"reach_grows","range":[1661,0,1667,35],"value":[1662,55,1667,35],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1670,16,1670,29],"kind":"Lean.Parser.Command.declaration","name":"mem_leftReach","range":[1669,0,1688,42],"value":[1671,89,1688,42],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1691,16,1691,28],"kind":"Lean.Parser.Command.declaration","name":"chainTo_snoc","range":[1690,0,1694,61],"value":[1693,2,1694,61],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1696,16,1696,35],"kind":"Lean.Parser.Command.declaration","name":"transGen_of_chainTo","range":[1696,0,1699,63],"value":[1698,2,1699,63],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[1703,12,1703,17],"kind":"Lean.Parser.Command.declaration","name":"Trail","range":[1701,0,1704,87],"value":[1703,88,1704,87],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1706,16,1706,26],"kind":"Lean.Parser.Command.declaration","name":"trail_step","range":[1706,0,1712,42],"value":[1707,70,1712,42],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1716,16,1716,26],"kind":"Lean.Parser.Command.declaration","name":"mem_firsts","range":[1714,0,1749,27],"value":[1719,83,1749,27],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[1752,12,1752,19],"kind":"Lean.Parser.Command.declaration","name":"stepsOf","range":[1751,0,1756,58],"value":[1753,57,1756,58],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1758,16,1758,27],"kind":"Lean.Parser.Command.declaration","name":"mem_stepsOf","range":[1758,0,1771,74],"value":[1761,75,1771,74],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[1774,12,1774,18],"kind":"Lean.Parser.Command.declaration","name":"nextOf","range":[1773,0,1778,81],"value":[1774,90,1778,81],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1780,16,1780,29],"kind":"Lean.Parser.Command.declaration","name":"of_mem_nextOf","range":[1780,0,1786,58],"value":[1781,95,1786,58],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1788,16,1788,27],"kind":"Lean.Parser.Command.declaration","name":"head_nextOf","range":[1788,0,1797,65],"value":[1790,38,1797,65],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1800,16,1800,23],"kind":"Lean.Parser.Command.declaration","name":"go_succ","range":[1799,0,1806,84],"value":[1806,78,1806,84],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1809,16,1809,24],"kind":"Lean.Parser.Command.declaration","name":"go_sound","range":[1808,0,1827,35],"value":[1815,2,1827,35],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[1830,12,1830,16],"kind":"Lean.Parser.Command.declaration","name":"Kept","range":[1829,0,1832,83],"value":[1831,32,1832,83],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1835,16,1835,27],"kind":"Lean.Parser.Command.declaration","name":"go_complete","range":[1834,0,1900,34],"value":[1840,2,1900,34],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1902,16,1902,35],"kind":"Lean.Parser.Command.declaration","name":"shortestCycle_sound","range":[1902,0,1909,10],"value":[1904,53,1909,10],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1911,16,1911,38],"kind":"Lean.Parser.Command.declaration","name":"shortestCycle_complete","range":[1911,0,1920,31],"value":[1913,49,1920,31],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1923,16,1923,30],"kind":"Lean.Parser.Command.declaration","name":"mem_leftCycles","range":[1922,0,1939,64],"value":[1926,83,1939,64],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1941,8,1941,34],"kind":"Lean.Parser.Command.declaration","name":"A6s_leftCycles_sound_holds","range":[1941,0,1945,9],"value":[1941,58,1945,9],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1947,8,1947,34],"kind":"Lean.Parser.Command.declaration","name":"A6c_leftCycles_cover_holds","range":[1947,0,1960,89],"value":[1947,58,1960,89],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1962,8,1962,32],"kind":"Lean.Parser.Command.declaration","name":"A6_leftCycles_none_holds","range":[1962,0,1973,55],"value":[1962,54,1973,55],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1976,16,1976,28],"kind":"Lean.Parser.Command.declaration","name":"shape_listed","range":[1975,0,1989,34],"value":[1977,75,1989,34],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1992,16,1992,24],"kind":"Lean.Parser.Command.declaration","name":"same_row","range":[1991,0,1998,30],"value":[1994,57,1998,30],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2001,16,2001,32],"kind":"Lean.Parser.Command.declaration","name":"seqNullable_spec","range":[2000,0,2016,22],"value":[2003,2,2016,22],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2020,16,2020,29],"kind":"Lean.Parser.Command.declaration","name":"firstSeq_spec","range":[2018,0,2071,29],"value":[2022,81,2071,29],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2074,16,2074,27],"kind":"Lean.Parser.Command.declaration","name":"mem_predict","range":[2073,0,2085,60],"value":[2076,74,2085,60],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2088,16,2088,31],"kind":"Lean.Parser.Command.declaration","name":"mem_conflictsOf","range":[2087,0,2106,51],"value":[2096,55,2106,51],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2110,16,2110,28],"kind":"Lean.Parser.Command.declaration","name":"lower_parent","range":[2108,0,2176,73],"value":[2117,45,2176,73],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2179,16,2179,29],"kind":"Lean.Parser.Command.declaration","name":"parent_listed","range":[2178,0,2185,76],"value":[2180,92,2185,76],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2188,16,2188,24],"kind":"Lean.Parser.Command.declaration","name":"ref_root","range":[2187,0,2192,13],"value":[2189,76,2192,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[2195,12,2195,22],"kind":"Lean.Parser.Command.declaration","name":"nameFaults","range":[2194,0,2204,73],"value":[2195,93,2204,73],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[2207,12,2207,27],"kind":"Lean.Parser.Command.declaration","name":"structureFaults","range":[2206,0,2215,47],"value":[2208,21,2215,47],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2218,16,2218,24],"kind":"Lean.Parser.Command.declaration","name":"check_eq","range":[2217,0,2223,36],"value":[2223,30,2223,36],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2225,16,2225,30],"kind":"Lean.Parser.Command.declaration","name":"mem_nameFaults","range":[2225,0,2258,39],"value":[2232,62,2258,39],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2261,16,2261,27],"kind":"Lean.Parser.Command.declaration","name":"names_sound","range":[2260,0,2286,41],"value":[2262,37,2286,41],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2289,16,2289,26],"kind":"Lean.Parser.Command.declaration","name":"sound_form","range":[2288,0,2291,93],"value":[2290,57,2291,93],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2293,16,2293,35],"kind":"Lean.Parser.Command.declaration","name":"mem_structureFaults","range":[2293,0,2317,75],"value":[2299,57,2317,75],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2320,16,2320,29],"kind":"Lean.Parser.Command.declaration","name":"dead_reported","range":[2319,0,2336,58],"value":[2324,2,2336,58],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2338,16,2338,24],"kind":"Lean.Parser.Command.declaration","name":"dead_iff","range":[2338,0,2340,42],"value":[2339,65,2340,42],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2343,16,2343,31],"kind":"Lean.Parser.Command.declaration","name":"structure_sound","range":[2342,0,2363,31],"value":[2346,59,2363,31],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2366,16,2366,27],"kind":"Lean.Parser.Command.declaration","name":"check_error","range":[2365,0,2382,36],"value":[2369,81,2382,36],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2384,16,2384,24],"kind":"Lean.Parser.Command.declaration","name":"check_ok","range":[2384,0,2398,69],"value":[2386,70,2398,69],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2401,16,2401,33],"kind":"Lean.Parser.Command.declaration","name":"conflict_reported","range":[2400,0,2410,33],"value":[2405,85,2410,33],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2412,8,2412,25],"kind":"Lean.Parser.Command.declaration","name":"H1_check_ok_holds","range":[2412,0,2439,18],"value":[2412,40,2439,18],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2441,8,2441,31],"kind":"Lean.Parser.Command.declaration","name":"H1l_check_lowered_holds","range":[2441,0,2443,26],"value":[2441,52,2443,26],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2445,8,2445,30],"kind":"Lean.Parser.Command.declaration","name":"H1c_check_closed_holds","range":[2445,0,2448,47],"value":[2445,50,2448,47],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2450,8,2450,30],"kind":"Lean.Parser.Command.declaration","name":"H2_refusals_hold_holds","range":[2450,0,2476,82],"value":[2450,50,2476,82],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2478,8,2478,36],"kind":"Lean.Parser.Command.declaration","name":"H2c_conflicts_complete_holds","range":[2478,0,2488,63],"value":[2478,62,2488,63],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2491,16,2491,30],"kind":"Lean.Parser.Command.declaration","name":"structure_kept","range":[2490,0,2498,27],"value":[2493,42,2498,27],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2500,8,2500,40],"kind":"Lean.Parser.Command.declaration","name":"H2n_nonproductive_complete_holds","range":[2500,0,2503,43],"value":[2500,70,2503,43],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2505,8,2505,40],"kind":"Lean.Parser.Command.declaration","name":"H2l_leftRecursion_reported_holds","range":[2505,0,2507,80],"value":[2505,70,2507,80],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2510,16,2510,27],"kind":"Lean.Parser.Command.declaration","name":"leads_sound","range":[2509,0,2521,13],"value":[2512,2,2521,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2524,16,2524,26],"kind":"Lean.Parser.Command.declaration","name":"hint_parts","range":[2523,0,2544,11],"value":[2528,62,2544,11],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2546,16,2546,32],"kind":"Lean.Parser.Command.declaration","name":"not_nullable_sym","range":[2546,0,2553,33],"value":[2547,92,2553,33],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2555,8,2555,33],"kind":"Lean.Parser.Command.declaration","name":"H3_factorHint_sound_holds","range":[2555,0,2558,65],"value":[2555,56,2558,65],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2561,16,2561,29],"kind":"Lean.Parser.Command.declaration","name":"lead_nullable","range":[2560,0,2589,16],"value":[2563,40,2589,16],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2591,8,2591,33],"kind":"Lean.Parser.Command.declaration","name":"H3k_hint_firstFirst_holds","range":[2591,0,2613,56],"value":[2591,56,2613,56],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2617,16,2617,27],"kind":"Lean.Parser.Command.declaration","name":"lower_named","range":[2615,0,2683,49],"value":[2623,82,2683,49],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2686,16,2686,29],"kind":"Lean.Parser.Command.declaration","name":"all_reachable","range":[2685,0,2693,45],"value":[2687,90,2693,45],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[2696,12,2696,18],"kind":"Lean.Parser.Command.declaration","name":"Before","range":[2695,0,2699,70],"value":[2697,24,2699,70],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2701,16,2701,32],"kind":"Lean.Parser.Command.declaration","name":"follow_of_before","range":[2701,0,2704,31],"value":[2703,2,2704,31],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2707,16,2707,27],"kind":"Lean.Parser.Command.declaration","name":"before_step","range":[2706,0,2719,16],"value":[2712,67,2719,16],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2721,16,2721,26],"kind":"Lean.Parser.Command.declaration","name":"before_one","range":[2721,0,2728,18],"value":[2723,42,2728,18],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2730,16,2730,27],"kind":"Lean.Parser.Command.declaration","name":"before_left","range":[2730,0,2738,18],"value":[2732,86,2738,18],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2740,16,2740,28],"kind":"Lean.Parser.Command.declaration","name":"before_right","range":[2740,0,2748,23],"value":[2742,79,2748,23],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2751,16,2751,29],"kind":"Lean.Parser.Command.declaration","name":"predicts_next","range":[2750,0,2760,39],"value":[2753,35,2760,39],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2763,16,2763,27],"kind":"Lean.Parser.Command.declaration","name":"tree_unique","range":[2762,0,2879,63],"value":[2768,24,2879,63],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2881,8,2881,28],"kind":"Lean.Parser.Command.declaration","name":"U1_unambiguous_holds","range":[2881,0,2898,78],"value":[2881,46,2898,78],"variant":"declaration"},{"kind":"Lean.Parser.Command.end","range":[2900,0,2900,9],"variant":"plain"}],"complete":true,"header":{"kind":"Lean.Parser.Module.header","range":[1,0,1,28]},"literals":[],"messages":[],"path":"Heald/Theorems/Tables.lean"}]
++[{"commands":[{"kind":"Lean.Parser.Command.namespace","range":[3,0,3,15],"variant":"plain"},{"declaration":"Lean.Parser.Command.theorem","id":[6,16,6,26],"kind":"Lean.Parser.Command.declaration","name":"iterate_eq","range":[5,0,13,38],"value":[8,2,13,38],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[17,16,17,27],"kind":"Lean.Parser.Command.declaration","name":"chain_stops","range":[15,0,46,7],"value":[20,30,46,7],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[49,16,49,27],"kind":"Lean.Parser.Command.declaration","name":"valueAt_map","range":[48,0,62,15],"value":[51,64,62,15],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[65,16,65,30],"kind":"Lean.Parser.Command.declaration","name":"valueAt_absent","range":[64,0,75,13],"value":[67,60,75,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[82,12,82,17],"kind":"Lean.Parser.Command.declaration","name":"Grows","range":[77,0,86,45],"value":[83,59,86,45],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[89,12,89,19],"kind":"Lean.Parser.Command.declaration","name":"roundOf","range":[88,0,91,50],"value":[90,77,91,50],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[94,12,94,19],"kind":"Lean.Parser.Command.declaration","name":"tableOf","range":[93,0,96,48],"value":[95,62,96,48],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[99,16,99,29],"kind":"Lean.Parser.Command.declaration","name":"blank_valueAt","range":[98,0,106,7],"value":[100,32,106,7],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[109,16,109,21],"kind":"Lean.Parser.Command.declaration","name":"fixed","range":[108,0,180,20],"value":[113,53,180,20],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[183,16,183,24],"kind":"Lean.Parser.Command.declaration","name":"table_eq","range":[182,0,188,60],"value":[186,71,188,60],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[191,16,191,22],"kind":"Lean.Parser.Command.declaration","name":"row_eq","range":[190,0,196,30],"value":[194,74,196,30],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[199,16,199,21],"kind":"Lean.Parser.Command.declaration","name":"least","range":[198,0,219,70],"value":[204,53,219,70],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[222,12,222,21],"kind":"Lean.Parser.Command.declaration","name":"kindShape","range":[221,0,230,24],"value":[223,2,230,24],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[233,12,233,20],"kind":"Lean.Parser.Command.declaration","name":"kindForm","range":[232,0,234,54],"value":[233,75,234,54],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[237,16,237,30],"kind":"Lean.Parser.Command.declaration","name":"rules_kindForm","range":[236,0,250,19],"value":[238,49,250,19],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[253,16,253,25],"kind":"Lean.Parser.Command.declaration","name":"mem_prods","range":[252,0,255,40],"value":[254,51,255,40],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[258,16,258,26],"kind":"Lean.Parser.Command.declaration","name":"lhs_of_mem","range":[257,0,264,24],"value":[259,49,264,24],"variant":"declaration"},{"declaration":"Lean.Parser.Command.inductive","kind":"Lean.Parser.Command.declaration","range":[266,0,271,64],"variant":"type"},{"declaration":"Lean.Parser.Command.theorem","id":[274,16,274,27],"kind":"Lean.Parser.Command.declaration","name":"form_of_mem","range":[273,0,284,33],"value":[275,37,284,33],"variant":"declaration"},{"declaration":"Lean.Parser.Command.inductive","kind":"Lean.Parser.Command.declaration","range":[286,0,296,53],"variant":"type"},{"declaration":"Lean.Parser.Command.theorem","id":[299,16,299,28],"kind":"Lean.Parser.Command.declaration","name":"rule_of_prod","range":[298,0,331,37],"value":[305,64,331,37],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[334,16,334,28],"kind":"Lean.Parser.Command.declaration","name":"step_of_prod","range":[333,0,338,82],"value":[337,49,338,82],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[341,16,341,31],"kind":"Lean.Parser.Command.declaration","name":"derives_of_word","range":[340,0,352,71],"value":[342,64,352,71],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[355,16,355,29],"kind":"Lean.Parser.Command.declaration","name":"prod_of_shape","range":[354,0,364,47],"value":[357,61,364,47],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[367,16,367,29],"kind":"Lean.Parser.Command.declaration","name":"word_of_valid","range":[366,0,404,89],"value":[368,90,404,89],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[407,16,407,24],"kind":"Lean.Parser.Command.declaration","name":"word_iff","range":[406,0,418,24],"value":[408,60,418,24],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[421,16,421,26],"kind":"Lean.Parser.Command.declaration","name":"grows_bool","range":[420,0,427,16],"value":[425,51,427,16],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[430,16,430,31],"kind":"Lean.Parser.Command.declaration","name":"seqNullable_iff","range":[429,0,434,53],"value":[431,75,434,53],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[437,16,437,33],"kind":"Lean.Parser.Command.declaration","name":"seqProductive_iff","range":[436,0,443,55],"value":[440,45,443,55],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[446,12,446,23],"kind":"Lean.Parser.Command.declaration","name":"nullableRow","range":[445,0,448,50],"value":[447,58,448,50],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[451,16,451,30],"kind":"Lean.Parser.Command.declaration","name":"nullable_grows","range":[450,0,460,27],"value":[452,88,460,27],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[463,12,463,25],"kind":"Lean.Parser.Command.declaration","name":"productiveRow","range":[462,0,465,52],"value":[464,58,465,52],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[468,16,468,32],"kind":"Lean.Parser.Command.declaration","name":"productive_grows","range":[467,0,477,44],"value":[469,90,477,44],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[480,16,480,27],"kind":"Lean.Parser.Command.declaration","name":"nullable_eq","range":[479,0,481,91],"value":[481,85,481,91],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[484,16,484,29],"kind":"Lean.Parser.Command.declaration","name":"productive_eq","range":[483,0,485,95],"value":[485,89,485,95],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[488,16,488,32],"kind":"Lean.Parser.Command.declaration","name":"nullable_of_prod","range":[487,0,493,40],"value":[490,74,493,40],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[496,16,496,34],"kind":"Lean.Parser.Command.declaration","name":"productive_of_prod","range":[495,0,501,40],"value":[498,80,501,40],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[504,16,504,28],"kind":"Lean.Parser.Command.declaration","name":"nullable_iff","range":[503,0,535,94],"value":[505,66,535,94],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[537,8,537,25],"kind":"Lean.Parser.Command.declaration","name":"A1_nullable_holds","range":[537,0,539,54],"value":[537,40,539,54],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[541,8,541,27],"kind":"Lean.Parser.Command.declaration","name":"A2_productive_holds","range":[541,0,581,82],"value":[541,44,581,82],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[584,16,584,25],"kind":"Lean.Parser.Command.declaration","name":"names_iff","range":[583,0,591,30],"value":[585,77,591,30],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[594,12,594,24],"kind":"Lean.Parser.Command.declaration","name":"reachableRow","range":[593,0,597,59],"value":[595,58,597,59],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[600,16,600,31],"kind":"Lean.Parser.Command.declaration","name":"reachable_grows","range":[599,0,607,47],"value":[601,64,607,47],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[610,16,610,28],"kind":"Lean.Parser.Command.declaration","name":"reachable_eq","range":[609,0,611,77],"value":[611,71,611,77],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[614,16,614,29],"kind":"Lean.Parser.Command.declaration","name":"reachable_row","range":[613,0,624,9],"value":[617,25,624,9],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[627,16,627,26],"kind":"Lean.Parser.Command.declaration","name":"reach_prod","range":[626,0,655,54],"value":[629,52,655,54],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[658,16,658,28],"kind":"Lean.Parser.Command.declaration","name":"prod_of_rule","range":[657,0,699,77],"value":[661,66,699,77],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[701,8,701,27],"kind":"Lean.Parser.Command.declaration","name":"A2r_reachable_holds","range":[701,0,734,29],"value":[701,44,734,29],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[737,16,737,28],"kind":"Lean.Parser.Command.declaration","name":"mem_firstRow","range":[736,0,742,29],"value":[739,72,742,29],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[745,16,745,29],"kind":"Lean.Parser.Command.declaration","name":"firstSeq_mono","range":[744,0,756,18],"value":[748,2,756,18],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[759,12,759,20],"kind":"Lean.Parser.Command.declaration","name":"firstRow","range":[758,0,761,76],"value":[760,66,761,76],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[764,16,764,27],"kind":"Lean.Parser.Command.declaration","name":"first_grows","range":[763,0,770,57],"value":[765,50,770,57],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[773,16,773,24],"kind":"Lean.Parser.Command.declaration","name":"first_eq","range":[772,0,774,61],"value":[774,55,774,61],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[777,16,777,29],"kind":"Lean.Parser.Command.declaration","name":"first_of_prod","range":[776,0,782,36],"value":[779,72,782,36],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[784,8,784,31],"kind":"Lean.Parser.Command.declaration","name":"A3_first_complete_holds","range":[784,0,803,33],"value":[784,52,803,33],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[806,16,806,27],"kind":"Lean.Parser.Command.declaration","name":"second_word","range":[805,0,834,32],"value":[810,20,834,32],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[836,8,836,28],"kind":"Lean.Parser.Command.declaration","name":"A4_first_sound_holds","range":[836,0,870,18],"value":[836,46,870,18],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[875,12,875,20],"kind":"Lean.Parser.Command.declaration","name":"loopForm","range":[872,0,881,70],"value":[875,46,881,70],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[884,16,884,25],"kind":"Lean.Parser.Command.declaration","name":"loop_dead","range":[883,0,895,58],"value":[885,61,895,58],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[897,8,897,40],"kind":"Lean.Parser.Command.declaration","name":"A3n_first_needs_productive_holds","range":[897,0,901,47],"value":[897,70,901,47],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[903,8,903,22],"kind":"Lean.Parser.Command.declaration","name":"I1_index_holds","range":[903,0,909,35],"value":[903,34,909,35],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[912,12,912,17],"kind":"Lean.Parser.Command.declaration","name":"cover","range":[911,0,914,48],"value":[913,22,914,48],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[917,16,917,25],"kind":"Lean.Parser.Command.declaration","name":"mem_cover","range":[916,0,922,28],"value":[918,89,922,28],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[925,12,925,19],"kind":"Lean.Parser.Command.declaration","name":"kindsOf","range":[924,0,930,32],"value":[926,13,930,32],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[933,16,933,27],"kind":"Lean.Parser.Command.declaration","name":"mem_kindsOf","range":[932,0,940,34],"value":[934,71,940,34],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[943,12,943,20],"kind":"Lean.Parser.Command.declaration","name":"itemsRow","range":[942,0,947,81],"value":[944,76,947,81],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[950,16,950,24],"kind":"Lean.Parser.Command.declaration","name":"items_eq","range":[949,0,951,63],"value":[951,57,951,63],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[955,16,955,27],"kind":"Lean.Parser.Command.declaration","name":"rounds_keep","range":[953,0,971,53],"value":[959,40,971,53],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[975,16,975,29],"kind":"Lean.Parser.Command.declaration","name":"kind_itemsSeq","range":[973,0,991,52],"value":[978,2,991,52],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[994,12,994,20],"kind":"Lean.Parser.Command.declaration","name":"labelRow","range":[993,0,998,23],"value":[995,66,998,23],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1001,16,1001,27],"kind":"Lean.Parser.Command.declaration","name":"label_grows","range":[1000,0,1007,40],"value":[1002,50,1007,40],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1010,16,1010,27],"kind":"Lean.Parser.Command.declaration","name":"label_table","range":[1009,0,1036,67],"value":[1011,70,1036,67],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1039,16,1039,30],"kind":"Lean.Parser.Command.declaration","name":"kinds_of_items","range":[1038,0,1064,89],"value":[1040,53,1064,89],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[1068,12,1068,17],"kind":"Lean.Parser.Command.declaration","name":"Shown","range":[1066,0,1069,53],"value":[1068,89,1069,53],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1072,16,1072,30],"kind":"Lean.Parser.Command.declaration","name":"shown_itemsSeq","range":[1071,0,1089,17],"value":[1075,2,1089,17],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1092,16,1092,27],"kind":"Lean.Parser.Command.declaration","name":"shown_items","range":[1091,0,1105,33],"value":[1093,46,1105,33],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1107,8,1107,22],"kind":"Lean.Parser.Command.declaration","name":"A7_items_holds","range":[1107,0,1117,62],"value":[1107,34,1117,62],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[1120,12,1120,21],"kind":"Lean.Parser.Command.declaration","name":"followRow","range":[1119,0,1125,61],"value":[1121,84,1125,61],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1128,16,1128,25],"kind":"Lean.Parser.Command.declaration","name":"follow_eq","range":[1127,0,1129,63],"value":[1129,57,1129,63],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1132,16,1132,25],"kind":"Lean.Parser.Command.declaration","name":"mem_gifts","range":[1131,0,1159,28],"value":[1135,31,1159,28],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1163,16,1163,28],"kind":"Lean.Parser.Command.declaration","name":"mem_followOf","range":[1161,0,1202,47],"value":[1168,2,1202,47],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1205,16,1205,29],"kind":"Lean.Parser.Command.declaration","name":"mem_followRow","range":[1204,0,1222,80],"value":[1210,62,1222,80],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1225,16,1225,28],"kind":"Lean.Parser.Command.declaration","name":"follow_grows","range":[1224,0,1232,79],"value":[1226,60,1232,79],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1235,16,1235,26],"kind":"Lean.Parser.Command.declaration","name":"mem_follow","range":[1234,0,1243,21],"value":[1240,69,1243,21],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[1247,12,1247,18],"kind":"Lean.Parser.Command.declaration","name":"Begins","range":[1245,0,1251,95],"value":[1248,40,1251,95],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1254,16,1254,27],"kind":"Lean.Parser.Command.declaration","name":"begins_back","range":[1253,0,1261,90],"value":[1259,2,1261,90],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1265,16,1265,33],"kind":"Lean.Parser.Command.declaration","name":"prod_of_rule_form","range":[1263,0,1311,45],"value":[1271,55,1311,45],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1314,16,1314,27],"kind":"Lean.Parser.Command.declaration","name":"begins_rule","range":[1313,0,1338,86],"value":[1317,44,1338,86],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1341,16,1341,33],"kind":"Lean.Parser.Command.declaration","name":"listed_of_derives","range":[1340,0,1356,95],"value":[1344,69,1356,95],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1359,16,1359,27],"kind":"Lean.Parser.Command.declaration","name":"split_three","range":[1358,0,1375,51],"value":[1362,74,1375,51],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1379,16,1379,30],"kind":"Lean.Parser.Command.declaration","name":"follow_in_prod","range":[1377,0,1414,31],"value":[1384,51,1414,31],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1417,16,1417,26],"kind":"Lean.Parser.Command.declaration","name":"step_parts","range":[1416,0,1425,46],"value":[1421,57,1425,46],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1428,16,1428,33],"kind":"Lean.Parser.Command.declaration","name":"follow_of_derives","range":[1427,0,1448,62],"value":[1431,79,1448,62],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1452,16,1452,28],"kind":"Lean.Parser.Command.declaration","name":"word_of_form","range":[1450,0,1465,54],"value":[1456,2,1465,54],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1468,16,1468,37],"kind":"Lean.Parser.Command.declaration","name":"followSpec_of_context","range":[1467,0,1480,59],"value":[1473,53,1480,59],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1484,16,1484,34],"kind":"Lean.Parser.Command.declaration","name":"followSpec_inherit","range":[1482,0,1505,77],"value":[1488,94,1505,77],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1507,8,1507,23],"kind":"Lean.Parser.Command.declaration","name":"A5_follow_holds","range":[1507,0,1569,61],"value":[1507,36,1569,61],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1571,8,1571,29],"kind":"Lean.Parser.Command.declaration","name":"I2_repeat_stops_holds","range":[1571,0,1583,66],"value":[1571,48,1583,66],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1586,16,1586,29],"kind":"Lean.Parser.Command.declaration","name":"mem_leftHeads","range":[1585,0,1619,96],"value":[1589,2,1619,96],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1622,16,1622,31],"kind":"Lean.Parser.Command.declaration","name":"mem_leftCallsOf","range":[1621,0,1635,49],"value":[1623,72,1635,49],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1638,16,1638,31],"kind":"Lean.Parser.Command.declaration","name":"listed_of_calls","range":[1637,0,1642,51],"value":[1639,38,1642,51],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[1645,12,1645,20],"kind":"Lean.Parser.Command.declaration","name":"reachRow","range":[1644,0,1647,78],"value":[1646,76,1647,78],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1649,16,1649,28],"kind":"Lean.Parser.Command.declaration","name":"mem_reachRow","range":[1649,0,1659,33],"value":[1651,68,1659,33],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1661,16,1661,27],"kind":"Lean.Parser.Command.declaration","name":"reach_grows","range":[1661,0,1667,35],"value":[1662,55,1667,35],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1670,16,1670,29],"kind":"Lean.Parser.Command.declaration","name":"mem_leftReach","range":[1669,0,1688,42],"value":[1671,89,1688,42],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1691,16,1691,28],"kind":"Lean.Parser.Command.declaration","name":"chainTo_snoc","range":[1690,0,1694,61],"value":[1693,2,1694,61],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1696,16,1696,35],"kind":"Lean.Parser.Command.declaration","name":"transGen_of_chainTo","range":[1696,0,1699,63],"value":[1698,2,1699,63],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[1703,12,1703,17],"kind":"Lean.Parser.Command.declaration","name":"Trail","range":[1701,0,1704,87],"value":[1703,88,1704,87],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1706,16,1706,26],"kind":"Lean.Parser.Command.declaration","name":"trail_step","range":[1706,0,1712,42],"value":[1707,70,1712,42],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1716,16,1716,26],"kind":"Lean.Parser.Command.declaration","name":"mem_firsts","range":[1714,0,1749,27],"value":[1719,83,1749,27],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[1752,12,1752,19],"kind":"Lean.Parser.Command.declaration","name":"stepsOf","range":[1751,0,1756,58],"value":[1753,57,1756,58],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1758,16,1758,27],"kind":"Lean.Parser.Command.declaration","name":"mem_stepsOf","range":[1758,0,1771,74],"value":[1761,75,1771,74],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[1774,12,1774,18],"kind":"Lean.Parser.Command.declaration","name":"nextOf","range":[1773,0,1778,81],"value":[1774,90,1778,81],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1780,16,1780,29],"kind":"Lean.Parser.Command.declaration","name":"of_mem_nextOf","range":[1780,0,1786,58],"value":[1781,95,1786,58],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1788,16,1788,27],"kind":"Lean.Parser.Command.declaration","name":"head_nextOf","range":[1788,0,1797,65],"value":[1790,38,1797,65],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1800,16,1800,23],"kind":"Lean.Parser.Command.declaration","name":"go_succ","range":[1799,0,1806,84],"value":[1806,78,1806,84],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1809,16,1809,24],"kind":"Lean.Parser.Command.declaration","name":"go_sound","range":[1808,0,1827,35],"value":[1815,2,1827,35],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[1830,12,1830,16],"kind":"Lean.Parser.Command.declaration","name":"Kept","range":[1829,0,1832,83],"value":[1831,32,1832,83],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1835,16,1835,27],"kind":"Lean.Parser.Command.declaration","name":"go_complete","range":[1834,0,1900,34],"value":[1840,2,1900,34],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1902,16,1902,35],"kind":"Lean.Parser.Command.declaration","name":"shortestCycle_sound","range":[1902,0,1909,10],"value":[1904,53,1909,10],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1911,16,1911,38],"kind":"Lean.Parser.Command.declaration","name":"shortestCycle_complete","range":[1911,0,1920,31],"value":[1913,49,1920,31],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1923,16,1923,30],"kind":"Lean.Parser.Command.declaration","name":"mem_leftCycles","range":[1922,0,1939,64],"value":[1926,83,1939,64],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1941,8,1941,34],"kind":"Lean.Parser.Command.declaration","name":"A6s_leftCycles_sound_holds","range":[1941,0,1945,9],"value":[1941,58,1945,9],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1947,8,1947,34],"kind":"Lean.Parser.Command.declaration","name":"A6c_leftCycles_cover_holds","range":[1947,0,1960,89],"value":[1947,58,1960,89],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1962,8,1962,32],"kind":"Lean.Parser.Command.declaration","name":"A6_leftCycles_none_holds","range":[1962,0,1973,55],"value":[1962,54,1973,55],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1976,16,1976,28],"kind":"Lean.Parser.Command.declaration","name":"shape_listed","range":[1975,0,1989,34],"value":[1977,75,1989,34],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[1992,16,1992,24],"kind":"Lean.Parser.Command.declaration","name":"same_row","range":[1991,0,1998,30],"value":[1994,57,1998,30],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2001,16,2001,32],"kind":"Lean.Parser.Command.declaration","name":"seqNullable_spec","range":[2000,0,2016,22],"value":[2003,2,2016,22],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2020,16,2020,29],"kind":"Lean.Parser.Command.declaration","name":"firstSeq_spec","range":[2018,0,2071,29],"value":[2022,81,2071,29],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2074,16,2074,27],"kind":"Lean.Parser.Command.declaration","name":"mem_predict","range":[2073,0,2085,60],"value":[2076,74,2085,60],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2088,16,2088,31],"kind":"Lean.Parser.Command.declaration","name":"mem_conflictsOf","range":[2087,0,2106,51],"value":[2096,55,2106,51],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2110,16,2110,28],"kind":"Lean.Parser.Command.declaration","name":"lower_parent","range":[2108,0,2176,73],"value":[2117,45,2176,73],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2179,16,2179,29],"kind":"Lean.Parser.Command.declaration","name":"parent_listed","range":[2178,0,2185,76],"value":[2180,92,2185,76],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2188,16,2188,24],"kind":"Lean.Parser.Command.declaration","name":"ref_root","range":[2187,0,2192,13],"value":[2189,76,2192,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[2195,12,2195,22],"kind":"Lean.Parser.Command.declaration","name":"nameFaults","range":[2194,0,2204,73],"value":[2195,93,2204,73],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[2207,12,2207,27],"kind":"Lean.Parser.Command.declaration","name":"structureFaults","range":[2206,0,2215,47],"value":[2208,21,2215,47],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2218,16,2218,24],"kind":"Lean.Parser.Command.declaration","name":"check_eq","range":[2217,0,2223,36],"value":[2223,30,2223,36],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2225,16,2225,30],"kind":"Lean.Parser.Command.declaration","name":"mem_nameFaults","range":[2225,0,2258,39],"value":[2232,62,2258,39],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2261,16,2261,27],"kind":"Lean.Parser.Command.declaration","name":"names_sound","range":[2260,0,2286,41],"value":[2262,37,2286,41],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2289,16,2289,26],"kind":"Lean.Parser.Command.declaration","name":"sound_form","range":[2288,0,2291,93],"value":[2290,57,2291,93],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2293,16,2293,35],"kind":"Lean.Parser.Command.declaration","name":"mem_structureFaults","range":[2293,0,2317,75],"value":[2299,57,2317,75],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2320,16,2320,29],"kind":"Lean.Parser.Command.declaration","name":"dead_reported","range":[2319,0,2336,58],"value":[2324,2,2336,58],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2338,16,2338,24],"kind":"Lean.Parser.Command.declaration","name":"dead_iff","range":[2338,0,2340,42],"value":[2339,65,2340,42],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2343,16,2343,31],"kind":"Lean.Parser.Command.declaration","name":"structure_sound","range":[2342,0,2363,31],"value":[2346,59,2363,31],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2366,16,2366,27],"kind":"Lean.Parser.Command.declaration","name":"check_error","range":[2365,0,2382,36],"value":[2369,81,2382,36],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2384,16,2384,24],"kind":"Lean.Parser.Command.declaration","name":"check_ok","range":[2384,0,2398,69],"value":[2386,70,2398,69],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2401,16,2401,33],"kind":"Lean.Parser.Command.declaration","name":"conflict_reported","range":[2400,0,2410,33],"value":[2405,85,2410,33],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2412,8,2412,25],"kind":"Lean.Parser.Command.declaration","name":"H1_check_ok_holds","range":[2412,0,2439,18],"value":[2412,40,2439,18],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2441,8,2441,31],"kind":"Lean.Parser.Command.declaration","name":"H1l_check_lowered_holds","range":[2441,0,2443,26],"value":[2441,52,2443,26],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2445,8,2445,30],"kind":"Lean.Parser.Command.declaration","name":"H1c_check_closed_holds","range":[2445,0,2448,47],"value":[2445,50,2448,47],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2450,8,2450,30],"kind":"Lean.Parser.Command.declaration","name":"H2_refusals_hold_holds","range":[2450,0,2476,82],"value":[2450,50,2476,82],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2478,8,2478,36],"kind":"Lean.Parser.Command.declaration","name":"H2c_conflicts_complete_holds","range":[2478,0,2488,63],"value":[2478,62,2488,63],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2491,16,2491,30],"kind":"Lean.Parser.Command.declaration","name":"structure_kept","range":[2490,0,2498,27],"value":[2493,42,2498,27],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2500,8,2500,40],"kind":"Lean.Parser.Command.declaration","name":"H2n_nonproductive_complete_holds","range":[2500,0,2503,43],"value":[2500,70,2503,43],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2505,8,2505,40],"kind":"Lean.Parser.Command.declaration","name":"H2l_leftRecursion_reported_holds","range":[2505,0,2507,80],"value":[2505,70,2507,80],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2510,16,2510,27],"kind":"Lean.Parser.Command.declaration","name":"leads_sound","range":[2509,0,2521,13],"value":[2512,2,2521,13],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2524,16,2524,26],"kind":"Lean.Parser.Command.declaration","name":"hint_parts","range":[2523,0,2544,11],"value":[2528,62,2544,11],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2546,16,2546,32],"kind":"Lean.Parser.Command.declaration","name":"not_nullable_sym","range":[2546,0,2553,33],"value":[2547,92,2553,33],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2555,8,2555,33],"kind":"Lean.Parser.Command.declaration","name":"H3_factorHint_sound_holds","range":[2555,0,2558,65],"value":[2555,56,2558,65],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2561,16,2561,29],"kind":"Lean.Parser.Command.declaration","name":"lead_nullable","range":[2560,0,2589,16],"value":[2563,40,2589,16],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2591,8,2591,33],"kind":"Lean.Parser.Command.declaration","name":"H3k_hint_firstFirst_holds","range":[2591,0,2613,56],"value":[2591,56,2613,56],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2617,16,2617,27],"kind":"Lean.Parser.Command.declaration","name":"lower_named","range":[2615,0,2683,49],"value":[2623,82,2683,49],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2686,16,2686,29],"kind":"Lean.Parser.Command.declaration","name":"all_reachable","range":[2685,0,2693,45],"value":[2687,90,2693,45],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[2696,12,2696,18],"kind":"Lean.Parser.Command.declaration","name":"Before","range":[2695,0,2699,70],"value":[2697,24,2699,70],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2701,16,2701,32],"kind":"Lean.Parser.Command.declaration","name":"follow_of_before","range":[2701,0,2704,31],"value":[2703,2,2704,31],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2707,16,2707,27],"kind":"Lean.Parser.Command.declaration","name":"before_step","range":[2706,0,2719,16],"value":[2712,67,2719,16],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2721,16,2721,26],"kind":"Lean.Parser.Command.declaration","name":"before_one","range":[2721,0,2728,18],"value":[2723,42,2728,18],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2730,16,2730,27],"kind":"Lean.Parser.Command.declaration","name":"before_left","range":[2730,0,2738,18],"value":[2732,86,2738,18],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2740,16,2740,28],"kind":"Lean.Parser.Command.declaration","name":"before_right","range":[2740,0,2748,23],"value":[2742,79,2748,23],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2751,16,2751,29],"kind":"Lean.Parser.Command.declaration","name":"predicts_next","range":[2750,0,2760,39],"value":[2753,35,2760,39],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2763,16,2763,27],"kind":"Lean.Parser.Command.declaration","name":"tree_unique","range":[2762,0,2879,63],"value":[2768,24,2879,63],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2881,8,2881,28],"kind":"Lean.Parser.Command.declaration","name":"U1_unambiguous_holds","range":[2881,0,2898,78],"value":[2881,46,2898,78],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2901,16,2901,26],"kind":"Lean.Parser.Command.declaration","name":"checked_eq","range":[2900,0,2912,20],"value":[2904,30,2912,20],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2915,16,2915,32],"kind":"Lean.Parser.Command.declaration","name":"prod_of_nullable","range":[2914,0,2919,29],"value":[2917,59,2919,29],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2922,16,2922,29],"kind":"Lean.Parser.Command.declaration","name":"prod_of_first","range":[2921,0,2926,25],"value":[2924,63,2926,25],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2929,16,2929,33],"kind":"Lean.Parser.Command.declaration","name":"shape_of_nullable","range":[2928,0,2937,79],"value":[2930,69,2937,79],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2940,16,2940,30],"kind":"Lean.Parser.Command.declaration","name":"shape_of_first","range":[2939,0,2949,31],"value":[2941,71,2949,31],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2952,16,2952,28],"kind":"Lean.Parser.Command.declaration","name":"term_of_prod","range":[2951,0,2956,41],"value":[2954,24,2956,41],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[2959,12,2959,16],"kind":"Lean.Parser.Command.declaration","name":"rank","range":[2958,0,2960,77],"value":[2959,87,2960,77],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2963,16,2963,23],"kind":"Lean.Parser.Command.declaration","name":"rank_le","range":[2962,0,2966,20],"value":[2964,30,2966,20],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2969,16,2969,24],"kind":"Lean.Parser.Command.declaration","name":"rank_pos","range":[2968,0,2971,84],"value":[2970,35,2971,84],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2974,16,2974,23],"kind":"Lean.Parser.Command.declaration","name":"rank_lt","range":[2973,0,2988,52],"value":[2976,24,2988,52],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2991,16,2991,26],"kind":"Lean.Parser.Command.declaration","name":"calls_head","range":[2990,0,2994,34],"value":[2993,24,2994,34],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[2997,16,2997,28],"kind":"Lean.Parser.Command.declaration","name":"calls_second","range":[2996,0,3002,64],"value":[3000,24,3002,64],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3006,16,3006,30],"kind":"Lean.Parser.Command.declaration","name":"epsilon_rounds","range":[3004,0,3113,70],"value":[3011,88,3113,70],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3116,16,3116,30],"kind":"Lean.Parser.Command.declaration","name":"repeatSteps_eq","range":[3115,0,3119,46],"value":[3118,2,3119,46],"variant":"declaration"},{"declaration":"Lean.Parser.Command.inductive","kind":"Lean.Parser.Command.declaration","range":[3121,0,3129,82],"variant":"type"},{"declaration":"Lean.Parser.Command.theorem","id":[3132,16,3132,25],"kind":"Lean.Parser.Command.declaration","name":"Ready.adm","range":[3131,0,3135,21],"value":[3134,17,3135,21],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3138,16,3138,28],"kind":"Lean.Parser.Command.declaration","name":"Ready.source","range":[3137,0,3141,21],"value":[3140,17,3141,21],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3144,16,3144,29],"kind":"Lean.Parser.Command.declaration","name":"Ready.lowered","range":[3143,0,3147,21],"value":[3146,24,3147,21],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3150,16,3150,26],"kind":"Lean.Parser.Command.declaration","name":"Ready.null","range":[3149,0,3153,21],"value":[3152,47,3153,21],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3156,16,3156,25],"kind":"Lean.Parser.Command.declaration","name":"Ready.fst","range":[3155,0,3159,21],"value":[3158,41,3159,21],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3162,16,3162,25],"kind":"Lean.Parser.Command.declaration","name":"Ready.eps","range":[3161,0,3167,21],"value":[3166,68,3167,21],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3170,16,3170,21],"kind":"Lean.Parser.Command.declaration","name":"ready","range":[3169,0,3178,71],"value":[3171,38,3178,71],"variant":"declaration"},{"declaration":"Lean.Parser.Command.inductive","kind":"Lean.Parser.Command.declaration","range":[3180,0,3185,85],"variant":"type"},{"declaration":"Lean.Parser.Command.inductive","kind":"Lean.Parser.Command.declaration","range":[3187,0,3200,73],"variant":"type"},{"declaration":"Lean.Parser.Command.theorem","id":[3203,16,3203,29],"kind":"Lean.Parser.Command.declaration","name":"made_of_valid","range":[3202,0,3223,43],"value":[3206,75,3223,43],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3226,16,3226,25],"kind":"Lean.Parser.Command.declaration","name":"build_one","range":[3225,0,3239,57],"value":[3231,63,3239,57],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3242,16,3242,25],"kind":"Lean.Parser.Command.declaration","name":"build_two","range":[3241,0,3256,63],"value":[3247,77,3256,63],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3259,16,3259,28],"kind":"Lean.Parser.Command.declaration","name":"expand_opens","range":[3258,0,3304,36],"value":[3263,55,3304,36],"variant":"declaration"},{"declaration":"Lean.Parser.Command.inductive","kind":"Lean.Parser.Command.declaration","range":[3306,0,3327,73],"variant":"type"},{"declaration":"Lean.Parser.Command.theorem","id":[3330,16,3330,28],"kind":"Lean.Parser.Command.declaration","name":"move_of_step","range":[3329,0,3377,15],"value":[3332,62,3377,15],"variant":"declaration"},{"declaration":"Lean.Parser.Command.inductive","kind":"Lean.Parser.Command.declaration","range":[3379,0,3394,49],"variant":"type"},{"declaration":"Lean.Parser.Command.theorem","id":[3397,16,3397,25],"kind":"Lean.Parser.Command.declaration","name":"drop_cons","range":[3396,0,3400,36],"value":[3398,35,3400,36],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3403,16,3403,27],"kind":"Lean.Parser.Command.declaration","name":"finish_back","range":[3402,0,3441,29],"value":[3407,53,3441,29],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3445,16,3445,23],"kind":"Lean.Parser.Command.declaration","name":"step_ok","range":[3443,0,3479,15],"value":[3448,89,3479,15],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3482,16,3482,25],"kind":"Lean.Parser.Command.declaration","name":"run_sound","range":[3481,0,3500,23],"value":[3486,50,3500,23],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3502,8,3502,28],"kind":"Lean.Parser.Command.declaration","name":"P2_parse_sound_holds","range":[3502,0,3510,40],"value":[3502,46,3510,40],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[3514,12,3514,16],"kind":"Lean.Parser.Command.declaration","name":"Good","range":[3512,0,3520,72],"value":[3515,67,3520,72],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3523,16,3523,25],"kind":"Lean.Parser.Command.declaration","name":"good_move","range":[3522,0,3549,60],"value":[3526,36,3549,60],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3552,16,3552,25],"kind":"Lean.Parser.Command.declaration","name":"eval_many","range":[3551,0,3556,6],"value":[3554,53,3556,6],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3559,16,3559,26],"kind":"Lean.Parser.Command.declaration","name":"eval_valid","range":[3558,0,3581,65],"value":[3561,29,3581,65],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3584,16,3584,27],"kind":"Lean.Parser.Command.declaration","name":"step_accept","range":[3583,0,3591,52],"value":[3587,60,3591,52],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3594,16,3594,25],"kind":"Lean.Parser.Command.declaration","name":"step_good","range":[3593,0,3630,12],"value":[3596,75,3630,12],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[3634,12,3634,16],"kind":"Lean.Parser.Command.declaration","name":"need","range":[3632,0,3639,96],"value":[3635,35,3639,96],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3642,16,3642,26],"kind":"Lean.Parser.Command.declaration","name":"need_close","range":[3641,0,3644,56],"value":[3644,50,3644,56],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3647,16,3647,24],"kind":"Lean.Parser.Command.declaration","name":"need_cls","range":[3646,0,3648,80],"value":[3648,74,3648,80],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3651,16,3651,25],"kind":"Lean.Parser.Command.declaration","name":"need_node","range":[3650,0,3654,58],"value":[3654,52,3654,58],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[3658,12,3658,17],"kind":"Lean.Parser.Command.declaration","name":"bound","range":[3656,0,3661,89],"value":[3659,54,3661,89],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3664,16,3664,23],"kind":"Lean.Parser.Command.declaration","name":"need_le","range":[3663,0,3675,27],"value":[3666,2,3675,27],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3678,16,3678,25],"kind":"Lean.Parser.Command.declaration","name":"need_none","range":[3677,0,3683,64],"value":[3680,2,3683,64],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3686,16,3686,26],"kind":"Lean.Parser.Command.declaration","name":"bound_move","range":[3685,0,3741,9],"value":[3689,57,3741,9],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3744,16,3744,26],"kind":"Lean.Parser.Command.declaration","name":"bound_init","range":[3743,0,3756,9],"value":[3746,63,3756,9],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3759,16,3759,25],"kind":"Lean.Parser.Command.declaration","name":"good_init","range":[3758,0,3763,35],"value":[3761,60,3763,35],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3767,16,3767,24],"kind":"Lean.Parser.Command.declaration","name":"run_good","range":[3765,0,3791,40],"value":[3771,83,3791,40],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3793,8,3793,32],"kind":"Lean.Parser.Command.declaration","name":"P1_parse_not_stuck_holds","range":[3793,0,3796,67],"value":[3793,54,3796,67],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3798,8,3798,22],"kind":"Lean.Parser.Command.declaration","name":"P1f_fuel_holds","range":[3798,0,3802,77],"value":[3798,34,3802,77],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3805,16,3805,27],"kind":"Lean.Parser.Command.declaration","name":"prefix_good","range":[3804,0,3828,37],"value":[3808,38,3828,37],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3830,8,3830,34],"kind":"Lean.Parser.Command.declaration","name":"P1p_prefix_not_stuck_holds","range":[3830,0,3839,33],"value":[3830,58,3839,33],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[3842,12,3842,18],"kind":"Lean.Parser.Command.declaration","name":"symsOf","range":[3841,0,3846,33],"value":[3842,70,3846,33],"variant":"declaration"},{"declaration":"Lean.Parser.Command.definition","id":[3850,12,3850,18],"kind":"Lean.Parser.Command.declaration","name":"Placed","range":[3848,0,3854,22],"value":[3851,36,3854,22],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3857,16,3857,27],"kind":"Lean.Parser.Command.declaration","name":"placed_move","range":[3856,0,3880,47],"value":[3860,30,3880,47],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3883,16,3883,27],"kind":"Lean.Parser.Command.declaration","name":"syms_finish","range":[3882,0,3894,28],"value":[3886,50,3894,28],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3897,16,3897,29],"kind":"Lean.Parser.Command.declaration","name":"reads_nothing","range":[3896,0,3907,28],"value":[3900,80,3907,28],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3910,16,3910,27],"kind":"Lean.Parser.Command.declaration","name":"scan_finish","range":[3909,0,3930,22],"value":[3913,54,3930,22],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3933,16,3933,23],"kind":"Lean.Parser.Command.declaration","name":"prod_eq","range":[3932,0,3948,23],"value":[3934,89,3948,23],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3951,16,3951,27],"kind":"Lean.Parser.Command.declaration","name":"seq_of_made","range":[3950,0,3961,77],"value":[3953,72,3961,77],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[3965,16,3965,27],"kind":"Lean.Parser.Command.declaration","name":"step_finish","range":[3963,0,4037,47],"value":[3971,53,4037,47],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[4041,16,4041,26],"kind":"Lean.Parser.Command.declaration","name":"run_finish","range":[4039,0,4055,39],"value":[4046,38,4055,39],"variant":"declaration"},{"declaration":"Lean.Parser.Command.theorem","id":[4057,8,4057,31],"kind":"Lean.Parser.Command.declaration","name":"P3_parse_complete_holds","range":[4057,0,4066,49],"value":[4057,52,4066,49],"variant":"declaration"},{"kind":"Lean.Parser.Command.end","range":[4068,0,4068,9],"variant":"plain"}],"complete":true,"header":{"kind":"Lean.Parser.Module.header","range":[1,0,1,28]},"literals":[],"messages":[],"path":"Heald/Theorems/Tables.lean"}]
+diff --git a/test/support/proofs.ts b/test/support/proofs.ts
+index 23369dd..d694e42 100644
+--- a/test/support/proofs.ts
++++ b/test/support/proofs.ts
+@@ -294,6 +294,74 @@ export const proofModules: ReadonlyArray<ProofModule> = [
+       { kind: "helper", head: "private theorem", name: "predicts_next" },
+       { kind: "helper", head: "private theorem", name: "tree_unique" },
+       { kind: "theorem", name: "U1_unambiguous_holds", proposition: "U1_unambiguous" },
++      { kind: "helper", head: "private theorem", name: "checked_eq" },
++      { kind: "helper", head: "private theorem", name: "prod_of_nullable" },
++      { kind: "helper", head: "private theorem", name: "prod_of_first" },
++      { kind: "helper", head: "private theorem", name: "shape_of_nullable" },
++      { kind: "helper", head: "private theorem", name: "shape_of_first" },
++      { kind: "helper", head: "private theorem", name: "term_of_prod" },
++      { kind: "helper", head: "private def", name: "rank" },
++      { kind: "helper", head: "private theorem", name: "rank_le" },
++      { kind: "helper", head: "private theorem", name: "rank_pos" },
++      { kind: "helper", head: "private theorem", name: "rank_lt" },
++      { kind: "helper", head: "private theorem", name: "calls_head" },
++      { kind: "helper", head: "private theorem", name: "calls_second" },
++      { kind: "helper", head: "private theorem", name: "epsilon_rounds" },
++      { kind: "helper", head: "private theorem", name: "repeatSteps_eq" },
++      { kind: "helper", head: "private inductive", name: "Ready" },
++      { kind: "helper", head: "private theorem", name: "Ready.adm" },
++      { kind: "helper", head: "private theorem", name: "Ready.source" },
++      { kind: "helper", head: "private theorem", name: "Ready.lowered" },
++      { kind: "helper", head: "private theorem", name: "Ready.null" },
++      { kind: "helper", head: "private theorem", name: "Ready.fst" },
++      { kind: "helper", head: "private theorem", name: "Ready.eps" },
++      { kind: "helper", head: "private theorem", name: "ready" },
++      { kind: "helper", head: "private inductive", name: "Opens" },
++      { kind: "helper", head: "private inductive", name: "Made" },
++      { kind: "helper", head: "private theorem", name: "made_of_valid" },
++      { kind: "helper", head: "private theorem", name: "build_one" },
++      { kind: "helper", head: "private theorem", name: "build_two" },
++      { kind: "helper", head: "private theorem", name: "expand_opens" },
++      { kind: "helper", head: "private inductive", name: "Move" },
++      { kind: "helper", head: "private theorem", name: "move_of_step" },
++      { kind: "helper", head: "private inductive", name: "Finish" },
++      { kind: "helper", head: "private theorem", name: "drop_cons" },
++      { kind: "helper", head: "private theorem", name: "finish_back" },
++      { kind: "helper", head: "private theorem", name: "step_ok" },
++      { kind: "helper", head: "private theorem", name: "run_sound" },
++      { kind: "theorem", name: "P2_parse_sound_holds", proposition: "P2_parse_sound" },
++      { kind: "helper", head: "private def", name: "Good" },
++      { kind: "helper", head: "private theorem", name: "good_move" },
++      { kind: "helper", head: "private theorem", name: "eval_many" },
++      { kind: "helper", head: "private theorem", name: "eval_valid" },
++      { kind: "helper", head: "private theorem", name: "step_accept" },
++      { kind: "helper", head: "private theorem", name: "step_good" },
++      { kind: "helper", head: "private def", name: "need" },
++      { kind: "helper", head: "private theorem", name: "need_close" },
++      { kind: "helper", head: "private theorem", name: "need_cls" },
++      { kind: "helper", head: "private theorem", name: "need_node" },
++      { kind: "helper", head: "private def", name: "bound" },
++      { kind: "helper", head: "private theorem", name: "need_le" },
++      { kind: "helper", head: "private theorem", name: "need_none" },
++      { kind: "helper", head: "private theorem", name: "bound_move" },
++      { kind: "helper", head: "private theorem", name: "bound_init" },
++      { kind: "helper", head: "private theorem", name: "good_init" },
++      { kind: "helper", head: "private theorem", name: "run_good" },
++      { kind: "theorem", name: "P1_parse_not_stuck_holds", proposition: "P1_parse_not_stuck" },
++      { kind: "theorem", name: "P1f_fuel_holds", proposition: "P1f_fuel" },
++      { kind: "helper", head: "private theorem", name: "prefix_good" },
++      { kind: "theorem", name: "P1p_prefix_not_stuck_holds", proposition: "P1p_prefix_not_stuck" },
++      { kind: "helper", head: "private def", name: "symsOf" },
++      { kind: "helper", head: "private def", name: "Placed" },
++      { kind: "helper", head: "private theorem", name: "placed_move" },
++      { kind: "helper", head: "private theorem", name: "syms_finish" },
++      { kind: "helper", head: "private theorem", name: "reads_nothing" },
++      { kind: "helper", head: "private theorem", name: "scan_finish" },
++      { kind: "helper", head: "private theorem", name: "prod_eq" },
++      { kind: "helper", head: "private theorem", name: "seq_of_made" },
++      { kind: "helper", head: "private theorem", name: "step_finish" },
++      { kind: "helper", head: "private theorem", name: "run_finish" },
++      { kind: "theorem", name: "P3_parse_complete_holds", proposition: "P3_parse_complete" },
+     ],
+   },
+ ]
