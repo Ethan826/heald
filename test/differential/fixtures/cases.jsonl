@@ -1,0 +1,13 @@
+{"id":"tail","kinds":["a","b","c","d"],"grammar":{"owner":0,"rules":[["S",{"seq":["pair",{"term":["a"]},{"ref":[0,"R"]}]}],["R",{"alt":[{"pure":null},{"term":["b"]}]}]],"start":"S"}}
+{"id":"cycle","kinds":["a","b","c","d"],"grammar":{"owner":0,"rules":[["S",{"alt":[{"seq":["pair",{"seq":["pair",{"ref":[0,"A"]},{"ref":[0,"S"]}]},{"term":["a"]}]},{"term":["b"]}]}],["A",{"pure":null}]],"start":"S"}}
+{"id":"names","kinds":["a","b","c","d"],"grammar":{"owner":0,"rules":[["D",{"ref":[1,"X"]}],["D",{"alt":[]}]],"start":"S"}}
+{"id":"dead","kinds":["a","b","c","d"],"grammar":{"owner":0,"rules":[["S",{"alt":[]}]],"start":"S"}}
+{"id":"unreachable","kinds":["a","b","c","d"],"grammar":{"owner":0,"rules":[["S",{"term":["a"]}],["U",{"pure":null}]],"start":"S"}}
+{"id":"node-hint","kinds":["a","b","c","d"],"grammar":{"owner":0,"rules":[["S",{"alt":[{"ref":[0,"A"]},{"ref":[0,"A"]}]}],["A",{"term":["a"]}]],"start":"S"}}
+{"id":"class-hint","kinds":["a","b","c","d"],"grammar":{"owner":0,"rules":[["S",{"alt":[{"term":["b"]},{"term":["b"]},{"term":["a"]}]}]],"start":"S"}}
+{"id":"first-follow","kinds":["a","b","c","d"],"grammar":{"owner":0,"rules":[["S",{"seq":["pair",{"alt":[{"pure":null},{"term":["a"]}]},{"term":["a"]}]}]],"start":"S"}}
+{"id":"follow-follow","kinds":["a","b","c","d"],"grammar":{"owner":0,"rules":[["S",{"alt":[{"pure":null},{"pure":0}]}]],"start":"S"}}
+{"id":"labels-repeat","kinds":["a","b","c","d"],"grammar":{"owner":0,"rules":[["S",{"alt":[{"label":["empty",{"term":[]}]},{"label":["maybe",{"alt":[{"pure":null},{"term":["b"]}]}]},{"star":["count",{"pure":null}]}]}]],"start":"S"}}
+{"id":"actions","kinds":["a","b","c","d"],"grammar":{"owner":0,"rules":[["S",{"pure":{"list":[null,1,{"tok":["a",2]},[3,4],{"tag":["x",5]}]}}],["I",{"map":["id",{"pure":null}]}],["T",{"map":[{"tag":"x"},{"pure":null}]}],["F",{"map":["fst",{"pure":[0,1]}]}],["N",{"map":["snd",{"pure":[0,1]}]}],["C",{"map":[{"const":7},{"pure":null}]}],["P",{"seq":["pair",{"pure":0},{"pure":1}]}],["L",{"seq":["left",{"pure":0},{"pure":1}]}],["R",{"seq":["right",{"pure":0},{"pure":1}]}],["M",{"star":["list",{"term":["a"]}]}],["Q",{"star":["count",{"term":["b"]}]}]],"start":"S"}}
+{"id":"duplicate","kinds":["a","b","c","d"],"grammar":{"owner":0,"rules":[["S",{"term":["a"]}],["S",{"term":["b"]}]],"start":"S"}}
+{"id":"class-order","kinds":["b","a","c","d"],"grammar":{"owner":0,"rules":[["S",{"term":["b","a"]}]],"start":"S"}}

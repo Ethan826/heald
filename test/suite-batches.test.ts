@@ -15,7 +15,7 @@ it("the Node gate checks each O3 context batch exactly once", () => {
     file: "test/oracle/o3-separators.test.ts", name: "O3 context [0, 1)",
   }
   const expected = expectedBatches("node")
-  expect(expected).toHaveLength(1_824)
+  expect(expected).toHaveLength(1_847)
   const others = expected.filter((batch) => key(batch) !== key(context))
   expect(batchErrors("node", others)).toEqual([
     "missing: test/oracle/o3-separators.test.ts: O3 context [0, 1)",
@@ -128,7 +128,7 @@ it("reports missing and repeated family R registrations in Bun and Node",
     }
   })
 
-it("pins K5, K6, K7, K8, K14 and O4 batch ranges and closing tests", () => {
+it("pins K5, K6, K7, K8, K14, O4 and T05 batch ranges and closing tests", () => {
   const groups = [
     ["node", "K5 E", 169, "K5 E [0, 1000)", "K5 E [168000, 168510)"],
     ["node", "K5 R", 10, "K5 R [0, 200)", "K5 R [1800, 2000)"],
@@ -142,6 +142,10 @@ it("pins K5, K6, K7, K8, K14 and O4 batch ranges and closing tests", () => {
     ["node", "K14 R", 10, "K14 R [0, 200)", "K14 R [1800, 2000)"],
     ["fast", "K14 E", 169, "K14 E [0, 1000)", "K14 E [168000, 168510)"],
     ["fast", "K14 R", 10, "K14 R [0, 200)", "K14 R [1800, 2000)"],
+    ["node", "T05 E", 11, "T05 E [0, 1000)", "T05 E [10000, 10914)"],
+    ["node", "T05 R", 10, "T05 R [0, 200)", "T05 R [1800, 2000)"],
+    ["fast", "T05 E", 11, "T05 E [0, 1000)", "T05 E [10000, 10914)"],
+    ["fast", "T05 R", 10, "T05 R [0, 200)", "T05 R [1800, 2000)"],
     ["node", "K7 E", 169, "K7 E [0, 1000)", "K7 E [168000, 168510)"],
     ["node", "K7 R", 10, "K7 R [0, 200)", "K7 R [1800, 2000)"],
     ["fast", "K7 E", 169, "K7 E [0, 1000)", "K7 E [168000, 168510)"],

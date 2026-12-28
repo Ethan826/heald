@@ -31,6 +31,8 @@ it("pins every kind and its rounded limit", () => {
     "K8 R": 48_000,
     "K14 E": 110_000,
     "K14 R": 43_000,
+    "T05 E": 18_000,
+    "T05 R": 6_900,
     "O4 E": 12_000_000,
     "O4 R": 13_000_000,
     "O4 rewriting": 1_100_000,
@@ -91,6 +93,7 @@ it("reports a kind with no limit, even with a valid count", () => {
 })
 
 const kindsByWorker = [
+  { worker: /\/differential\/families\.test\.ts$/, kinds: ["T05 E", "T05 R"] },
   { worker: /\/o1-[abcd]\.test\.ts$/, kinds: ["O1"] },
   { worker: /\/k10-e[0-7]\.test\.ts$/, kinds: ["K10 E"] },
   { worker: /\/k10-r\.test\.ts$/, kinds: ["K10 R"] },
@@ -116,6 +119,7 @@ const expectedClosing = [
   "K4 E totals", "K4 R totals", "K5 E totals", "K5 R totals",
   "K8 E totals", "K8 R totals",
   "K14 E totals", "K14 R totals",
+  "T05 E totals", "T05 R totals",
   "K7 E totals", "K7 R totals",
   "O4 E totals", "O4 R totals", "O4 rewriting totals",
   "K6 E totals 0", "K6 E totals 1", "K6 E totals 2", "K6 E totals 3",

@@ -15,6 +15,10 @@ const oracle = (name: string) => `test/oracle/${name}.test.ts`
 
 // R6: each new test file needs an assignment independent of inventory.
 const fastFiles = [
+  "test/differential/wire.test.ts",
+  "test/differential/fixtures.test.ts",
+  "test/differential/families.test.ts",
+  "test/differential/fields.test.ts",
   "test/ci-workflow.test.ts", "test/suite-counts.test.ts",
   "test/suite-reporter.test.ts", "test/oracle/work.test.ts",
   "test/oracle/work-sites.test.ts",
@@ -184,7 +188,8 @@ export const selection = (): Selection => ({
   ],
 })
 
-const namedFast = [oracle("sample-0"), oracle("sample-1"), oracle("sample-2"),
+const namedFast = ["test/differential/families.test.ts",
+  oracle("sample-0"), oracle("sample-1"), oracle("sample-2"),
   oracle("sample-3"), oracle("sample"), oracle("o3-reuse"), oracle("k10-r"),
   oracle("o1-rehearsal"), oracle("k10-rehearsal"), oracle("o3-rehearsal"),
   oracle("oracle-catalog"), oracle("k10-catalog"), oracle("o3-separators"),

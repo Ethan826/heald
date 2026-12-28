@@ -1,4 +1,5 @@
 import { Result, Schema } from "effect"
+import { t05EWidth, t05RWidth } from "./differential/population.ts"
 import { k6RBatches, k6RBatchName } from "./oracle/k6-r-batch-plan.ts"
 import { batchName, familySize, ranges, sampleGroups, widths,
 } from "./oracle/populations.ts"
@@ -15,6 +16,7 @@ export interface Registration {
 }
 
 const oracleFile = (name: string) => `test/oracle/${name}.test.ts`
+const differential = "test/differential/families.test.ts"
 
 const workers = (name: string, count: number) => Array.from({ length: count },
   (_, group) => oracleFile(`${name}${String(group)}`))
@@ -56,6 +58,10 @@ const sharedBatches = [
   ...registrations("K14 R", 2_000, widths.k14R, [oracleFile("k14")]),
   { file: oracleFile("k14"), name: "K14 E totals" },
   { file: oracleFile("k14"), name: "K14 R totals" },
+  ...registrations("T05 E", 10_914, t05EWidth, [differential]),
+  ...registrations("T05 R", 2_000, t05RWidth, [differential]),
+  { file: differential, name: "T05 E totals" },
+  { file: differential, name: "T05 R totals" },
   ...registrations("K7 E", familySize, widths.k7E, [oracleFile("k7")]),
   ...registrations("K7 R", 2_000, widths.k7R, [oracleFile("k7")]),
   { file: oracleFile("k7"), name: "K7 E totals" },
@@ -114,6 +120,7 @@ export const isBatch = (name: string): boolean =>
     .test(name) || /^(R corpus|R replay) \[/.test(name) ||
   /^(K(?:[45678]|14) [ER]|O3 rehearsal) \[/.test(name) ||
   /^K(?:[4578]|14) [ER] totals$/.test(name) ||
+  /^T05 [ER](?: \[| totals$)/.test(name) ||
   /^O4 (?:[ER]|rewriting)(?: \[| totals$)/.test(name) ||
   /^K6 (E(?: sample)?|R) totals [0-3]$/.test(name) ||
   name === "R corpus totals" || name === "R replay order and seeds"

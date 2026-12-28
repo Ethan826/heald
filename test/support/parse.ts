@@ -57,6 +57,7 @@ import { readFileSync } from "node:fs"
 import { Predicate, Result, Schema } from "effect"
 import { decodeUtf8, duplicateKey } from "./functions.ts"
 import { parseJson } from "./statements.ts"
+import { nestsDeeper } from "./json-depth.ts"
 
 /** A source range as Lean reports it: `[startLine, startColumn, endLine, endColumn]`, lines from 1, columns in code points from 0. */
 export type Range = ReadonlyArray<number>
@@ -293,35 +294,6 @@ const numberProblem = (json: string, file: string): string | undefined => {
  * array of entries, an entry, its command array, a command, a range.
  */
 export const maxParseDepth = 5
-
-/**
- * Whether a JSON text that `JSON.parse` has accepted nests arrays and
- * objects deeper than `limit` (task T02f, ruling C4). One pass over its
- * code points, with no recursion, so any depth is safe: outside a string,
- * `[` and `{` go one level down and `]` and `}` one up; a `"` opens a
- * string, and inside it a backslash escapes the next code point and an
- * unescaped `"` closes it, so a bracket inside a string is not counted.
- */
-const nestsDeeper = (json: string, limit: number): boolean => {
-  let depth = 0
-  let inString = false
-  let escaped = false
-  for (const unit of json) {
-    if (inString) {
-      if (escaped) escaped = false
-      else if (unit === "\\") escaped = true
-      else if (unit === '"') inString = false
-    } else if (unit === '"') {
-      inString = true
-    } else if (unit === "[" || unit === "{") {
-      depth += 1
-      if (depth > limit) return true
-    } else if (unit === "]" || unit === "}") {
-      depth -= 1
-    }
-  }
-  return false
-}
 
 /** A lone surrogate: with the `u` flag, a surrogate pair is one code point and does not match. */
 const loneSurrogate = /[\uD800-\uDFFF]/u
