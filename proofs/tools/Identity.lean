@@ -206,7 +206,12 @@ def proofModules : List ProofModule :=
                   (`Heald.H2l_leftRecursion_reported_holds, `Heald.H2l_leftRecursion_reported),
                   (`Heald.H3_factorHint_sound_holds, `Heald.H3_factorHint_sound),
                   (`Heald.H3k_hint_firstFirst_holds, `Heald.H3k_hint_firstFirst),
-                  (`Heald.U1_unambiguous_holds, `Heald.U1_unambiguous)] }]
+                  (`Heald.U1_unambiguous_holds, `Heald.U1_unambiguous),
+                  (`Heald.P2_parse_sound_holds, `Heald.P2_parse_sound),
+                  (`Heald.P1_parse_not_stuck_holds, `Heald.P1_parse_not_stuck),
+                  (`Heald.P1f_fuel_holds, `Heald.P1f_fuel),
+                  (`Heald.P1p_prefix_not_stuck_holds, `Heald.P1p_prefix_not_stuck),
+                  (`Heald.P3_parse_complete_holds, `Heald.P3_parse_complete)] }]
 
 /-- Each listed theorem of a table, with its module and the proposition it proves. -/
 def listedTheorems (table : List ProofModule) : List (Name × Name × Name) :=

@@ -2897,4 +2897,1173 @@ theorem U1_unambiguous_holds : U1_unambiguous := by
     ((hz.append_left [.nonterminal n]).append_left _)⟩
   exact (tree_unique hG kind h₁ (x₁ := []) (x₂ := []) (z := z) h₂ rfl hb hb).1
 
+/-- What `check` keeps is the grammar, its lowering and the four finished tables. -/
+private theorem checked_eq {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (h : check G = .ok c) :
+    c = ⟨G, lower G, nullableTable (lower G), firstTable (lower G), itemsTable (lower G),
+      epsilonTable (lower G)⟩ := by
+  rw [check_eq] at h
+  split at h
+  · cases h
+  · split at h
+    · cases h
+    · split at h
+      · cases h
+      · cases h; rfl
+
+/-- A nullable node has a production whose right-hand side is nullable. -/
+private theorem prod_of_nullable {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
+    {n : NodeId} {s : Shape T K V} (hs : g.shape n = some s) (h : nullable g n = true) :
+    ∃ q ∈ s.prods n, seqNullable (nullable g) q.rhs = true := by
+  rw [nullable_eq, row_eq nullable_grows hwf ((shape_listed hwf).mp hs)] at h
+  exact List.any_eq_true.mp h
+
+/-- A kind in a node's FIRST class is in that of one of its productions. -/
+private theorem prod_of_first {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
+    {n : NodeId} {s : Shape T K V} (hs : g.shape n = some s) {k : K} (h : k ∈ first g n) :
+    ∃ q ∈ s.prods n, k ∈ firstSeq (nullable g) (first g) q.rhs := by
+  rw [first_eq, row_eq (first_grows g) hwf ((shape_listed hwf).mp hs)] at h
+  exact mem_firstRow.mp h
+
+/-- A nullable node has a shape. -/
+private theorem shape_of_nullable {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
+    {n : NodeId} (h : nullable g n = true) : ∃ s, g.shape n = some s := by
+  by_contra hn
+  have hn : n ∉ g.ids := fun hm => by
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hm
+    exact hn ⟨p.2, (shape_listed hwf).mpr hp⟩
+  have := nullable_eq g n
+  rw [tableOf, iterate_eq, Lowered.rounds, Function.iterate_succ_apply', h] at this
+  exact Bool.noConfusion (this.trans (valueAt_absent false (nullableRow _) hn))
+
+/-- A node with a non-empty FIRST class has a shape. -/
+private theorem shape_of_first {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
+    {n : NodeId} {k : K} (h : k ∈ first g n) : ∃ s, g.shape n = some s := by
+  by_contra hn
+  have hn : n ∉ g.ids := fun hm => by
+    obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hm
+    exact hn ⟨p.2, (shape_listed hwf).mpr hp⟩
+  have := first_eq g n
+  rw [tableOf, iterate_eq, Lowered.rounds, Function.iterate_succ_apply'] at this
+  rw [this.trans (valueAt_absent ∅ (firstRow g _) hn)] at h
+  exact Finset.notMem_empty k h
+
+/-- Only a class node has a production that is a class. -/
+private theorem term_of_prod {T K V : Type} [DecidableEq K] {n m : NodeId} {i : Nat}
+    {cl : Finset K} {s : Shape T K V} (h : (⟨m, i, [.terminal cl]⟩ : Prod K) ∈ s.prods n) :
+    ∃ f, s = .term cl f := by
+  cases s <;> simp [Shape.prods] at h
+  obtain ⟨_, _, rfl⟩ := h; exact ⟨_, rfl⟩
+
+/-- The number of listed nodes that `n` reaches by left calls, `n` among them. -/
+private def rank {T K V : Type} [DecidableEq K] (g : Lowered T K V) (n : NodeId) : Nat :=
+  (g.ids.toFinset.filter fun m => m = n ∨ m ∈ (leftReach g).valueAt ∅ n).card
+
+/-- No rank is above the number of nodes. -/
+private theorem rank_le {T K V : Type} [DecidableEq K] (g : Lowered T K V) (n : NodeId) :
+    rank g n ≤ g.nodes.length := by
+  refine (Finset.card_filter_le _ _).trans ((List.toFinset_card_le _).trans ?_)
+  simp [Lowered.ids]
+
+/-- A listed node has a positive rank. -/
+private theorem rank_pos {T K V : Type} [DecidableEq K] {g : Lowered T K V} {n : NodeId}
+    (h : n ∈ g.ids) : 0 < rank g n :=
+  Finset.card_pos.mpr ⟨n, Finset.mem_filter.mpr ⟨List.mem_toFinset.mpr h, .inl rfl⟩⟩
+
+/-- Without left cycles, a left call lowers the rank. -/
+private theorem rank_lt {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
+    (hl : ∀ n, ¬ Relation.TransGen (LeftCalls g) n n) {n m : NodeId} (h : LeftCalls g n m) :
+    rank g m < rank g n := by
+  have reach : ∀ {x}, x = m ∨ x ∈ (leftReach g).valueAt ∅ m →
+      Relation.TransGen (LeftCalls g) n x := by
+    rintro x (rfl | hx)
+    · exact .single h
+    · exact .head h ((mem_leftReach hwf).mp hx)
+  refine Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨fun x hx => ?_, fun he => ?_⟩)
+  · obtain ⟨h₁, h₂⟩ := Finset.mem_filter.mp hx
+    exact Finset.mem_filter.mpr ⟨h₁, .inr ((mem_leftReach hwf).mpr (reach h₂))⟩
+  · have : n ∈ g.ids.toFinset.filter fun x => x = n ∨ x ∈ (leftReach g).valueAt ∅ n :=
+      Finset.mem_filter.mpr ⟨List.mem_toFinset.mpr (listed_of_calls h), .inl rfl⟩
+    rw [← he] at this
+    exact hl n (reach (Finset.mem_filter.mp this).2)
+
+/-- The first node of a right-hand side is a left call. -/
+private theorem calls_head {T K V : Type} [DecidableEq K] {g : Lowered T K V} {q : Prod K}
+    (hq : q ∈ g.prods) {a : NodeId} {β : List (Sym K)} (hr : q.rhs = .nonterminal a :: β) :
+    LeftCalls g q.lhs a :=
+  ⟨q, hq, rfl, [], β, hr, by simp⟩
+
+/-- The second node is a left call when the first is nullable. -/
+private theorem calls_second {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
+    {q : Prod K} (hq : q ∈ g.prods) {a b : NodeId}
+    (hr : q.rhs = [.nonterminal a, .nonterminal b]) (ha : nullable g a = true) :
+    LeftCalls g q.lhs b :=
+  ⟨q, hq, rfl, [.nonterminal a], [], hr, by
+    simpa [SymNullable] using (A1_nullable_holds g hwf a).mp ha⟩
+
+/-- After `k` rounds each entry is an empty tree of its node, and each
+nullable node of rank at most `k` has one. -/
+private theorem epsilon_rounds {T K V : Type} [DecidableEq K] {g : Lowered T K V} (hwf : g.WF)
+    (hl : ∀ n, ¬ Relation.TransGen (LeftCalls g) n n) (kind : T → K) (k : Nat) :
+    ∀ n, (∀ d, ((epsilonStep g (nullable g))^[k] (g.blank none)).valueAt none n = some d →
+        Valid g kind n d []) ∧
+      (nullable g n = true → rank g n ≤ k →
+        ∃ d, ((epsilonStep g (nullable g))^[k] (g.blank none)).valueAt none n = some d) := by
+  induction k with
+  | zero =>
+    intro n
+    refine ⟨fun d h => ?_, fun hn hk => ?_⟩
+    · rw [Function.iterate_zero, id, blank_valueAt] at h; cases h
+    · obtain ⟨s, hs⟩ := shape_of_nullable hwf hn
+      have := rank_pos (List.mem_map_of_mem ((shape_listed hwf).mp hs))
+      dsimp only at this
+      omega
+  | succ k ih =>
+    intro n
+    rw [Function.iterate_succ_apply']
+    generalize (epsilonStep g (nullable g))^[k] (g.blank none) = tb at ih
+    by_cases hn : n ∈ g.ids
+    · obtain ⟨⟨n, s⟩, hp, rfl⟩ := List.mem_map.mp hn
+      have hs := (shape_listed hwf).mpr hp
+      unfold epsilonStep
+      rw [valueAt_map hwf none _ hp]
+      dsimp only
+      cases hN : nullable g n with
+      | false => simp
+      | true =>
+      simp only [Bool.true_eq_false, ite_false, true_implies]
+      have mem : ∀ {q}, q ∈ s.prods n → q ∈ g.prods := fun h => mem_prods.mpr ⟨_, hp, h⟩
+      -- A nullable node that `n` left-calls has its tree by now.
+      have earlier : rank g n ≤ k + 1 → ∀ {q : Prod K} {a : NodeId} {β}, q ∈ s.prods n →
+          q.rhs = .nonterminal a :: β → nullable g a = true → ∃ d, tb.valueAt none a = some d := by
+        intro hk q a β hq hr ha
+        have := rank_lt hwf hl (calls_head (mem hq) hr)
+        rw [lhs_of_mem hq] at this
+        exact (ih a).2 ha (by omega)
+      obtain ⟨q, hq, hsn⟩ := prod_of_nullable hwf hs hN
+      cases s with
+      | term c f => simp [Shape.prods] at hq; subst hq; simp [seqNullable] at hsn
+      | pure v => exact ⟨fun d h => by cases h; exact .pure hs, fun _ => ⟨_, rfl⟩⟩
+      | star f m => exact ⟨fun d h => by cases h; exact .stop hs, fun _ => ⟨_, rfl⟩⟩
+      | map f m =>
+        refine ⟨fun d h => ?_, fun hk => ?_⟩
+        · obtain ⟨d, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
+          exact .map hs ((ih m).1 d h₁)
+        · have hq' := hq
+          simp [Shape.prods] at hq; subst hq; simp [seqNullable] at hsn
+          obtain ⟨d, h⟩ := earlier hk hq' rfl hsn
+          exact ⟨_, by simp [h]; rfl⟩
+      | label l m =>
+        refine ⟨fun d h => ?_, fun hk => ?_⟩
+        · obtain ⟨d, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
+          exact .label hs ((ih m).1 d h₁)
+        · have hq' := hq
+          simp [Shape.prods] at hq; subst hq; simp [seqNullable] at hsn
+          obtain ⟨d, h⟩ := earlier hk hq' rfl hsn
+          exact ⟨_, by simp [h]; rfl⟩
+      | ref o m =>
+        refine ⟨fun d h => ?_, fun hk => ?_⟩
+        · obtain ⟨d, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
+          exact .ref hs ((ih m).1 d h₁)
+        · have hq' := hq
+          simp [Shape.prods] at hq; subst hq; simp [seqNullable] at hsn
+          obtain ⟨d, h⟩ := earlier hk hq' rfl hsn
+          exact ⟨_, by simp [h]; rfl⟩
+      | seq f a b =>
+        refine ⟨fun d h => ?_, fun hk => ?_⟩
+        · dsimp only at h
+          split at h
+          · next da db h₁ h₂ =>
+            cases h
+            exact Valid.seq (w₁ := []) (w₂ := []) hs ((ih a).1 _ h₁) ((ih b).1 _ h₂)
+          · cases h
+        · have hq' := hq
+          simp [Shape.prods] at hq; subst hq; simp [seqNullable] at hsn
+          obtain ⟨d₁, h₁⟩ := earlier hk hq' rfl hsn.1
+          have := rank_lt hwf hl (calls_second hwf (mem hq') rfl hsn.1)
+          obtain ⟨d₂, h₂⟩ := (ih b).2 hsn.2 (by dsimp only at this; omega)
+          exact ⟨_, by simp only [h₁, h₂]; rfl⟩
+      | alt ms =>
+        refine ⟨fun d h => ?_, fun hk => ?_⟩
+        · dsimp only at h
+          split at h
+          · split at h
+            · next i _ m hm =>
+              obtain ⟨d, h₁, rfl⟩ := Option.map_eq_some_iff.mp h
+              exact .alt hs hm ((ih m).1 d h₁)
+            · cases h
+          · cases h
+        · simp only [Shape.prods, List.mem_map] at hq
+          obtain ⟨⟨m, i⟩, hm, rfl⟩ := hq
+          simp [seqNullable] at hsn
+          have hsome : (ms.findIdx? (nullable g)).isSome := by
+            rw [List.findIdx?_isSome, List.any_eq_true]
+            exact ⟨m, List.fst_mem_of_mem_zipIdx hm, hsn⟩
+          obtain ⟨j, hj⟩ := Option.isSome_iff_exists.mp hsome
+          obtain ⟨hlt, hj', _⟩ := List.findIdx?_eq_some_iff_getElem.mp hj
+          obtain ⟨d, h⟩ := earlier hk (q := ⟨n, j, [.nonterminal ms[j]]⟩) (by
+            simp only [Shape.prods, List.mem_map]
+            exact ⟨(ms[j], j), List.mem_zipIdx_iff_getElem?.mpr (by simp [hlt]), rfl⟩) rfl hj'
+          exact ⟨_, by simp [hj, hlt, h]; rfl⟩
+    · have hv : (epsilonStep g (nullable g) tb).valueAt none n = none :=
+        valueAt_absent none _ hn
+      rw [hv]
+      refine ⟨fun _ h => (by cases h), fun h _ => ?_⟩
+      obtain ⟨s, hs⟩ := shape_of_nullable hwf h
+      exact absurd (List.mem_map_of_mem ((shape_listed hwf).mp hs)) hn
+
+/-- Exact repetition is iteration. -/
+private theorem repeatSteps_eq {α : Type} (step : α → α) :
+    ∀ (k : Nat) (a : α), repeatSteps step k a = step^[k] a
+  | 0, _ => rfl
+  | k + 1, a => repeatSteps_eq step k (step a)
+
+/-- What the parser's proofs use of a checked grammar. -/
+private inductive Ready {T K V : Type} [DecidableEq K] (G : Grammar T K V)
+    (c : Checked T K V) : Prop
+  | intro (adm : Admissible G) (source : c.source = G) (lowered : c.lowered = lower G)
+      (null : ∀ n, c.nullableOf n = nullable (lower G) n)
+      (fst : ∀ n, c.firstOf n = first (lower G) n)
+      (eps : ∀ (kind : T → K) (n : NodeId),
+        (∀ d, c.epsilonOf n = some d → Valid (lower G) kind n d []) ∧
+          (nullable (lower G) n = true → ∃ d, c.epsilonOf n = some d)) : Ready G c
+
+/-- The grammar is admissible. -/
+private theorem Ready.adm {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) :
+    Admissible G := by
+  cases R; assumption
+
+/-- The checked grammar keeps its source. -/
+private theorem Ready.source {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) :
+    c.source = G := by
+  cases R; assumption
+
+/-- It keeps the lowering. -/
+private theorem Ready.lowered {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) :
+    c.lowered = lower G := by
+  cases R; assumption
+
+/-- Its nullable table answers as `nullable` does. -/
+private theorem Ready.null {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) :
+    ∀ n, c.nullableOf n = nullable (lower G) n := by
+  cases R; assumption
+
+/-- Its FIRST table answers as `first` does. -/
+private theorem Ready.fst {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) :
+    ∀ n, c.firstOf n = first (lower G) n := by
+  cases R; assumption
+
+/-- Its empty trees are valid, and each nullable node has one. -/
+private theorem Ready.eps {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) :
+    ∀ (kind : T → K) (n : NodeId),
+      (∀ d, c.epsilonOf n = some d → Valid (lower G) kind n d []) ∧
+        (nullable (lower G) n = true → ∃ d, c.epsilonOf n = some d) := by
+  cases R; assumption
+
+/-- A checked grammar is ready. -/
+private theorem ready {T K V : Type} [DecidableEq K] {G : Grammar T K V} {c : Checked T K V}
+    (h : check G = .ok c) : Ready G c := by
+  have hA := (H1_check_ok_holds G).mp ⟨c, h⟩
+  obtain rfl := checked_eq h
+  have hwf := (G3_lower_wf_holds G hA.sound.names).1
+  refine ⟨hA, rfl, rfl, fun _ => rfl, fun _ => rfl, fun kind n => ?_⟩
+  have := epsilon_rounds hwf hA.noLeftRec kind (lower G).rounds n
+  rw [← repeatSteps_eq] at this
+  exact ⟨this.1, fun hn => this.2 hn (Nat.le_succ_of_le (rank_le _ n))⟩
+
+/-- The entries an expansion pushes for a production, top first. -/
+private inductive Opens {K : Type} : Prod K → List (Entry K) → Prop
+  | cls {n : NodeId} {i : Nat} {c : Finset K} : Opens ⟨n, i, [.terminal c]⟩ [.cls c]
+  | one {n a : NodeId} {i : Nat} : Opens ⟨n, i, [.nonterminal a]⟩ [.node a, .close n i 1]
+  | two {n a b : NodeId} {i : Nat} :
+      Opens ⟨n, i, [.nonterminal a, .nonterminal b]⟩ [.node a, .node b, .close n i 2]
+
+/-- Tree `d` of a node comes from production `q` and reads `u`. For a
+right-hand side with nodes, `build` makes `d` from their trees. A class
+gives the leaf of its token. For an empty one `d` is left open. -/
+private inductive Made {T K V : Type} [DecidableEq K] (G : Grammar T K V) (c : Checked T K V)
+    (kind : T → K) : Prod K → Tree T → List T → Prop
+  | cls {n : NodeId} {i : Nat} {cl : Finset K} {t : T} :
+      kind t ∈ cl → Made G c kind ⟨n, i, [.terminal cl]⟩ (.tok t) [t]
+  | nil {n : NodeId} {i : Nat} {d : Tree T} : Made G c kind ⟨n, i, []⟩ d []
+  | one {n a : NodeId} {i : Nat} {d₁ d : Tree T} {u : List T} :
+      Valid (lower G) kind a d₁ u → build c n i [d₁] = some d →
+      Made G c kind ⟨n, i, [.nonterminal a]⟩ d u
+  | two {n a b : NodeId} {i : Nat} {d₁ d₂ d : Tree T} {u₁ u₂ : List T} :
+      Valid (lower G) kind a d₁ u₁ → Valid (lower G) kind b d₂ u₂ →
+      build c n i [d₁, d₂] = some d →
+      Made G c kind ⟨n, i, [.nonterminal a, .nonterminal b]⟩ d (u₁ ++ u₂)
+
+/-- Every tree of a node comes from one of its productions. -/
+private theorem made_of_valid {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {n : NodeId} {d : Tree T} {u : List T}
+    (h : Valid (lower G) kind n d u) :
+    ∃ s, (lower G).shape n = some s ∧ ∃ q ∈ s.prods n, Made G c kind q d u := by
+  have hc := R.lowered
+  cases h with
+  | term hs hk => exact ⟨_, hs, _, List.mem_singleton_self _, .cls hk⟩
+  | pure hs => exact ⟨_, hs, _, List.mem_singleton_self _, .nil⟩
+  | map hs h => exact ⟨_, hs, _, List.mem_singleton_self _, .one h (by simp [build, hc, hs])⟩
+  | label hs h => exact ⟨_, hs, _, List.mem_singleton_self _, .one h (by simp [build, hc, hs])⟩
+  | ref hs h => exact ⟨_, hs, _, List.mem_singleton_self _, .one h (by simp [build, hc, hs])⟩
+  | seq hs h₁ h₂ =>
+    exact ⟨_, hs, _, List.mem_singleton_self _, .two h₁ h₂ (by simp [build, hc, hs])⟩
+  | @alt _ m ms i d _ hs hi h =>
+    refine ⟨_, hs, ⟨n, i, [.nonterminal m]⟩, ?_, .one h (by simp [build, hc, hs])⟩
+    simp only [Shape.prods, List.mem_map]
+    exact ⟨(_, _), List.mem_zipIdx_iff_getElem?.mpr hi, rfl⟩
+  | stop hs => exact ⟨_, hs, _, List.mem_cons_self, .nil⟩
+  | more hs h₁ h₂ =>
+    exact ⟨_, hs, _, List.mem_cons_of_mem _ (List.mem_singleton_self _),
+      .two h₁ h₂ (by simp [build, hc, hs])⟩
+
+/-- A close marker of a production with one node builds a tree of its node. -/
+private theorem build_one {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {n a : NodeId} {i : Nat}
+    {s : Shape T K V} (hs : (lower G).shape n = some s)
+    (hq : ⟨n, i, [.nonterminal a]⟩ ∈ s.prods n) {d : Tree T} {u : List T}
+    (h : Valid (lower G) kind a d u) :
+    ∃ t, build c n i [d] = some t ∧ Valid (lower G) kind n t u := by
+  have hc := R.lowered
+  cases s <;> simp [Shape.prods] at hq
+  case map => obtain ⟨_, rfl⟩ := hq; exact ⟨_, by simp only [build, hc, hs], .map hs h⟩
+  case label => obtain ⟨_, rfl⟩ := hq; exact ⟨_, by simp only [build, hc, hs], .label hs h⟩
+  case ref => obtain ⟨_, rfl⟩ := hq; exact ⟨_, by simp only [build, hc, hs], .ref hs h⟩
+  case alt ms =>
+    have hi := List.mem_zipIdx_iff_getElem?.mp hq
+    exact ⟨_, by simp only [build, hc, hs], .alt hs hi h⟩
+
+/-- A close marker of a production with two nodes builds a tree of its node. -/
+private theorem build_two {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {n a b : NodeId} {i : Nat}
+    {s : Shape T K V} (hs : (lower G).shape n = some s)
+    (hq : ⟨n, i, [.nonterminal a, .nonterminal b]⟩ ∈ s.prods n) {d₁ d₂ : Tree T} {u₁ u₂ : List T}
+    (h₁ : Valid (lower G) kind a d₁ u₁) (h₂ : Valid (lower G) kind b d₂ u₂) :
+    ∃ t, build c n i [d₁, d₂] = some t ∧ Valid (lower G) kind n t (u₁ ++ u₂) := by
+  have hc := R.lowered
+  cases s <;> simp [Shape.prods] at hq
+  case seq => obtain ⟨_, rfl, rfl⟩ := hq; exact ⟨_, by simp only [build, hc, hs], .seq hs h₁ h₂⟩
+  case star f m =>
+    obtain ⟨_, rfl, rfl⟩ := hq
+    cases h₂ with
+    | stop _ => exact ⟨_, by simp only [build, hc, hs], .more hs h₁ (.stop hs)⟩
+    | more h h' h'' => exact ⟨_, by simp only [build, hc, hs], .more hs h₁ (.more h h' h'')⟩
+    | _ => simp only [hs, Option.some.injEq, reduceCtorEq] at *
+
+/-- An expansion opens a production that can start with the lookahead. -/
+private theorem expand_opens {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {n : NodeId} {k : K} (h : k ∈ first (lower G) n) :
+    ∃ s, (lower G).shape n = some s ∧ ∃ q ∈ s.prods n,
+      k ∈ firstSeq (nullable (lower G)) (first (lower G)) q.rhs ∧
+      ∃ es, expand c n (some k) = some es ∧ Opens q es := by
+  have hwf := (G3_lower_wf_holds G R.adm.sound.names).1
+  have hc := R.lowered
+  obtain ⟨s, hs⟩ := shape_of_first hwf h
+  obtain ⟨q, hq, hk⟩ := prod_of_first hwf hs h
+  refine ⟨s, hs, ?_⟩
+  cases s with
+  | term cl f =>
+    simp [Shape.prods] at hq; subst hq
+    exact ⟨_, List.mem_singleton_self _, hk, _, by simp only [expand, hc, hs], .cls⟩
+  | pure v => simp [Shape.prods] at hq; subst hq; simp [firstSeq] at hk
+  | map f m =>
+    simp [Shape.prods] at hq; subst hq
+    exact ⟨_, List.mem_singleton_self _, hk, _, by simp only [expand, hc, hs], .one⟩
+  | label f m =>
+    simp [Shape.prods] at hq; subst hq
+    exact ⟨_, List.mem_singleton_self _, hk, _, by simp only [expand, hc, hs], .one⟩
+  | ref f m =>
+    simp [Shape.prods] at hq; subst hq
+    exact ⟨_, List.mem_singleton_self _, hk, _, by simp only [expand, hc, hs], .one⟩
+  | seq f a b =>
+    simp [Shape.prods] at hq; subst hq
+    exact ⟨_, List.mem_singleton_self _, hk, _, by simp only [expand, hc, hs], .two⟩
+  | star f m =>
+    refine ⟨q, hq, hk, ?_⟩
+    simp [Shape.prods] at hq
+    rcases hq with rfl | rfl
+    · simp [firstSeq] at hk
+    · exact ⟨_, by simp only [expand, hc, hs], .two⟩
+  | alt ms =>
+    simp only [Shape.prods, List.mem_map] at hq
+    obtain ⟨⟨m, i⟩, hm, rfl⟩ := hq
+    have hsome : (ms.findIdx? fun a => admits (c.firstOf a) (some k)).isSome := by
+      rw [List.findIdx?_isSome, List.any_eq_true]
+      exact ⟨m, List.fst_mem_of_mem_zipIdx hm, by simpa [firstSeq, admits, R.fst] using hk⟩
+    obtain ⟨j, hj⟩ := Option.isSome_iff_exists.mp hsome
+    obtain ⟨hlt, hj', _⟩ := List.findIdx?_eq_some_iff_getElem.mp hj
+    refine ⟨⟨n, j, [.nonterminal ms[j]]⟩, ?_, ?_, [.node ms[j], .close n j 1], ?_, .one⟩
+    · simp only [Shape.prods, List.mem_map]
+      exact ⟨(ms[j], j), List.mem_zipIdx_iff_getElem?.mpr (by simp [hlt]), rfl⟩
+    · simpa [firstSeq, admits, R.fst] using hj'
+    · simp [expand, hc, hs, hj, hlt]
+
+/-- What one step that goes on does to the state. The targets before and
+after are left open, so nothing proved from a move says anything of them. -/
+private inductive Move {T K V : Type} [DecidableEq K] (G : Grammar T K V) (c : Checked T K V)
+    (kind : T → K) : Option T → State T K → State T K → Prop
+  | close {la : Option T} {n : NodeId} {i r p : Nat} {rest : List (Entry K)}
+      {ts : List (Tree T)} {g g' : Option Nat} {d : Tree T} :
+      build c n i (ts.take r).reverse = some d →
+      Move G c kind la ⟨.close n i r :: rest, ts, p, g⟩ ⟨rest, d :: ts.drop r, p, g'⟩
+  | read {t : T} {cl : Finset K} {p : Nat} {rest : List (Entry K)}
+      {ts : List (Tree T)} {g g' : Option Nat} :
+      kind t ∈ cl →
+      Move G c kind (some t) ⟨.cls cl :: rest, ts, p, g⟩ ⟨rest, .tok t :: ts, p + 1, g'⟩
+  | expand {t : T} {n : NodeId} {s : Shape T K V} {q : Prod K} {es : List (Entry K)} {p : Nat}
+      {rest : List (Entry K)} {ts : List (Tree T)} {g g' : Option Nat} :
+      kind t ∈ first (lower G) n → (lower G).shape n = some s → q ∈ s.prods n →
+      kind t ∈ firstSeq (nullable (lower G)) (first (lower G)) q.rhs → Opens q es →
+      Move G c kind (some t) ⟨.node n :: rest, ts, p, g⟩ ⟨es ++ rest, ts, p, g'⟩
+  | skip {la : Option T} {n : NodeId} {p : Nat} {rest : List (Entry K)}
+      {ts : List (Tree T)} {g g' : Option Nat} {d : Tree T} :
+      admits (first (lower G) n) (la.map kind) = false → nullable (lower G) n = true →
+      Valid (lower G) kind n d [] →
+      Move G c kind la ⟨.node n :: rest, ts, p, g⟩ ⟨rest, d :: ts, p, g'⟩
+
+/-- Every step that goes on is such a move. -/
+private theorem move_of_step {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {la : Option T} {s s' : State T K}
+    (h : step c kind la s = .next s') : Move G c kind la s s' := by
+  obtain ⟨stack, ts, p, g⟩ := s
+  match stack with
+  | [] =>
+    simp only [step] at h
+    split at h
+    · split at h
+      · split at h <;> cases h
+      · cases h
+    · cases h
+    · cases h
+  | .close n i r :: rest =>
+    simp only [step] at h
+    split at h
+    · next hb => cases h; exact .close hb
+    · cases h
+  | .cls cl :: rest =>
+    simp only [step] at h
+    split at h
+    · split at h
+      · next ha => cases h; exact .read (by simpa [admits] using ha)
+      · cases h
+    · cases h
+  | .node m :: rest =>
+    simp only [step] at h
+    split at h
+    · next ha =>
+      cases la with
+      | none => simp [admits] at ha
+      | some t =>
+        have hk : kind t ∈ first (lower G) m := by simpa [admits, R.fst] using ha
+        obtain ⟨s, hs, q, hq, hkq, es, he, ho⟩ := expand_opens R hk
+        simp only [Option.map_some, he] at h
+        cases h
+        exact .expand hk hs hq hkq ho
+    · next ha =>
+      split at h
+      · next hn =>
+        split at h
+        · next he =>
+          cases h
+          exact .skip (by simpa [R.fst] using ha) (by rw [← R.null]; exact hn)
+            ((R.eps kind m).1 _ he)
+        · cases h
+        · cases h
+      · cases h
+
+/-- The stack `st` over the finished trees `ts` can read `x` and leave the
+one tree `D`. -/
+private inductive Finish {T K V : Type} [DecidableEq K] (G : Grammar T K V)
+    (c : Checked T K V) (kind : T → K) (D : Tree T) :
+    List (Entry K) → List (Tree T) → List T → Prop
+  | done : Finish G c kind D [] [D] []
+  | node {n : NodeId} {d : Tree T} {u x : List T} {st : List (Entry K)} {ts : List (Tree T)} :
+      Valid (lower G) kind n d u → Finish G c kind D st (d :: ts) x →
+      Finish G c kind D (.node n :: st) ts (u ++ x)
+  | cls {cl : Finset K} {t : T} {x : List T} {st : List (Entry K)} {ts : List (Tree T)} :
+      kind t ∈ cl → Finish G c kind D st (.tok t :: ts) x →
+      Finish G c kind D (.cls cl :: st) ts (t :: x)
+  | close {n : NodeId} {i r : Nat} {d : Tree T} {x : List T} {st : List (Entry K)}
+      {ts : List (Tree T)} :
+      build c n i (ts.take r).reverse = some d → Finish G c kind D st (d :: ts.drop r) x →
+      Finish G c kind D (.close n i r :: st) ts x
+
+/-- A word with a next token is that token and the rest. -/
+private theorem drop_cons {T : Type} {w : List T} {p : Nat} {t : T} (h : some t = w[p]?) :
+    w.drop p = t :: w.drop (p + 1) := by
+  obtain ⟨hp, rfl⟩ := List.getElem?_eq_some_iff.mp h.symm
+  exact List.drop_eq_getElem_cons hp
+
+/-- A move loses nothing: what can finish after it could finish before it. -/
+private theorem finish_back {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {w : List T} {D : Tree T}
+    {la : Option T} {s s' : State T K} (h : Move G c kind la s s') (hla : la = w[s.pos]?)
+    (hf : Finish G c kind D s'.stack s'.trees (w.drop s'.pos)) :
+    Finish G c kind D s.stack s.trees (w.drop s.pos) := by
+  cases h with
+  | close hb => exact .close hb hf
+  | read hk => rw [drop_cons hla]; exact .cls hk hf
+  | skip _ _ hd => exact .node hd hf
+  | expand hk hs hq hkq ho =>
+    dsimp only at hf ⊢
+    generalize List.drop _ w = x at hf
+    cases ho with
+    | cls =>
+      cases hf with
+      | cls hk hf =>
+        obtain ⟨f, rfl⟩ := term_of_prod hq
+        exact Finish.node (u := [_]) (.term hs hk) hf
+    | one =>
+      obtain rfl := lhs_of_mem hq
+      cases hf with
+      | node h₁ hf =>
+        cases hf with
+        | close hb hf =>
+          obtain ⟨t, ht, hv⟩ := build_one R hs hq h₁
+          obtain rfl := Option.some.inj (ht.symm.trans hb)
+          exact .node hv hf
+    | two =>
+      obtain rfl := lhs_of_mem hq
+      cases hf with
+      | node h₁ hf =>
+        cases hf with
+        | node h₂ hf =>
+          cases hf with
+          | close hb hf =>
+            obtain ⟨t, ht, hv⟩ := build_two R hs hq h₁ h₂
+            obtain rfl := Option.some.inj (ht.symm.trans hb)
+            rw [← List.append_assoc]
+            exact .node hv hf
+
+/-- The parser accepts only at the end of input, with an empty stack over
+one tree, and with that tree's value. -/
+private theorem step_ok {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {la : Option T} {s : State T K}
+    {d : Tree T} {v : V} (h : step c kind la s = .done (.ok d v)) :
+    la = none ∧ s.stack = [] ∧ s.trees = [d] ∧ eval (lower G) (lower G).start d = some v := by
+  obtain ⟨stack, ts, p, g⟩ := s
+  match stack with
+  | [] =>
+    simp only [step] at h
+    split at h
+    · split at h
+      · next e he =>
+        split at h
+        · next hv =>
+          cases h
+          rw [R.source] at he hv
+          refine ⟨rfl, rfl, rfl, ?_⟩
+          rw [← hv]
+          exact (G2_lower_holds G R.adm.sound.names kind _ e he _ []).2.symm
+        · cases h
+      · cases h
+    · cases h
+    · cases h
+  | .close n i r :: rest => simp only [step] at h; split at h <;> cases h
+  | .cls cl :: rest =>
+    simp only [step] at h
+    split at h
+    · split at h <;> cases h
+    · cases h
+  | .node m :: rest =>
+    simp only [step] at h
+    split at h
+    · split at h <;> cases h
+    · split at h
+      · split at h <;> cases h
+      · cases h
+
+/-- An accepting run reads the rest of the input into the tree it returns. -/
+private theorem run_sound {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {w : List T} {D : Tree T} {v : V}
+    (f : Nat) : ∀ s : State T K, run c kind w f s = .ok D v →
+      Finish G c kind D s.stack s.trees (w.drop s.pos) ∧
+        eval (lower G) (lower G).start D = some v := by
+  induction f with
+  | zero => intro s h; cases h
+  | succ f ih =>
+    intro s h
+    rw [run] at h
+    split at h
+    · next s' hs =>
+      obtain ⟨hf, hv⟩ := ih s' h
+      exact ⟨finish_back R (move_of_step R hs) rfl hf, hv⟩
+    · next r hs =>
+      subst h
+      obtain ⟨hla, h₁, h₂, hv⟩ := step_ok R hs
+      rw [h₁, h₂, List.drop_eq_nil_iff.mpr (List.getElem?_eq_none_iff.mp hla)]
+      exact ⟨.done, hv⟩
+
+theorem P2_parse_sound_holds : P2_parse_sound := by
+  intro T K V _ G c hc kind w d v h
+  have R := ready hc
+  obtain ⟨hf, hv⟩ := run_sound R _ _ h
+  refine ⟨?_, hv⟩
+  simp only [State.init, R.lowered, List.drop_zero] at hf
+  generalize w = x at hf
+  cases hf with
+  | node h hf => cases hf; simpa using h
+
+/-- Whatever valid trees the entries of a stack give, every close marker
+can build, and one tree of the start node is left. -/
+private def Good {T K V : Type} [DecidableEq K] (G : Grammar T K V) (c : Checked T K V)
+    (kind : T → K) (stack : List (Entry K)) : List (Tree T) → Prop :=
+  stack.foldr (fun entry rest ts => match entry with
+    | .close n i r => ∃ d, build c n i (ts.take r).reverse = some d ∧ rest (d :: ts.drop r)
+    | .cls cl => ∀ t, kind t ∈ cl → rest (.tok t :: ts)
+    | .node n => ∀ d u, Valid (lower G) kind n d u → rest (d :: ts))
+    fun ts => ∃ d u, ts = [d] ∧ Valid (lower G) kind (lower G).start d u
+
+/-- A move keeps a stack good. -/
+private theorem good_move {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {la : Option T} {s s' : State T K}
+    (h : Move G c kind la s s') (hg : Good G c kind s.stack s.trees) :
+    Good G c kind s'.stack s'.trees := by
+  cases h with
+  | close hb =>
+    obtain ⟨d, hd, hg⟩ := hg
+    obtain rfl := Option.some.inj (hd.symm.trans hb)
+    exact hg
+  | read hk => exact hg _ hk
+  | skip _ _ hd => exact hg _ _ hd
+  | expand hk hs hq hkq ho =>
+    have hl := lhs_of_mem hq
+    cases ho with
+    | cls =>
+      obtain ⟨f, rfl⟩ := term_of_prod hq
+      exact fun t ht => hg _ _ (.term hs ht)
+    | one =>
+      obtain rfl := hl
+      intro d u hd
+      obtain ⟨t, ht, hv⟩ := build_one R hs hq hd
+      exact ⟨t, by simpa using ht, by simpa using hg _ _ hv⟩
+    | two =>
+      obtain rfl := hl
+      intro d₁ u₁ h₁ d₂ u₂ h₂
+      obtain ⟨t, ht, hv⟩ := build_two R hs hq h₁ h₂
+      exact ⟨t, by simpa using ht, by simpa using hg _ _ hv⟩
+
+/-- The value of a repetition, item by item. -/
+private theorem eval_many {T K V : Type} [DecidableEq K] {g : Lowered T K V} {n m : NodeId}
+    {f : List V → V} (hs : g.shape n = some (.star f m)) (ds : List (Tree T)) :
+    eval g n (.many ds) = (ds.mapM (eval g m)).map f := by
+  rw [eval, hs]
+  simp
+
+/-- Every valid tree has a value. -/
+private theorem eval_valid {T K V : Type} [DecidableEq K] {g : Lowered T K V} {kind : T → K}
+    {n : NodeId} {d : Tree T} {w : List T} (h : Valid g kind n d w) :
+    ∃ v, eval g n d = some v := by
+  induction h with
+  | term hs _ => exact ⟨_, by rw [eval, hs]⟩
+  | pure hs => exact ⟨_, by rw [eval, hs]⟩
+  | map hs _ ih => obtain ⟨v, hv⟩ := ih; exact ⟨_, by rw [eval, hs]; simp only [hv]; rfl⟩
+  | label hs _ ih => obtain ⟨v, hv⟩ := ih; exact ⟨v, by rw [eval, hs]; exact hv⟩
+  | ref hs _ ih => obtain ⟨v, hv⟩ := ih; exact ⟨v, by rw [eval, hs]; exact hv⟩
+  | seq hs _ _ ih₁ ih₂ =>
+    obtain ⟨v₁, h₁⟩ := ih₁
+    obtain ⟨v₂, h₂⟩ := ih₂
+    exact ⟨_, by rw [eval, hs]; simp only [h₁, h₂]; rfl⟩
+  | alt hs hi _ ih =>
+    obtain ⟨v, hv⟩ := ih
+    exact ⟨v, by rw [eval, hs]; simp only [hi]; exact hv⟩
+  | stop hs => exact ⟨_, by rw [eval_many hs]; rfl⟩
+  | more hs _ _ ih₁ ih₂ =>
+    obtain ⟨v₁, h₁⟩ := ih₁
+    obtain ⟨v₂, h₂⟩ := ih₂
+    rw [eval_many hs] at h₂
+    obtain ⟨vs, hvs, _⟩ := Option.map_eq_some_iff.mp h₂
+    exact ⟨_, by rw [eval_many hs, List.mapM_cons, h₁, hvs]; rfl⟩
+
+/-- At the end of input, an empty stack over a valid tree accepts it. -/
+private theorem step_accept {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {d : Tree T} {u : List T} {p : Nat}
+    {g : Option Nat} (h : Valid (lower G) kind (lower G).start d u) :
+    ∃ v, step c kind none ⟨[], [d], p, g⟩ = .done (.ok d v) := by
+  obtain ⟨v, hv⟩ := eval_valid h
+  obtain ⟨e, he⟩ := Option.isSome_iff_exists.mp R.adm.sound.start
+  have := (G2_lower_holds G R.adm.sound.names kind _ e he d u).2.trans hv
+  exact ⟨v, by simp only [step, R.source, he, this]⟩
+
+/-- A step from a good stack is not stuck. -/
+private theorem step_good {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {la : Option T} {s : State T K}
+    (hg : Good G c kind s.stack s.trees) : step c kind la s ≠ .done .stuck := by
+  obtain ⟨stack, ts, p, g⟩ := s
+  match stack with
+  | [] =>
+    obtain ⟨d, u, rfl, hv⟩ := hg
+    cases la with
+    | none => obtain ⟨v, h⟩ := step_accept R (p := p) (g := g) hv; rw [h]; simp
+    | some t => simp [step]
+  | .close n i r :: rest =>
+    obtain ⟨d, hd, _⟩ := hg
+    simp [step, hd]
+  | .cls cl :: rest =>
+    simp only [step]
+    split
+    · split <;> simp
+    · simp
+  | .node m :: rest =>
+    simp only [step]
+    split
+    · next ha =>
+      cases la with
+      | none => simp [admits] at ha
+      | some t =>
+        obtain ⟨_, _, _, _, _, es, he, _⟩ :=
+          expand_opens R (k := kind t) (n := m) (by simpa [admits, R.fst] using ha)
+        simp [he]
+    · split
+      · next hn =>
+        obtain ⟨d, hd⟩ := (R.eps kind m).2 (by rw [← R.null]; exact hn)
+        rw [hd]
+        split
+        · simp
+        · next h => cases h
+        · simp
+      · simp
+
+/-- The rank of the node that accepts lookahead `k`, found as the scan
+finds it, and zero when a class accepts it or nothing does. -/
+private def need {T K V : Type} [DecidableEq K] (g : Lowered T K V) (la : Option K)
+    (stack : List (Entry K)) : Nat :=
+  stack.foldr (fun entry rest => match entry with
+    | .close .. => rest
+    | .cls _ => 0
+    | .node n => if admits (first g n) la then rank g n else if nullable g n then rest else 0) 0
+
+/-- What `need` is under a close marker. -/
+private theorem need_close {T K V : Type} [DecidableEq K] (g : Lowered T K V) (la : Option K)
+    (n : NodeId) (i r : Nat) (st : List (Entry K)) :
+    need g la (.close n i r :: st) = need g la st := rfl
+
+/-- A class needs nothing. -/
+private theorem need_cls {T K V : Type} [DecidableEq K] (g : Lowered T K V) (la : Option K)
+    (cl : Finset K) (st : List (Entry K)) : need g la (.cls cl :: st) = 0 := rfl
+
+/-- A node needs its rank, or what is below it when it is nullable. -/
+private theorem need_node {T K V : Type} [DecidableEq K] (g : Lowered T K V) (la : Option K)
+    (n : NodeId) (st : List (Entry K)) : need g la (.node n :: st) =
+      if admits (first g n) la then rank g n
+      else if nullable g n then need g la st else 0 := rfl
+
+/-- What bounds the moves left: the entries on the stack, and three for
+each expansion that can still happen. -/
+private def bound {T K V : Type} [DecidableEq K] (g : Lowered T K V)
+    (kind : T → K) (w : List T) (s : State T K) : Nat :=
+  s.stack.length +
+    3 * (g.nodes.length * (w.length - (s.pos + 1)) + need g (w[s.pos]?.map kind) s.stack)
+
+/-- No need is above the number of nodes. -/
+private theorem need_le {T K V : Type} [DecidableEq K] (g : Lowered T K V) (la : Option K) :
+    ∀ st, need g la st ≤ g.nodes.length
+  | [] => Nat.zero_le _
+  | .close .. :: st => need_le g la st
+  | .cls _ :: _ => Nat.zero_le _
+  | .node n :: st => by
+    rw [need_node]
+    split
+    · exact rank_le g n
+    · split
+      · exact need_le g la st
+      · exact Nat.zero_le _
+
+/-- At the end of input nothing is needed. -/
+private theorem need_none {T K V : Type} [DecidableEq K] (g : Lowered T K V) :
+    ∀ st, need g none st = 0
+  | [] => rfl
+  | .close .. :: st => need_none g st
+  | .cls _ :: _ => rfl
+  | .node n :: st => by simp [need_node, admits, need_none g st]
+
+/-- Every move lowers the bound. -/
+private theorem bound_move {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {w : List T} {la : Option T}
+    {s s' : State T K} (h : Move G c kind la s s') (hla : la = w[s.pos]?) :
+    bound (lower G) kind w s' < bound (lower G) kind w s := by
+  have hwf := (G3_lower_wf_holds G R.adm.sound.names).1
+  unfold bound
+  cases h with
+  | close hb => simp only [need_close, List.length_cons]; omega
+  | skip ha hn _ =>
+    dsimp only at hla ⊢
+    rw [← hla]
+    simp only [need_node, ha, hn, List.length_cons, Bool.false_eq_true, ite_true, ite_false]
+    omega
+  | @read t cl p rest ts _ _ hk =>
+    dsimp only at hla ⊢
+    have hp : p < w.length := (List.getElem?_eq_some_iff.mp hla.symm).1
+    simp only [need_cls, List.length_cons]
+    by_cases he : p + 1 = w.length
+    · rw [List.getElem?_eq_none (by omega), Option.map_none, need_none]
+      have : w.length - (p + 1 + 1) = w.length - (p + 1) := by omega
+      rw [this]; omega
+    · have h₁ := need_le (lower G) (w[p + 1]?.map kind) rest
+      have h₂ : w.length - (p + 1) = (w.length - (p + 1 + 1)) + 1 := by omega
+      rw [h₂, Nat.mul_add_one]; omega
+  | @expand t n s q es p rest ts _ _ hk hs hq hkq ho =>
+    dsimp only at hla ⊢
+    rw [← hla, Option.map_some]
+    have hm := (shape_listed hwf).mp hs
+    have hq' : q ∈ (lower G).prods := mem_prods.mpr ⟨_, hm, hq⟩
+    have hrest : (need (lower G) (some (kind t)) (.node n :: rest)) = rank (lower G) n := by
+      simp [need_node, admits, hk]
+    have key : need (lower G) (some (kind t)) (es ++ rest) < rank (lower G) n ∧
+        es.length ≤ 3 := by
+      have hl := lhs_of_mem hq
+      cases ho with
+      | cls => exact ⟨rank_pos (List.mem_map_of_mem hm), by simp⟩
+      | one =>
+        have := rank_lt hwf R.adm.noLeftRec (calls_head hq' rfl)
+        rw [hl] at this
+        simp only [firstSeq, ite_self, Finset.union_empty] at hkq
+        exact ⟨by simpa [need_close, need_cls, need_node, admits, hkq] using this, by simp⟩
+      | @two _ a b _ =>
+        have h₁ := rank_lt hwf R.adm.noLeftRec (calls_head hq' rfl)
+        rw [hl] at h₁
+        by_cases ha : kind t ∈ first (lower G) a
+        · exact ⟨by simpa [need_close, need_cls, need_node, admits, ha] using h₁, by simp⟩
+        · simp only [firstSeq, ite_self, Finset.union_empty, Finset.mem_union, ha,
+            false_or] at hkq
+          split at hkq
+          · next hN =>
+            have h₂ := rank_lt hwf R.adm.noLeftRec (calls_second hwf hq' rfl hN)
+            rw [hl] at h₂
+            exact ⟨by simpa [need_close, need_cls, need_node, admits, ha, hN, hkq] using h₂, by simp⟩
+          · exact absurd hkq (Finset.notMem_empty _)
+    rw [hrest, List.length_append, List.length_cons]
+    omega
+
+/-- The first bound is below the fuel. -/
+private theorem bound_init {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) (kind : T → K) (w : List T) :
+    bound (lower G) kind w (State.init c) < fuelFor c w.length := by
+  unfold bound fuelFor
+  rw [R.lowered]
+  simp only [State.init, List.length_singleton]
+  cases w with
+  | nil => rw [List.getElem?_nil, Option.map_none, need_none]; simp
+  | cons t w =>
+    have := need_le (lower G) ((t :: w)[0]?.map kind) [.node c.lowered.start]
+    simp only [List.length_cons, Nat.zero_add, Nat.add_sub_cancel]
+    rw [Nat.mul_assoc, Nat.mul_add_one]
+    omega
+
+/-- The parser's first stack is good. -/
+private theorem good_init {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) (kind : T → K) :
+    Good G c kind (State.init c).stack (State.init c).trees := by
+  simp only [State.init, R.lowered]
+  exact fun d u h => ⟨d, u, rfl, h⟩
+
+/-- With fuel above the bound, a run from a good stack is not stuck, and
+any other such fuel gives the same result. -/
+private theorem run_good {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {w : List T} (f : Nat) :
+    ∀ s : State T K, Good G c kind s.stack s.trees → bound (lower G) kind w s < f →
+      run c kind w f s ≠ .stuck ∧
+        ∀ f', bound (lower G) kind w s < f' → run c kind w f' s = run c kind w f s := by
+  induction f with
+  | zero => intro s _ h; exact absurd h (Nat.not_lt_zero _)
+  | succ f ih =>
+    intro s hg hb
+    have hs := step_good R (la := w[s.pos]?) hg
+    cases he : step c kind w[s.pos]? s with
+    | next s' =>
+      have hm := move_of_step R he
+      have hlt := bound_move R hm rfl
+      obtain ⟨h₁, h₂⟩ := ih s' (good_move R hm hg) (by omega)
+      refine ⟨by simpa only [run, he] using h₁, fun f' hf' => ?_⟩
+      cases f' with
+      | zero => omega
+      | succ f' => simpa only [run, he] using h₂ f' (by omega)
+    | done r =>
+      refine ⟨?_, fun f' hf' => ?_⟩
+      · simp only [run, he]; rintro rfl; exact hs he
+      · cases f' with
+        | zero => omega
+        | succ f' => simp only [run, he]
+
+theorem P1_parse_not_stuck_holds : P1_parse_not_stuck := by
+  intro T K V _ G c hc kind w
+  have R := ready hc
+  exact (run_good R _ _ (good_init R kind) (bound_init R kind w)).1
+
+theorem P1f_fuel_holds : P1f_fuel := by
+  intro T K V _ G c hc kind w f hf
+  have R := ready hc
+  have hb := bound_init R kind w
+  exact (run_good R _ _ (good_init R kind) hb).2 f (Nat.lt_of_lt_of_le hb hf)
+
+/-- With fuel above the bound, prefix mode from a good stack is not stuck. -/
+private theorem prefix_good {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {p : List T} (f : Nat) :
+    ∀ s : State T K, Good G c kind s.stack s.trees → bound (lower G) kind p s < f →
+      runPrefix c kind p f s ≠ .stuck := by
+  induction f with
+  | zero => intro s _ h; exact absurd h (Nat.not_lt_zero _)
+  | succ f ih =>
+    intro s hg hb
+    rw [runPrefix]
+    split
+    · simp
+    · next t ht =>
+      have hs := step_good R (la := some t) hg
+      split
+      · next s' he =>
+        have hm := move_of_step R he
+        have := bound_move R hm ht.symm
+        exact ih s' (good_move R hm hg) (by omega)
+      · simp
+      · next r hr he =>
+        cases r with
+        | ok d v => exact absurd (step_ok R he).1 (by simp)
+        | error d => exact absurd rfl (hr d)
+        | stuck => exact absurd he hs
+
+theorem P1p_prefix_not_stuck_holds : P1p_prefix_not_stuck := by
+  intro T K V _ G c hc kind p
+  have R := ready hc
+  have := prefix_good R (kind := kind) (p := p) (fuelFor c p.length + 1) _ (good_init R kind)
+    (Nat.lt_succ_of_lt (bound_init R kind p))
+  unfold expectedNext parsePrefix
+  split
+  · simp
+  · simp
+  · next h => exact absurd h this
+
+/-- The symbols a stack still has to derive. -/
+private def symsOf {K : Type} (stack : List (Entry K)) : List (Sym K) :=
+  stack.flatMap fun
+    | .close .. => []
+    | .cls cl => [.terminal cl]
+    | .node n => [.nonterminal n]
+
+/-- Each node on the stack can come, in a sentence, right before every
+string that the entries below it derive. -/
+private def Placed {T K V : Type} [DecidableEq K] (g : Lowered T K V)
+    (stack : List (Entry K)) : Prop :=
+  List.rec (motive := fun _ => Prop) True (fun entry st rest => match entry with
+    | .node n => (∀ z, SeqDerives g (symsOf st) z → Before g n z) ∧ rest
+    | _ => rest) stack
+
+/-- A move keeps the nodes of the stack placed. -/
+private theorem placed_move {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {la : Option T} {s s' : State T K}
+    (h : Move G c kind la s s') (hp : Placed (lower G) s.stack) :
+    Placed (lower G) s'.stack := by
+  have hwf := (G3_lower_wf_holds G R.adm.sound.names).1
+  have hc := (G3c_lower_closed_holds G R.adm.sound.names).mpr
+    ⟨R.adm.sound.start, R.adm.sound.refs⟩
+  cases h with
+  | close _ => exact hp
+  | read _ => exact hp
+  | skip _ _ _ => exact hp.2
+  | expand hk hs hq hkq ho =>
+    obtain ⟨hn, hp⟩ := hp
+    have hq' := mem_prods.mpr ⟨_, (shape_listed hwf).mp hs, hq⟩
+    obtain rfl := lhs_of_mem hq
+    cases ho with
+    | cls => exact hp
+    | one => exact ⟨fun z hz => before_one hq' rfl (hn z hz), hp⟩
+    | two =>
+      refine ⟨fun z hz => ?_, fun z hz => ?_, hp⟩
+      · cases hz with
+        | node hb hz => exact before_left hq' rfl (hn _ hz) hb
+      · obtain ⟨v, hv⟩ := R.adm.productive _ (hc.2 _ hq' _ List.mem_cons_self)
+        exact before_right hq' rfl (hn z hz) hv
+
+/-- What a stack reads, its symbols derive. -/
+private theorem syms_finish {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {D : Tree T} {st : List (Entry K)}
+    {ts : List (Tree T)} {x : List T} (h : Finish G c kind D st ts x) :
+    SeqDerives (lower G) (symsOf st) (x.map kind) := by
+  have hwf := (G3_lower_wf_holds G R.adm.sound.names).1
+  induction h with
+  | done => exact .nil
+  | node hv _ ih =>
+    rw [List.map_append]
+    exact .node ((G1_bridge_holds _ hwf kind _ _).mp ⟨_, hv⟩) ih
+  | cls hk _ ih => exact .term hk ih
+  | close _ _ ih => exact ih
+
+/-- A tree whose node's FIRST class refuses the lookahead reads nothing. -/
+private theorem reads_nothing {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {n : NodeId} {d : Tree T}
+    {u x : List T} (hv : Valid (lower G) kind n d u)
+    (h : admits (first (lower G) n) ((u ++ x).head?.map kind) = false) : u = [] := by
+  have hwf := (G3_lower_wf_holds G R.adm.sound.names).1
+  cases u with
+  | nil => rfl
+  | cons t u =>
+    have := A3_first_complete_holds _ hwf n (kind t)
+      ⟨u.map kind, (G1_bridge_holds _ hwf kind n _).mp ⟨_, hv⟩⟩
+    simp [admits, this] at h
+
+/-- The scan finds what accepts the lookahead when the stack can finish. -/
+private theorem scan_finish {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {D : Tree T} {st : List (Entry K)}
+    {ts : List (Tree T)} {x : List T} (h : Finish G c kind D st ts x) :
+    ∀ k, ∃ j, scan c (x.head?.map kind) k st = some j := by
+  have hwf := (G3_lower_wf_holds G R.adm.sound.names).1
+  induction h with
+  | done => intro k; exact ⟨k, rfl⟩
+  | cls hk _ _ => intro k; exact ⟨k, by simp [scan, admits, hk]⟩
+  | close _ _ ih => intro k; exact ih (k + 1)
+  | node hv _ ih =>
+    intro k
+    rw [scan]
+    split
+    · exact ⟨k, rfl⟩
+    · next ha =>
+      rw [R.fst, Bool.not_eq_true] at ha
+      obtain rfl := reads_nothing R hv ha
+      have hn : c.nullableOf _ = true := (R.null _).trans ((A1_nullable_holds _ hwf _).mpr
+        ((G1_bridge_holds _ hwf kind _ []).mp ⟨_, hv⟩))
+      rw [ite_eq_left hn]
+      exact ih (k + 1)
+
+/-- Two productions of one node with one index are the same. -/
+private theorem prod_eq {T K V : Type} [DecidableEq K] {n : NodeId} {s : Shape T K V}
+    {p q : Prod K} (hp : p ∈ s.prods n) (hq : q ∈ s.prods n) (h : p.alt = q.alt) : p = q := by
+  cases s <;> simp only [Shape.prods, List.mem_cons, List.not_mem_nil, or_false,
+    List.mem_map] at hp hq
+  case alt =>
+    obtain ⟨⟨a, i⟩, ha, rfl⟩ := hp
+    obtain ⟨⟨b, j⟩, hb, rfl⟩ := hq
+    have h : i = j := h
+    subst h
+    have ha : _ = some a := List.mem_zipIdx_iff_getElem?.mp ha
+    have hb : _ = some b := List.mem_zipIdx_iff_getElem?.mp hb
+    exact congrArg (fun m => (⟨n, i, [.nonterminal m]⟩ : Prod K))
+      (Option.some.inj (ha.symm.trans hb))
+  case star =>
+    rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> first | rfl | cases h
+  all_goals rw [hp, hq]
+
+/-- The production behind a tree derives what the tree reads. -/
+private theorem seq_of_made {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {q : Prod K} {d : Tree T} {u : List T}
+    (h : Made G c kind q d u) : SeqDerives (lower G) q.rhs (u.map kind) := by
+  have hwf := (G3_lower_wf_holds G R.adm.sound.names).1
+  have str : ∀ {m d w}, Valid (lower G) kind m d w → DerivesK (lower G) m (w.map kind) :=
+    fun h => (G1_bridge_holds _ hwf kind _ _).mp ⟨_, h⟩
+  cases h with
+  | cls hk => exact .term hk .nil
+  | nil => exact .nil
+  | one h _ => simpa using SeqDerives.node (str h) .nil
+  | two h₁ h₂ _ => simpa using SeqDerives.node (str h₁) (.node (str h₂) .nil)
+
+/-- A state that can finish with `D` steps to another such state, or
+accepts `D`. -/
+private theorem step_finish {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {w : List T} {D : Tree T}
+    {u : List T} (hD : Valid (lower G) kind (lower G).start D u) {s : State T K}
+    (hf : Finish G c kind D s.stack s.trees (w.drop s.pos)) (hp : Placed (lower G) s.stack) :
+    (∃ s', step c kind w[s.pos]? s = .next s' ∧
+        Finish G c kind D s'.stack s'.trees (w.drop s'.pos)) ∨
+      ∃ v, step c kind w[s.pos]? s = .done (.ok D v) := by
+  have hwf := (G3_lower_wf_holds G R.adm.sound.names).1
+  have hc := (G3c_lower_closed_holds G R.adm.sound.names).mpr
+    ⟨R.adm.sound.start, R.adm.sound.refs⟩
+  obtain ⟨stack, ts, p, g⟩ := s
+  dsimp only at hf hp ⊢
+  rw [← List.head?_drop]
+  generalize hy : w.drop p = y at hf
+  cases hf with
+  | done => exact .inr (step_accept R hD)
+  | @cls cl t x _ _ hk hf =>
+    have hx : w.drop (p + 1) = x := by rw [← List.tail_drop, hy]; rfl
+    exact .inl ⟨⟨_, _, p + 1, none⟩, by simp [step, admits, hk], hx ▸ hf⟩
+  | @close n i r d _ _ _ hb hf =>
+    exact .inl ⟨⟨_, _, p, _⟩, by simp only [step, hb]; rfl, hy ▸ hf⟩
+  | @node n d u x st _ hv hf =>
+    obtain ⟨hn, _⟩ := hp
+    cases ha : admits (first (lower G) n) ((u ++ x).head?.map kind) with
+    | true =>
+      cases hh : (u ++ x).head? with
+      | none => rw [hh] at ha; simp [admits] at ha
+      | some t =>
+        rw [hh] at ha
+        have hk : kind t ∈ first (lower G) n := by simpa [admits] using ha
+        obtain ⟨s, hs, q, hq, hkq, es, he, ho⟩ := expand_opens R hk
+        obtain ⟨s', hs', q', hq', hm⟩ := made_of_valid R hv
+        obtain rfl := Option.some.inj (hs.symm.trans hs')
+        have mem : ∀ {q}, q ∈ s.prods n → q ∈ (lower G).prods := fun h =>
+          mem_prods.mpr ⟨_, (shape_listed hwf).mp hs, h⟩
+        -- The production of the tree and the one the parser opens are one.
+        have h₁ : PredictSpec (lower G) q (some (kind t)) :=
+          .inl ((firstSeq_spec hwf hc R.adm.productive (mem hq)).mp hkq)
+        have h₂ : PredictSpec (lower G) q' (some (kind t)) := by
+          have := predicts_next (seq_of_made R hm)
+            ((lhs_of_mem hq').symm ▸ hn _ (syms_finish R hf))
+          rwa [← List.map_append, List.head?_map, hh] at this
+        have hi : q.alt = q'.alt := by
+          by_contra hne
+          exact R.adm.ll1 q (mem hq) q' (mem hq')
+            ((lhs_of_mem hq).trans (lhs_of_mem hq').symm) hne _ ⟨h₁, h₂⟩
+        obtain rfl := prod_eq hq hq' hi
+        refine .inl ⟨⟨es ++ st, ts, p, none⟩, ?_, ?_⟩
+        · have ha' : admits (c.firstOf n) (some (kind t)) = true := by rw [R.fst]; exact ha
+          simp only [step, Option.map_some, ha', he, ite_true]
+        · dsimp only
+          rw [hy]
+          cases ho with
+          | cls => cases hm with | cls hk => exact .cls hk hf
+          | one =>
+            cases hm with
+            | one h hb => exact .node h (.close (by simpa using hb) (by simpa using hf))
+          | two =>
+            cases hm with
+            | two h h' hb =>
+              rw [List.append_assoc]
+              exact .node h (.node h' (.close (by simpa using hb) (by simpa using hf)))
+    | false =>
+      obtain rfl := reads_nothing R hv ha
+      have hN := (A1_nullable_holds _ hwf n).mpr ((G1_bridge_holds _ hwf kind n []).mp ⟨_, hv⟩)
+      obtain ⟨e, he⟩ := (R.eps kind n).2 hN
+      obtain rfl := U1_unambiguous_holds G R.adm kind n [] _ _ hv ((R.eps kind n).1 e he)
+      have ha' : admits (c.firstOf n) (x.head?.map kind) = false := by rw [R.fst]; exact ha
+      have hN' : c.nullableOf n = true := (R.null n).trans hN
+      obtain ⟨j, hj⟩ := scan_finish R hf 1
+      rw [List.nil_append] at hy ⊢
+      refine .inl ⟨⟨st, d :: ts, p, countDown (some (g.getD j))⟩, ?_, hy ▸ hf⟩
+      cases g <;> simp [step, ha', hN', hj, he]
+
+/-- With fuel above the bound, a run from a state that can finish with `D`
+returns `D`. -/
+private theorem run_finish {T K V : Type} [DecidableEq K] {G : Grammar T K V}
+    {c : Checked T K V} (R : Ready G c) {kind : T → K} {w : List T} {D : Tree T}
+    {u : List T} (hD : Valid (lower G) kind (lower G).start D u) (f : Nat) :
+    ∀ s : State T K, Finish G c kind D s.stack s.trees (w.drop s.pos) →
+      Placed (lower G) s.stack → bound (lower G) kind w s < f →
+      ∃ v, run c kind w f s = .ok D v := by
+  induction f with
+  | zero => intro s _ _ h; exact absurd h (Nat.not_lt_zero _)
+  | succ f ih =>
+    intro s hf hp hb
+    rcases step_finish R hD hf hp with ⟨s', he, hf'⟩ | ⟨v, he⟩
+    · have hm := move_of_step R he
+      have := bound_move R hm rfl
+      simpa only [run, he] using ih s' hf' (placed_move R hm hp) (by omega)
+    · exact ⟨v, by simp only [run, he]⟩
+
+theorem P3_parse_complete_holds : P3_parse_complete := by
+  intro T K V _ G c hc kind w d h
+  have R := ready hc
+  refine run_finish R h _ _ ?_ ?_ (bound_init R kind w)
+  · simp only [State.init, R.lowered, List.drop_zero]
+    simpa using Finish.node (x := []) h .done
+  · simp only [State.init, R.lowered]
+    refine ⟨fun z hz => ?_, trivial⟩
+    cases hz
+    exact ⟨[], ContextFreeGrammar.Derives.refl _⟩
+
 end Heald

@@ -31,6 +31,11 @@ import Heald
 #print axioms Heald.H3_factorHint_sound_holds
 #print axioms Heald.H3k_hint_firstFirst_holds
 #print axioms Heald.U1_unambiguous_holds
+#print axioms Heald.P2_parse_sound_holds
+#print axioms Heald.P1_parse_not_stuck_holds
+#print axioms Heald.P1f_fuel_holds
+#print axioms Heald.P1p_prefix_not_stuck_holds
+#print axioms Heald.P3_parse_complete_holds
 #print axioms Heald.Admissible.sound
 #print axioms Heald.Admissible.productive
 #print axioms Heald.Admissible.reachable

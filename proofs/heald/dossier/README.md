@@ -41,14 +41,15 @@ Task P-i2 proved I2 in `Heald/Theorems/Tables.lean`.
 Task P-d proved A6s, A6c, A6, H1, H1l, H1c, H2, H2c, H2n, H2l, H3
 and H3k in `Heald/Theorems/Tables.lean`.
 Task P-e proved U1 in `Heald/Theorems/Tables.lean`.
+Task P-f proved P2, P1, P1f, P1p and P3 in `Heald/Theorems/Tables.lean`.
 `proofs/tools/Identity.lean` compares each theorem's type with its named
 proposition as a Lean expression.
 
 Every `bun run proofs` regenerates `axioms-report.txt` from
 `Heald/Axioms.lean` and compares it byte for byte. The report follows the
 order in `theorems.txt`. The theorems the proof modules prove occupy
-lines 1 to 32, the generated field accessors occupy lines 33 to 41,
-and the controls occupy lines 42 to 56.
+lines 1 to 37, the generated field accessors occupy lines 38 to 46,
+and the controls occupy lines 47 to 61.
 
 Each of the three laws depends on `propext`, `Classical.choice` and
 `Quot.sound`, the set approved in design 10.8.
@@ -111,6 +112,11 @@ U1 depends on `propext`, `Classical.choice` and `Quot.sound`. The
 coordinator traced these dependencies with `#print axioms` on 2026-12-27.
 The statement uses `Admissible`, which already depends on all three.
 
+Each of the five P-f theorems depends on `propext`, `Classical.choice`
+and `Quot.sound`. The coordinator traced these dependencies with
+`#print axioms` on 2026-12-28. Each statement uses `check`, which already
+depends on all three.
+
 Every other statement in the table is proposed and unproved.
 
 ### Generated field accessors
@@ -130,15 +136,15 @@ not a theorem written by hand.
 
 | Accessor | Report line | Axioms the report names |
 | --- | --- | --- |
-| `Heald.Admissible.sound` | 33 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.productive` | 34 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.reachable` | 35 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.noLeftRec` | 36 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.Admissible.ll1` | 37 | `propext`, `Classical.choice`, `Quot.sound` |
-| `Heald.NamesSound.names` | 38 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.start` | 39 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.refs` | 40 | `propext`, `Quot.sound` |
-| `Heald.NamesSound.owned` | 41 | `propext`, `Quot.sound` |
+| `Heald.Admissible.sound` | 38 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.productive` | 39 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.reachable` | 40 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.noLeftRec` | 41 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.Admissible.ll1` | 42 | `propext`, `Classical.choice`, `Quot.sound` |
+| `Heald.NamesSound.names` | 43 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.start` | 44 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.refs` | 45 | `propext`, `Quot.sound` |
+| `Heald.NamesSound.owned` | 46 | `propext`, `Quot.sound` |
 
 An accessor's proof only takes a field from its argument, so these
 axioms come from the definitions its type mentions (`#print axioms`
@@ -335,6 +341,10 @@ Their proofs are in
 [`docs/plans/2026-12-27-pd-witnesses.lean`](../../../docs/plans/2026-12-27-pd-witnesses.lean).
 The proofs for P-e's examples are in
 [`docs/plans/2026-12-27-pe-witnesses.lean`](../../../docs/plans/2026-12-27-pe-witnesses.lean).
+The proofs for P-f's examples are in
+[`docs/plans/2026-12-28-pf-witnesses.lean`](../../../docs/plans/2026-12-28-pf-witnesses.lean).
+In those rows, R denotes the grammar `S -> a R`, `R -> ε` or `b`, whose
+value counts letters.
 
 The controls that wait, and why:
 
@@ -406,11 +416,11 @@ distinct rule names for G2, G3 and G3c.
 | `H3_factorHint_sound` | 11 | derived: [`H3_factorHint_sound_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 30: `propext`, `Classical.choice`, `Quot.sound` | none | proved | The group's example gives no hint for alternatives beginning with different rules that share a FIRST terminal. For `S -> A c \| A d` with `A -> a`, the hint is `A`. With `A -> ε \| a` there is no hint. A rule that requires only a shared symbol would give a hint in both cases. |
 | `H3k_hint_firstFirst` | 11 | derived: [`H3k_hint_firstFirst_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 31: `propext`, `Classical.choice`, `Quot.sound` | none | proved | The group's `zipRight(ref(A), pure(1))` against `zipRight(ref(A), pure(2))` with `A = pure(unit)` yields no hint (K15). H3's grammar with `A -> a` gives a first/first conflict with hint `A`, so the theorem's condition is met. A `conflictKind` that gives first/follow for two nonnullable alternatives satisfies H1 to H3 but breaks H3k. |
 | `U1_unambiguous` | 12 | derived: [`U1_unambiguous_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 32: `propext`, `Classical.choice`, `Quot.sound` | entry 2 proves well-typed grammars unambiguous in its own type system; entry 10 NOT FOUND for LL(1) | proved | `S -> a \| a b` fails admissibility. For every kind function, each node has at most one tree for each word. This gives a counterexample to the converse of U1. The admissible grammar `S -> a R`, `R -> ε \| b` gives exactly one tree for `ab`. The grammars `S -> a \| a` and `S -> E*`, `E -> ε` both fail admissibility. The first gives two trees for `a`, and the second gives more than one tree for the empty word. These grammars show why U1 requires admissibility. |
-| `P1_parse_not_stuck` | 12 | unresolved | entry 3 proves termination without fuel for its parser | proposed | The P1, P1f and P1p group's: K12; the grammar `pure(0)` on the empty input needs both steps of its fuel of 2 (M23). It separates this theorem from a smaller fuel bound. |
-| `P1f_fuel` | 12 | unresolved | entry 3 proves termination without fuel for its parser | proposed | The group's example concerns the bound and says nothing of extra fuel; no theorem-specific separating example yet. |
-| `P1p_prefix_not_stuck` | 12 | unresolved | entry 3 proves termination without fuel for its parser | proposed | The group's example is a full parse and does not exercise prefix mode; no theorem-specific separating example yet. |
-| `P2_parse_sound` | 12 | unresolved | entry 3 (sound and complete parsers); entry 5 | proposed | The P2 and P3 group's: a recognizer that always yields the same value fails P2. It separates this theorem. |
-| `P3_parse_complete` | 12 | unresolved | entry 3 (sound and complete parsers); entry 5 | proposed | The group's example concerns values and does not exercise completeness; no theorem-specific separating example yet. |
+| `P1_parse_not_stuck` | 12 | derived: [`P1_parse_not_stuck_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 34: `propext`, `Classical.choice`, `Quot.sound` | entry 3 proves termination without fuel for its parser | proved | On the empty input, `pure(0)` takes both steps of its fuel of 2 and is stuck with 1. M23 drops the `+ 2` and leaves zero fuel. A `Checked` value whose FIRST table admits `a` but whose lowering has no node to expand is stuck at the first step on `a`. `check` never returns that value, so this example shows why P1 requires the result of `check`. |
+| `P1f_fuel` | 12 | derived: [`P1f_fuel_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 35: `propext`, `Classical.choice`, `Quot.sound` | entry 3 proves termination without fuel for its parser | proved | On R and `ab`, the fuel is 50. A run with 1 step is stuck, so P1f needs its bound. With any fuel from 50 up, the run gives the same tree and value as `parse`. A run that finished with a different result would satisfy P1's guarantee that it never gets stuck and still fail P1f. |
+| `P1p_prefix_not_stuck` | 12 | derived: [`P1p_prefix_not_stuck_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 36: `propext`, `Classical.choice`, `Quot.sound` | entry 3 proves termination without fuel for its parser | proved | On R, `expectedNext` gives `a` before any token, `b` or end of input after `a`, and an error at position 0 on `b`. On the `Checked` value without nodes from P1's example, it is stuck on `ab`. |
+| `P2_parse_sound` | 12 | derived: [`P2_parse_sound_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 33: `propext`, `Classical.choice`, `Quot.sound` | entry 3 (sound and complete parsers), entry 5 | proved | On R, `a` has value 1 and `ab` has value 2. A parser that gives the right trees with one fixed value fails P2. A parser that gives the tree of `ab` on `abb` with its right value also fails P2, since that tree does not derive `abb`. |
+| `P3_parse_complete` | 12 | derived: [`P3_parse_complete_holds`](../Heald/Theorems/Tables.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 37: `propext`, `Classical.choice`, `Quot.sound` | entry 3 (sound and complete parsers), entry 5 | proved | On R, `parse` gives the tree of `ab`. A parser that refuses `ab` can still be sound. A parser that accepts `ab` with a different tree can still recognize the language. Both fail P3. `parse` refuses the empty input and `b` at position 0 and `abb` at position 2. These refusals rule out a parser that accepts every input. |
 | `P4_parse_error` | 12 | unresolved | entry 11's correct-prefix discussion (no section found) | proposed | The P4 and P4k group's: input `xc` in 14.5. It separates this theorem. |
 | `P4k_parse_error_kind` | 12 | unresolved | entry 11's correct-prefix discussion (no section found) | proposed | The group's: input `xc` in 14.5. Observation 2 gives diagnostic D1 at position 1, found `c`, with the expected set `{a, b}`: the position is before the end of the input and the set is not end of input alone, so this theorem fixes the kind as neither unexpected end nor trailing input. It exercises this theorem and separates it from a parser that reports `xc` as either. |
 | `P5_expected_exact` | 12 | unresolved | entry 4, section 8.2, residual first sets, with no exactness claim | proposed | The P5 group's: 14.5. It separates this theorem from a FOLLOW-driven expected set. |
@@ -466,7 +476,7 @@ what no proof covers and the check that covers it:
 
 | Gap | Covered by |
 | --- | --- |
-| TypeScript Features functions against their Lean counterparts | Differential tests on families E and R and the correspondence gate are planned. The current bounded checks are K4 to K8, K14 and O4. K6 checks that each follower seen in an oracle derivation of a short member appears in the TypeScript FOLLOW table. The reverse direction lies outside K6's coverage. K8 compares the lookaheads denoted by the items with the TypeScript FIRST table on grammars where its oracle finds no left cycle. Nothing compares TypeScript with Lean directly yet. |
+| TypeScript Features functions against their Lean counterparts | T05b compares the whole TypeScript analysis with Lean on families E, R and D, by whole lines, at the end of `bun run proofs`. T06 adds the parser comparison. The correspondence gate is still planned. The current bounded checks are K4 to K8, K14 and O4. K6 checks that each follower seen in an oracle derivation of a short member appears in the TypeScript FOLLOW table. The reverse direction lies outside K6's coverage. K8 compares the lookaheads denoted by the items with the TypeScript FIRST table on grammars where its oracle finds no left cycle. |
 | `indexTable` against I1's buckets | `test/domain/index-table.test.ts` compares lookup answers with `valueAt`, and K4 to K6 exercise them through the analyses. These checks give bounded evidence about answers. The bucket contents and order are established by reading the grouping loop in `src/domain/Checked.ts`. |
 | Bounded unfolds where Lean recurses; persistent lists where Lean has `List` | the same checks; step-count tests (K12) |
 | Fuel saturation at `Number.MAX_SAFE_INTEGER` in TypeScript | argument: unreachable below nine quadrillion steps |

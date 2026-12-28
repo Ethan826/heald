@@ -30,6 +30,11 @@ Heald.H2l_leftRecursion_reported_holds
 Heald.H3_factorHint_sound_holds
 Heald.H3k_hint_firstFirst_holds
 Heald.U1_unambiguous_holds
+Heald.P2_parse_sound_holds
+Heald.P1_parse_not_stuck_holds
+Heald.P1f_fuel_holds
+Heald.P1p_prefix_not_stuck_holds
+Heald.P3_parse_complete_holds
 Heald.Admissible.sound
 Heald.Admissible.productive
 Heald.Admissible.reachable
