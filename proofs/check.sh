@@ -1043,4 +1043,5 @@ witness_case "removing only the root's build" root ""
 echo "proofs: witness fixtures OK (a removal of the packages' builds, one that removes nothing, an old or missing Heald.olean and a retargeted link each fail for their reason; removing only the root's build passes)"
 
 heald_stage || fail "proofs/heald"
+sh differential.sh --stage || fail "the differential stage on proofs/heald"
 echo "proofs: done in $(( $(date +%s) - started )) seconds"

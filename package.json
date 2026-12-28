@@ -26,6 +26,7 @@
     "test:exhaustive:k10-o1": "bun --bun vitest run --config test/suite.config.ts --mode exhaustive:k10-o1",
     "proofs": "sh proofs/check.sh",
     "proofs:functions": "sh proofs/functions.sh",
+    "proofs:differential": "sh proofs/differential.sh",
     "verify": "bun run check && bun run test && bun run test:exhaustive && bun run proofs",
     "diagram": "bun -e 'import { render } from \"./docs/diagrams/layers.ts\"; await Bun.write(\"docs/diagrams/layers.svg\", render())'"
   },

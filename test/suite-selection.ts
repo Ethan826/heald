@@ -19,6 +19,7 @@ const fastFiles = [
   "test/differential/fixtures.test.ts",
   "test/differential/families.test.ts",
   "test/differential/fields.test.ts",
+  "test/differential/result.test.ts",
   "test/ci-workflow.test.ts", "test/suite-counts.test.ts",
   "test/suite-reporter.test.ts", "test/oracle/work.test.ts",
   "test/oracle/work-sites.test.ts",
@@ -35,6 +36,7 @@ const fastFiles = [
   "test/docs/examples.test.ts",
   "test/docs/functions.test.ts",
   "test/docs/identity.test.ts", "test/docs/layers.test.ts",
+  "test/docs/runner.test.ts",
   "test/docs/source-comments.test.ts",
   "test/docs/statements.test.ts",
   "test/docs/vendored.test.ts",
@@ -188,7 +190,8 @@ export const selection = (): Selection => ({
   ],
 })
 
-const namedFast = ["test/differential/families.test.ts",
+const namedFast = ["test/differential/families.test.ts", "test/differential/result.test.ts",
+  "test/docs/runner.test.ts",
   oracle("sample-0"), oracle("sample-1"), oracle("sample-2"),
   oracle("sample-3"), oracle("sample"), oracle("o3-reuse"), oracle("k10-r"),
   oracle("o1-rehearsal"), oracle("k10-rehearsal"), oracle("o3-rehearsal"),
@@ -206,6 +209,7 @@ const namedExhaustive = ["o1-a", "o1-b", "o1-c", "o1-d", "k10-e0",
   "k6-e0", "k6-e1", "k6-e2", "k6-e3",
 ].map(oracle)
 const namedNode = [
+  "test/differential/result.test.ts", "test/docs/runner.test.ts",
   "test/format/position.test.ts", "test/format/chars.test.ts",
   "test/catalog/size.test.ts", "test/domain/stack.test.ts",
 ]

@@ -93,6 +93,17 @@ it("rejects a fast file missing from the Node selection", () => {
   })).toEqual([`missing node file: ${ordinary}`])
 })
 
+it.each(["test/docs/runner.test.ts", "test/differential/result.test.ts"])(
+  "requires %s in both the Bun and Node runs", (file) => {
+    const selected = selection()
+    expect(partitionErrors(inventory("test"), {
+      ...selected,
+      fast: selected.fast.filter((path) => path !== file),
+      node: selected.node.filter((path) => path !== file),
+    })).toEqual([`unassigned: ${file}`, `named fast: ${file}`, `named node: ${file}`])
+  },
+)
+
 it("rejects the runtime test assigned to both fast and Node-only", () => {
   const selected = selection()
   expect(partitionErrors(inventory("test"), {

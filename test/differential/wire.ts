@@ -11,10 +11,10 @@ export type { LineRefusal } from "./read-line.ts"
 export type { ResultLine } from "./result-schema.ts"
 
 /** The fields of a case before encoding. */
-export interface CaseLine {
+export interface CaseLine<K extends RKind = RKind> {
   readonly id: string
-  readonly kinds: ReadonlyArray<RKind>
-  readonly grammar: GrammarDescription<RKind>
+  readonly kinds: ReadonlyArray<K>
+  readonly grammar: GrammarDescription<K>
 }
 
 /** Write a case with its classes in case kind order. */
