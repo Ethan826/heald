@@ -1,5 +1,5 @@
 # The plan checks the script list, the matrix runs all six parts of
-# `bun run verify` side by side, and verify requires the matrix to pass.
+# `bun run verify` side by side, and verify requires the plan and the matrix to pass.
 # Actions are pinned by commit and elan is checked by hash. Bun and Node
 # are pinned by version, and Mathlib's compiled files by commit.
 name: ci
@@ -27,7 +27,7 @@ jobs:
         with:
           node-version-file: .node-version
       - run: bun install --frozen-lockfile
-      - run: bun --bun node_modules/vitest/vitest.mjs run test/suite-gates.test.ts
+      - run: bun --bun node_modules/vitest/vitest.mjs run test/suite-gates.test.ts test/ci-workflow.test.ts
       - id: matrix
         run: |
           parts=$(jq -ce . tools/ci/parts.json)
@@ -86,10 +86,11 @@ jobs:
 
   verify:
     timeout-minutes: 15
-    needs: part
+    needs: [plan, part]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: test "$PART_RESULT" = success
+      - run: test "$PLAN_RESULT" = success && test "$PART_RESULT" = success
         env:
+          PLAN_RESULT: ${{ needs.plan.result }}
           PART_RESULT: ${{ needs.part.result }}

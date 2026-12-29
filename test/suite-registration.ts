@@ -227,7 +227,7 @@ export const scripts = {
     + " && bun run proofs",
   check: "tsc --noEmit && bun run lint && bun run lint:rules"
     + " && bun run recursion && bun run tsdoc && bun run prose"
-    + " && bun run baseline",
+    + " && bun run baseline && bun run setup-failures",
   test: `${bunSuite} && bun run test:node`,
   "test:node": "node node_modules/vitest/vitest.mjs run"
     + " --config test/suite.config.ts --mode node",

@@ -226,7 +226,14 @@
 # The bootstrap exception of T02a has ended (T02b): the axioms gate runs
 # on proofs/heald on every run, and this script prints no SKIP.
 set -u
-cd "$(dirname "$0")"
+# The rest of this script deletes .tmp beside it, so it must be in proofs/.
+# A failed dirname or cd stops it, and CDPATH cannot send cd elsewhere.
+here=$(dirname "$0") || exit 1
+CDPATH='' cd -- "$here" || exit 1
+[ -f functions.sh ] && [ -d heald ] || {
+  echo "proofs: FAIL: $PWD is not heald's proofs folder" >&2
+  exit 1
+}
 started=$(date +%s)
 gate="$PWD/../.claude/skills/proof-dossier/check-axioms.sh"
 # Temporary files go in proofs/.tmp (ignored by git), never the system

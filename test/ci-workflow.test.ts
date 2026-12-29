@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import { Result, Schema } from "effect"
 import { expect, it } from "vitest"
+import expected from "./ci-workflow-expected.json"
 
 const timeouts = { plan: 15, part: 90, verify: 15 }
 const job = Schema.Struct({
@@ -24,6 +25,10 @@ const workflowErrors = (source: string): ReadonlyArray<string> => {
 }
 
 const workflow = readFileSync(".github/workflows/ci.yml", "utf8")
+
+it("the whole workflow equals the reviewed copy", () => {
+  expect(Bun.YAML.parse(workflow)).toEqual(expected)
+})
 
 it("pins the workflow's three job time limits", () => {
   expect(workflowErrors(workflow)).toEqual([])

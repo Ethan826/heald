@@ -21,7 +21,7 @@ const fastFiles = [
   "test/differential/fields.test.ts",
   "test/differential/result.test.ts",
   "test/ci-workflow.test.ts", "test/suite-counts.test.ts",
-  "test/suite-reporter.test.ts", "test/oracle/work.test.ts",
+  "test/suite-reporter.test.ts", "test/suite-run.test.ts", "test/oracle/work.test.ts",
   "test/oracle/work-sites.test.ts",
   "test/catalog/catalog.test.ts", "test/catalog/analysis.test.ts",
   "test/catalog/fixtures.test.ts",
