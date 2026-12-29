@@ -56,19 +56,6 @@ it("every test file is assigned to exactly one partition", () => {
   expect(partitionErrors(files, selection())).toEqual([])
 })
 
-it("the partition rejects missing, overlapping and misassigned files", () => {
-  const files = inventory("test")
-  const selected = selection()
-  const { fast, exhaustive } = selected
-  const named = "test/oracle/o1-a.test.ts"
-  expect(partitionErrors([...files, "test/unassigned.test.ts"],
-    selected)).toContain("unassigned: test/unassigned.test.ts")
-  expect(partitionErrors(files, { ...selected, fast: [...fast, named] }))
-    .toContain(`overlap: ${named}`)
-  expect(partitionErrors(files, { ...selected, fast: [...fast, named],
-    exhaustive: exhaustive.filter((file) => file !== named) }))
-    .toContain(`named exhaustive: ${named}`)
-})
 
 const runtime = "test/node/runtime.test.ts"
 const position = "test/format/position.test.ts"

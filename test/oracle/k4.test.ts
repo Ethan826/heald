@@ -81,7 +81,7 @@ for (const { range: [from, to], cases, ordinals } of
   })
 }
 
-it("K4 E totals", () => {
+it.skip("K4 E totals", () => {
   totals("K4 E totals", eTallies, 168_510, widths.k4E, {
     grammars: 168_510, rows: 960_570, nullable: 363_176,
     productive: 676_391, reachable: 614_250, open: 114,

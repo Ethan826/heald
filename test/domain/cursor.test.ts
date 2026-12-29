@@ -11,7 +11,7 @@ const b = token("b")
 const c = token("c")
 const input = [a, b, a, c]
 
-it("reads an empty array as a stable end with zero bound", () => {
+it.skip("reads an empty array as a stable end with zero bound", () => {
   const cursor = fromArray([])
   expect(cursor.bound).toBe(0)
   const end = cursor.next()

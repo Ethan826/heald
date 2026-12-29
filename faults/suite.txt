@@ -1,0 +1,6 @@
+did not run (skipped): test/domain/cursor.test.ts: reads an empty array as a stable end with zero bound
+did not run (skipped): test/domain/tree.test.ts: planted
+did not run (skipped): test/oracle/k4.test.ts: K4 E totals
+missing test (1): test/suite-gates.test.ts: the partition rejects missing, overlapping and misassigned files
+missing: test/oracle/k4.test.ts: K4 E totals
+not in the test list: test/domain/tree.test.ts: planted
