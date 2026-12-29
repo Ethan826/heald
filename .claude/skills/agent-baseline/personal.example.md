@@ -14,7 +14,7 @@ change it. When you change an item, bump the version in the start marker
 and reinstall, so every copy that still carries the old wording fails its
 check.
 
-<!-- agent-personal:start v1 -->
+<!-- agent-personal:start v2 -->
 ## Personal preferences
 
 These preferences belong to the project owner and hold in every session
@@ -25,17 +25,23 @@ and subagent, alongside the agent baseline.
   writes the narrative; drafted paragraphs read as generated.
   <!-- To change: replace with "Draft prose freely" or limit it to named
   kinds of text, such as "blog posts and release notes". -->
-- **Spelling:** American, in code, identifiers, comments, docs and commit
+- **Spelling:** American, in code, identifiers, comments, docs, and commit
   messages, even where nearby text uses another variant. Mention the
   inconsistency instead of matching it.
   <!-- To change: name another variant, such as British or Canadian. -->
+- **Punctuation:** American, in all prose, chat replies and commit
+  messages included. Put a comma before the "and" or "or" of a list of
+  three or more. Put commas and periods inside closing quotation marks.
+  Put a string that must be typed or matched exactly in code font, with
+  the punctuation outside it. Never change the punctuation of a verbatim
+  quotation.
+  <!-- To change: name another style, such as British, or drop the item. -->
 - **Notation:** explain in words, not mathematical notation, unless the
   notation is necessary. Then define each symbol once in plain words.
   <!-- To change: replace with "Mathematical notation is welcome" or name
   the notation that may be assumed. -->
-- **Prose review:** run explanatory docs, READMEs, commit messages and PR
-  descriptions through the humanized-prose-review skill before showing
-  them.
-  <!-- To change: name another voice or prose-review skill, or delete the
-  item to skip the review. -->
+- **Prose review:** Follow the shared block's humanized-prose-review
+  rule for prose other people will read. For a commit
+  message, run only `tell_lint.py --plain` on the message itself.
+  <!-- To change: name any additional kinds of prose you want reviewed. -->
 <!-- agent-personal:end -->

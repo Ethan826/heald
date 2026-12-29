@@ -12,16 +12,21 @@ classifier by injecting each failure directly.
 
 ## Independent oracles
 
-An oracle is a second way of computing the right answer. It is useful
-only if it is independent of the code under test.
+Use an oracle to compute the expected answer independently of the code
+under test.
 
-- **Share no logic with the procedure.** An oracle that calls the same
-  helper, parser or normalizer inherits its bugs and agrees with them.
-- **Test the oracle's sensitivity.** Corrupt the value the oracle reads
+- Share no logic with the procedure. If the oracle calls the same
+  helper, parser or normalizer, both can agree on the same wrong answer.
+  If sharing is unavoidable, you must name the shared function beside
+  the oracle and add cases whose expected answers bypass it, for
+  example a table of inputs and answers written by hand. Agreement
+  between the oracle and procedure gives no evidence about the shared
+  function. Only the cases that bypass it in the oracle test it.
+- Test the oracle's sensitivity. Corrupt the value the oracle reads
   back, on purpose, and require the comparison to fail. A comparison
   that still passes against a corrupted read-back is comparing nothing,
   for example because both sides were read from the same cache.
-- **State the oracle's bounds.** An oracle that enumerates inputs is
+- State the oracle's bounds. An oracle that enumerates inputs is
   exhaustive only within its grammar and sizes. Report results with
   those bounds.
 
@@ -29,13 +34,13 @@ only if it is independent of the code under test.
 
 A generator of test inputs can drift until it tests very little: a
 filter rejects most cases, a weighting change starves a branch, or a
-refactor removes a constructor. The intended coverage stays in the
-design; the actual coverage falls.
+refactor removes a constructor. The design can still describe cases
+the generator no longer produces.
 
 - Count the features the generated inputs actually exercised during the
   run (each constructor, each branch of interest, each edge such as the
-  empty case and the maximum size), not the features the generator could
-  produce.
+  empty case and the maximum size). Derive the counts from the inputs
+  that reached the test.
 - Set hard minimums for each, and fail the run if any falls short.
 - Report the census beside the result, so a reader sees what the pass
   covered.
@@ -45,17 +50,21 @@ design; the actual coverage falls.
 When a change should preserve behavior (a refactor, an optimization, a
 rewrite of a matcher), compare its outputs on a corpus of inputs.
 
-- **Compare against an exact truth where one exists,** such as a
+- An optimization must land beside the approved definition so reviewers
+  keep the reference that defines the expected behavior.
+  Prove the faster version equal to that definition, or test equality
+  on full families of inputs and state the bounds.
+- Compare against an exact truth where one exists, such as a
   reference implementation or recorded outputs that were themselves
   checked. A comparison against the parent build only shows that
   nothing changed, including the bugs.
-- **When the parent build is the baseline, build it from the branch's
-  merge-base.** A main branch that has moved since the branch forked
+- When the parent build is the baseline, build it from the branch's
+  merge-base. A main branch that has moved since the branch forked
   attributes other people's changes to this one.
-- **Size the corpus to the risk.** Run corpus-wide or exhaustive
+- Size the corpus to the risk. Run corpus-wide or exhaustive
   comparisons for changes to core behavior, stored state or saved
   formats. A local change gets a corpus that covers its paths.
-- **Report differences by kind,** not only as a count: an expected
+- Report the kind of each difference as well as the count. An expected
   improvement, an accepted change and an unexplained difference need
   different decisions.
 
@@ -68,10 +77,15 @@ These are the details that make a mutant trustworthy.
 
 ### The expected failure names the symptom
 
-A mutant row records the test and the failure it expects. Match on the
-defect's symptom, such as the wrong value, the missing field or the
-message the bug produces, not merely on "the test failed". Otherwise a
-compile error, a timeout or an unrelated assertion satisfies the row.
+A mutant row must compare the named test's complete assertion message
+exactly, including the expected and actual values. A defect can change
+why an input is refused without changing whether it is. Use the
+assertion itself as the unit of comparison and leave out the harness's
+progress lines and timings. A compile error, a timeout or an unrelated
+assertion must fail the comparison. Before comparing, remove only
+parts named beside the test and shown to vary across runs of the same
+code, such as a temporary path. Keep rule names, reasons, counts and
+subjects.
 
 ```ts
 // illustration: a mutant row
@@ -79,7 +93,7 @@ compile error, a timeout or an unrelated assertion satisfies the row.
   defect: "discount applied twice when coupon and sale overlap",
   restore: "patches/double-discount.diff",
   test: "pricing.overlap.test.ts",
-  expect: /expected total 90\.00, got 81\.00/,
+  expectedAssertion: "Order total mismatch\nExpected: 90.00\nReceived: 81.00",
 }
 ```
 
@@ -104,15 +118,13 @@ A mutant runs in an isolated copy, so restoring the defect cannot
 damage the real tree. Check that the copy is really isolated and really
 current:
 
-- **No hard links.** A copy made with hard links shares file contents
-  with the original, so writing the mutant into the copy writes it into
-  the real tree. Copy file contents, or use a fresh worktree.
-- **The copy builds what you think it builds.** Show once that an
-  incremental build of the copy equals a clean build, or use a clean
-  build. A stale build artifact can pass or fail independently of the
-  mutant.
-- **The copy is discarded afterwards,** and the test passes again on the
-  real tree.
+- Make the copy without hard links. A copy made with hard links shares
+  file contents with the original, so writing the mutant into the copy
+  writes it into the real tree. Copy file contents, or use a fresh worktree.
+- Show once that an incremental build of the copy equals a clean build,
+  or use a clean build. A stale build artifact can pass or fail
+  independently of the mutant.
+- Discard the copy and confirm the test passes again on the real tree.
 
 ### Probes that might hang
 
@@ -127,7 +139,7 @@ unless the row says it is.
   that one.
 - An oracle comparison proves agreement within its bounds and its
   corpus.
-- A census proves which features the run exercised, not that each was
-  checked correctly.
+- A census shows which features the run exercised. Whether the test
+  checked them correctly depends on its assertions.
 
 Write these limits beside the result.

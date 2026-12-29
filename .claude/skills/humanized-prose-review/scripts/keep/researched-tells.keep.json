@@ -1,0 +1,174 @@
+[
+  {
+    "rule": "actually-lives",
+    "all": true,
+    "reason": "added 2026-12-07 under the survey brief, approved by the owner 2026-12-07: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "ai-word",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "assurance-stack",
+    "all": true,
+    "reason": "added 2026-12-07 under the survey brief, approved by the owner 2026-12-07: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "caveat-shape",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "claude-idiom",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "claude-phrase",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "commit-formula",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "contrast-density",
+    "text": "\"rather than simply\"",
+    "count": 1,
+    "reason": "added 2026-12-07 under the survey brief, approved by the owner 2026-12-07: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "default-name",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "dependable",
+    "all": true,
+    "reason": "added 2026-12-07 under the survey brief, approved by the owner 2026-12-07: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "faux-reveal",
+    "all": true,
+    "reason": "added 2026-12-07 under the survey brief, approved by the owner 2026-12-07: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "figurative-carry",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "ing-rider",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "load-bearing",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "name-verb",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "nominal-chain",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "notability-claim",
+    "all": true,
+    "reason": "added 2026-12-07 under the survey brief, approved by the owner 2026-12-07: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "participial-clause",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "placeholder",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "rather-than",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "research-word",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "rising-phrase",
+    "all": true,
+    "reason": "added 2026-12-07 under the survey brief, approved by the owner 2026-12-07: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "scene-stock",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "shaped-debate",
+    "all": true,
+    "reason": "added 2026-12-07 under the survey brief, approved by the owner 2026-12-07: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "shed-light",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "source-identifies",
+    "all": true,
+    "reason": "added 2026-12-07 under the survey brief, approved by the owner 2026-12-07: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "stock-frame",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "stock-phrase",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "triad",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "url-residue",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "vague-influence",
+    "text": "Two constraints shape the design",
+    "count": 1,
+    "reason": "added 2026-12-07 under the survey brief, approved by the owner 2026-12-07: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "verb-no",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "waffle",
+    "all": true,
+    "reason": "user approved 2026-11-06: this catalog quotes the tell as an example"
+  },
+  {
+    "rule": "wider-part",
+    "all": true,
+    "reason": "added 2026-12-07 under the survey brief, approved by the owner 2026-12-07: this catalog quotes the tell as an example"
+  }
+]

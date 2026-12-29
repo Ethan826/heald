@@ -230,7 +230,7 @@ Conventional commits, `type(scope): subject`. The body gives the reason
 for the change; the diff already shows what changed. Each commit passes
 `bun run verify` on its own.
 
-<!-- agent-baseline:start v4 -->
+<!-- agent-baseline:start v6 -->
 ## Agent baseline
 
 These rules hold in every session and every subagent. They live here
@@ -243,12 +243,21 @@ change that file and reinstall.
   passes on a rerun has still failed. Fix every instance of a pattern,
   including the ones nobody pointed at. Writing a limitation down instead
   of fixing it keeps the failure. Treat each check as a floor: never
-  loosen a tolerance, weaken an assertion or delete a test to get green
+  loosen a tolerance, weaken an assertion, or delete a test to get green
   (root-cause-debugging).
-- When a check, a review or the user finds a defect, ask at once why it
-  got through: which rule, skill or gate should have caught it, and why
-  it did not. Say so in your report, and fix that cause as well as the
-  instance (root-cause-debugging).
+- When a check, a review, or the user finds a defect, or you find your own
+  mistake, ask at once what let it through: which rule, skill, or gate
+  should have caught it, and why it did not. Say so in your report, say
+  where else it occurs, and fix that cause as well as the instance: name
+  the test, script, or gate that now stops it. A promise, a note, or firmer
+  wording for a rule that was already broken is not a fix. If the change
+  needs approval, propose it in the report and ask
+  (root-cause-debugging).
+- When you find that you made a mistake, broke a rule, or reported
+  something wrongly, in this session or in a step that your log records,
+  you must open the retrospective skill before you commit. Where the skill
+  is not installed, tell your human partner what you did and wait for
+  their answer before you commit (retrospective).
 - Never use an escape hatch: no lint-disable or type-checker suppression
   comments, no casts or non-null assertions to silence the compiler, no
   skipped or focused tests, no new allowlist entries, and no edits to
@@ -256,13 +265,21 @@ change that file and reinstall.
   is worse than a mistake, however good the reason. If a rule blocks you,
   stop and report the line and the rule.
 - In coding practice, take the stricter option without asking. Product
-  decisions, such as a threshold, a default or behavior a user would
+  decisions, such as a threshold, a default, or behavior a user would
   notice, go to the human.
 - Run the command that proves a claim before you make the claim
   (verify-before-claiming).
+- You must run the humanized-prose-review skill on any prose that other
+  people will read (a README, documentation, release notes, a pull request
+  description) before you show it, commit it, or paste it into a task. Put
+  the summary line of its linter beside the text. Prose with no summary line
+  has not been reviewed. Running the examples on a page checks its facts,
+  and says nothing about whether a reader can follow it. For a commit
+  message, you must run the linter, with `--plain`. Where the skill is not
+  installed, say that the prose is unreviewed.
 - Stage explicit paths, never a directory. Leave the user's untracked
   files alone; they are the user's work in progress.
-- Never push, publish or file anything remotely without an explicit OK
+- Never push, publish, or file anything remotely without an explicit OK
   for that action. One OK covers one action. If CI or deploys are
   billed, batch commits and wait to be asked (landing-a-branch).
 - If a tool call is denied, stop and quote the denial. Never reach the

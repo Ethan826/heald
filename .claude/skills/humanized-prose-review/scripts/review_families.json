@@ -1,0 +1,30 @@
+{
+  "comment": "Tell families a targeted auditor checks for every instance. Each tell id names an entry in a catalog under references/. Add a family when general audits keep missing it or the owner flags it repeatedly; test_clean_loop.py checks that every id has an entry.",
+  "families": [
+    {
+      "id": "R25",
+      "tells": ["R25", "O4", "O11", "O44"],
+      "checklist": "Is the subject of each clause a thing given a verb only a person or program can do (hold, carry, remember, wait, live, decide, inherit)? Name the actor, or use is, has or is in."
+    },
+    {
+      "id": "A1",
+      "tells": ["A1", "O47"],
+      "checklist": "Does carry, seam, touch or hold stand for a plain relation such as has, contains, edits, records or boundary?"
+    },
+    {
+      "id": "A5",
+      "tells": ["A5", "O39", "O40"],
+      "checklist": "Is an abstraction made the actor of a clever or moral verb (escapes, slips through, lies, deserves, shapes), most often where the sentence lands its point?"
+    },
+    {
+      "id": "antecedents",
+      "tells": ["O8", "O19", "O41", "O46"],
+      "checklist": "Does every it, its, this, that, each, its own or one have one obvious, concrete antecedent, the same one each time it recurs?"
+    },
+    {
+      "id": "hidden-actor",
+      "tells": ["O16", "O20", "O23", "O36"],
+      "checklist": "Where the reader needs to know who acts, approves or decides, does the sentence name them instead of using a passive or a verb such as handled or addressed?"
+    }
+  ]
+}

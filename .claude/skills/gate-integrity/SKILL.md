@@ -51,7 +51,13 @@ gate measures a proxy, and the gap needs a test or a written limit.
 
 - Write each gate's blind spot beside it, in the checker or its
   configuration: what it cannot see (aliases, re-exports, generated
-  code, unscanned directories). Section 10 lists the common ones.
+  code, unscanned directories, functions an oracle shares with the code
+  it judges). Section 10 lists the common ones.
+- An annotation, marker or list that no gate reads is not evidence of
+  anything. It must land with its gate or wait. Unread records drift
+  undetected. Plans must pair checking harnesses, such as
+  differential tests and cross-checks, with the code they check.
+  Reviewers must verify the order.
 - Read a gate's verdict from its exit status, never from a line of its
   output. A gate that prints one summary per file ends with the last
   file's summary, so `gate | tail -1` shows one file's count and hides
@@ -97,8 +103,10 @@ that run in the same command as the checker:
 ```
 STANDARD BLOCK: required tests for every checker
 
-1. Fixtures: each case either passes, or fails with a named message.
-   Assert the message, not only the exit status.
+1. Include fixtures that must pass with no findings. For every
+   must-fail fixture, old or new, the test must compare the checker's
+   complete list of findings exactly. A defect can change why an input
+   is refused without changing whether it is.
 2. Unparseable input: a fixture the checker cannot read must fail.
 3. Empty input: must fail wherever empty violates the gate's declared
    inventory (it declares at least one module, or a named set of
@@ -123,6 +131,30 @@ STANDARD BLOCK: required tests for every checker
 
 Items 3 and 4 are what keep a gate from passing on nothing. Many real
 gates fail exactly there; see the silent-green reference.
+
+For exact comparisons here and in section 6, a test must remove only
+parts named beside it and shown to vary across runs of the same code,
+such as a temporary path. Keep rule names, reasons, counts and subjects.
+Those are what a defect can change.
+
+### Scripts that delete directories
+
+A script that deletes a directory must be tested with setup forced to
+fail. Verify that nothing outside its own directory was removed. The
+first script can reach cleanup in its starting directory if `mktemp` fails.
+
+```sh
+# Unsafe
+cd "$(mktemp -d)"
+rm -rf -- "$PWD"
+```
+
+```sh
+# Check setup before using its result.
+dir=$(mktemp -d) || exit 1
+cd "$dir" || exit 1
+rm -rf -- "$dir"
+```
 
 ## 4. Allowlists and exemptions
 
@@ -187,8 +219,10 @@ test passes is not enough; show that it fails with the defect present.
 3. A defect that takes several edits to restore still needs evidence.
    Restore it across those edits, or reproduce it on the commit before
    the fix. Difficulty is not an exemption.
-4. The expected failure must match the defect's symptom, so an unrelated
-   failure cannot satisfy the mutant.
+4. With the defect restored, the comparison must exactly match the
+   named test's complete assertion message, including expected and actual values.
+   Exclude harness progress and timings. A fragment can miss a changed
+   reason for refusal or match an unrelated failure.
 5. The mutant goes where the defect is raised. Breaking an upstream
    stage makes the test fail for a different reason
    and proves nothing about the fix.
@@ -265,6 +299,21 @@ the other.
   either of two outcomes passes when the thing it checks has been
   deleted.
 
+### Split suites
+
+- The gate must prove from runner-reported results that each listed
+  case ran once in exactly one part, with no unlisted results.
+  A part's collection list shows only the cases it meant to run.
+- A separate job must guard the case list against an independently
+  generated list of names or a pinned count. Deleting a case at the
+  source shortens every part's list. A count misses a deletion paired
+  with an addition. A list of names catches that swap.
+- Parts must have no skip conditions or settings that ignore failure.
+  The final check must list the expected parts and require success from
+  all dependencies, including those parts and the list guard. Skipped
+  and canceled jobs must fail the check. Fail on skipped tests, load
+  failures and counts below a stated positive floor in any part.
+
 ## 8. Gates that stop looking
 
 A gate is written against a precondition: every color comes from the
@@ -299,10 +348,24 @@ drops sharply, treat that as a failure to investigate; it is not progress.
   that sometimes fails. Make it deterministic: serial phases, ratios
   with their preconditions asserted, waits on conditions instead of
   sleeps.
-- Timing checks stay noisy. A serial phase and a bound set as a
-  multiple of the median of several warm runs, or a ratio gate, reduce
-  the noise but leave some of it, so a timing failure is investigated,
-  never rerun until green.
+- Cost gates must count operations when the program can report them and
+  pin a ceiling. Elapsed time measures the machine as well as the work.
+  The count does not show how long each operation takes. A version that
+  performs the same number of slower operations still passes the
+  ceiling. Compare versions on one machine to check speed.
+- A time budget is an absolute ceiling. Only CI or a machine with no
+  other load may judge it. In CI the ceiling must sit well above the
+  slowest known result because runner speeds vary. Document that it
+  misses slowdowns below the ceiling. The same-machine comparison judges
+  whether a change slowed the work.
+- Each job must have one coarse hang alarm, set well above the slowest
+  observed run. A hang alarm is not a time budget. It must fail the job
+  on any machine and report only that the job did not finish.
+- For work that cannot be counted, timing checks stay noisy. A serial
+  phase and a bound set as a multiple of the median of several warm
+  runs, or a ratio gate, reduce the noise but leave some of it. A
+  timing failure in CI or on an unloaded machine stands and must be
+  investigated, never rerun until green.
 - Warnings that never fail are report-only. A rule the project
   requires runs at error level, or the run fails on any warning.
 - Cheap gates close tool gaps: a final newline, width in characters,
@@ -319,6 +382,8 @@ State these where gates are documented, so nobody over-trusts them:
   types are not the same claim as mutual assignability.
 - Oracles and exhaustive runs are bounded. "Exhaustive" means within
   the stated grammar and size.
+- If an oracle must share a function, name it beside the oracle and
+  add cases that bypass it. Only those cases test the shared function.
 - A mutant proves only the defect it restores.
 - Hooks can be bypassed, for example with `git commit --no-verify`.
   An owner-only allowlist relies on someone reviewing the diff.
@@ -327,6 +392,10 @@ State these where gates are documented, so nobody over-trusts them:
   code that lives there.
 - Timing on shared hosts is noisy. Ratios and serial phases reduce
   the noise but do not remove it.
+- A loaded machine's time is evidence for neither pass nor fail. A
+  required time check stays unmet until CI or an unloaded machine judges it.
+- A speed check must state the size of slowdown it caught in a test
+  with a planted slowdown, so readers know what detection was demonstrated.
 - A drift or contract check is only as good as its inventory. Pin
   the expected sections or names, or an empty inventory passes.
 
@@ -352,13 +421,16 @@ must-fail cases. skill-update covers registering that check.
 ## Review checklist
 
 1. Does each gate state its rule and its blind spot? Is every ungated
-   rule listed as a labeled convention, with a reason?
+   rule listed as a labeled convention, with a reason? Do tags and the
+   gates that read them land together? Does the plan pair harnesses
+   with the code they check?
 2. Does every semantic check use a parser and fail closed on what it
    cannot resolve? Is every text check scoped, over-matching and
    documented as such?
 3. Does every checker have the standard block, including the empty
    input case against its declared inventory and a scan floor with a
-   named member?
+   named member? Do must-pass fixtures pass with no findings? Does
+   every must-fail fixture compare complete findings?
 4. Is the allowlist empty by decision, or reviewed and pinned by the
    owner's explicit choice? Has every exemption channel been
    inventoried, including configs, pragmas, exclude flags and unscanned
@@ -366,8 +438,9 @@ must-fail cases. skill-update covers registering that check.
 5. Are denominators pinned? Did any threshold fall, and if so, is the
    owner's approval on record?
 6. Does every regression fix show detection: a mutant row, or a recorded
-   reproduction? Does the expected failure name the symptom, and does
-   the mutant sit where the defect is raised?
+   reproduction? Does it compare the named test's complete assertion
+   failure with only documented variable parts removed? Does the
+   mutant sit where the defect is raised?
 7. Do contract tests check against the built artifact, read the
    inventory from the source of truth, run in both directions and assert
    they are not vacuous?
@@ -383,3 +456,18 @@ must-fail cases. skill-update covers registering that check.
     its check, in the shared skill that owns its subject?
 13. Does every script, hook or agent that runs a gate decide by its exit
     status? Reading one line of its output is not enough.
+14. Are operation ceilings pinned where possible, hang alarms set per
+    job, and time budgets judged only in CI or on an unloaded machine?
+15. Do speed checks compare versions on one machine and report the
+    size of slowdown they caught?
+16. Does each oracle avoid shared logic or name the shared function and
+    add cases whose expected answers bypass it?
+17. Do deletion scripts have setup-failure tests that check what survives?
+18. Does the approved definition stay beside its optimization, with
+    proof or bounded tests over full input families?
+19. Does each case report one result? Did each listed case run in exactly
+    one part? Does a separate job guard the case list with independently
+    generated names or a pinned count? If it uses a count, does it state
+    that deleting one case and adding another leaves the count unchanged?
+    Must all named parts and the list guard succeed, with no skips, load
+    failures or counts below the floor?

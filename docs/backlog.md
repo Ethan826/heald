@@ -265,6 +265,29 @@ and assert the shallow input's whole message.
 
 ## For T06 and T07
 
+- `fuelFor` gives the parser's fuel, which is the number of steps that the
+  parser may take. The owner approved 4 L n + 2 steps for L nodes and n tokens
+  with the design on 2026-12-13. On 2026-12-28 the coordinator proved in Lean
+  that 3 L n + 2 steps are enough on every grammar that `check` accepts, and
+  the owner approved that smaller fuel the same day. The proof is
+  `smaller_fuel` in `PF/bound-joined.lean`, a file in the coordinator's folder
+  `heald-checks`, outside this repository. The file compiles with the Lean
+  project at `ed12680`, the commit before P-f, and no gate checks it.
+
+  After P-h and before T06, the coordinator will prepare the task that makes
+  the change. It changes the definition in section 10 of the design and in
+  `proofs/heald/Heald/Parser.lean`, and the digest of `fuelFor` in
+  `proofs/heald/functions.txt`. In P1f's row of the dossier and in P-f's
+  examples, a fuel of 50 becomes 38. This search finds the other text and tests
+  that depend on the definition:
+
+  ```sh
+  git grep -nE "4 · L|4 \* c\.lowered|4 L n" docs test proofs
+  ```
+
+  The coordinator tried the smaller fuel in a copy: `lake build` passed with no
+  proof edited. Nobody has run the full gates on it.
+
 - Follow-up of T02c's ruling C1: nothing mechanical checks
   `proofs/heald/dossier/functions-required.txt` against the design's
   tables, so the same two names swapped in it and in a regenerated
@@ -356,12 +379,50 @@ item's record is in `docs/landings.md` or under "Open items" above:
   exists upstream as `rigor/named-values` in the TypeScript core
   profile, unreleased; vendor it when released, and fix the nine bare
   `[]` under "Open items" in the same change.
-- The gate-integrity shell rule: a script that deletes a directory is
-  also run with its setup made to fail.
 - Settled, removed from the asks (2026-12-25): the root-only clean in
   `check-axioms.sh` shipped in skills v2.2.0, heald's vendored copy
   removes only `.lake/build`, and the `proofs/bin/lake` shim is
   already gone from the repository.
+
+Open in heald since skills v7.0.0:
+
+- The next task is an audit of heald's gates against the new rules of the skill
+  `gate-integrity`. heald breaks some of the rules, and nobody has tested every
+  gate against them. The owner decided on 2026-12-28 that an agent with no part
+  in the skills update does the audit. Rule by rule, that agent will change a
+  gate, or a file that the gate reads, in a copy of the repository, and record
+  which test fails. The owner will then decide which gaps to close. The
+  coordinator's draft page, and the test output saved so far, are in the folder
+  `heald-checks/GATEAUDIT`, outside this repository.
+- Before the coordinator opens P-g, the owner decides who runs the prose review
+  for text that Codex writes. Version 6 of the block in AGENTS.md requires that
+  review. In P-f the coordinator had that duty and landed the task without the
+  review.
+- Under the same block, a Codex session that finds its own mistake may stop
+  partway. Tarlatan then cannot use the attempt, and the coordinator has to
+  start a new session from the saved work. The owner decided on 2026-12-28 that
+  Codex gets no exception from the rule to stop after a mistake.
+- The coordinator still has to do the following, which came out of the second
+  readers' reports on P-f and on the skills update. The first two come before
+  P-g lands:
+  - make the landing script refuse to run until the record of a prose review
+    exists, if the task file says that the coordinator does that review;
+  - after a script plants a fault, write the ruling about that fault from the
+    script's output, and never before the run;
+  - run the script that plants faults on a throwaway copy, so that a killed run
+    leaves nothing behind;
+  - write a script that lists the private Lean declarations that nothing uses;
+  - make the script that collects rows for `generated.txt` accept only known
+    kinds of generated names and print the others;
+  - for each Lean comment that says why something holds, add an example that
+    shows it, or delete the comment;
+  - say in each landing record who wrote the patch;
+  - from now on, tell the owner at once when a review finds a problem in an
+    approved design;
+  - check every factual claim in a text against its source before the first
+    prose round and again at the end, and keep the command behind each count;
+  - read every vendoring note again before the commit, against the final diff,
+    because `vendor-check.py` cannot tell that a note is out of date.
 
 The skill-level updates from the owner's 2026-12-25 review (timing
 gates, proof scheduling, digest inventories and the rest) are a

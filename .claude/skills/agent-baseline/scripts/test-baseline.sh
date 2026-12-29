@@ -6,6 +6,7 @@ set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 bl="$here/baseline.sh"
 block="$here/../baseline.md"
+v5_block="$here/fixtures/baseline-v5.md"
 personal="$here/../personal.example.md"
 work=$(mktemp -d "${TMPDIR:-/tmp}/baseline-test.XXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -42,6 +43,22 @@ same() {
   fi
 }
 
+# expect_reinstall NAME FILE: check a stale file's status and full output.
+expect_reinstall() {
+  local name=$1 file=$2
+  local section='/^<!-- agent-baseline:start v[0-9][0-9]* -->$/,/^<!-- agent-baseline:end -->$/p'
+  sed -n "$section" "$block" >"$work/current-section"
+  sed -n "$section" "$file" >"$work/stale-section"
+  {
+    printf 'baseline.sh: FAIL: section "agent-baseline" in %s differs from %s\n' \
+      "$file" "$block"
+    diff "$work/current-section" "$work/stale-section"
+    printf 'baseline.sh: rerun: baseline.sh install %s %s\n' "$file" "$block"
+  } >"$work/want"
+  expect 1 "$name" "$bl" check "$file"
+  same "$name prints the complete reinstall diagnostic" "$work/want" "$work/out"
+}
+
 printf '# Project\n\nLocal rules stay here.\n' >AGENTS.md
 cp AGENTS.md original.md
 
@@ -54,6 +71,7 @@ head -n 3 AGENTS.md >head.md
 same "install keeps the text outside the block" original.md head.md
 
 expect 0 "install into a missing file creates it" "$bl" install new.md
+same "a fresh install matches the shipped block byte for byte" "$block" new.md
 expect 0 "check passes on the created file" "$bl" check new.md
 
 sed 's/^- Use no emoji anywhere\./- Use few emoji./' AGENTS.md >edited.md
@@ -81,7 +99,13 @@ same "replacing the block keeps the no-newline footer exactly" \
 sed -E 's/agent-baseline:start v[0-9]+/agent-baseline:start v0/' AGENTS.md >oldver.md
 grep -q 'agent-baseline:start v0' oldver.md ||
   { echo 'FAIL  could not build the older-version fixture'; exit 1; }
-expect 1 "check fails on an older block version" "$bl" check oldver.md
+expect_reinstall "check fails on an older block version" oldver.md
+
+cp "$v5_block" v5.md
+expect_reinstall "check refuses the shipped v5 block" v5.md
+expect 0 "install upgrades the shipped v5 block" "$bl" install v5.md
+same "upgraded v5 block matches the shipped block byte for byte" "$block" v5.md
+expect 0 "check passes after upgrading v5" "$bl" check v5.md
 
 printf '# Nothing marked\n' >empty-a.md
 printf '# Nothing marked either\n' >empty-b.md

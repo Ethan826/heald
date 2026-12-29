@@ -129,21 +129,21 @@ reference config was checked against
 - Pinning: exact; `tools/tsdoc/check.sh` fails if the installed version
   differs from the pin.
 
-## Vendored code (github.com/Ethan826/skills, tag v5.1.0)
+## Vendored code (github.com/Ethan826/skills, tag v7.0.0)
 
 - Why: Claude Code launched by tarlatan reads only project and local
   settings, and Codex reads `.agents/skills`, so the house skills reach
   a supervised agent only as copies in the repository. The gates' fixtures
   and runners come from the same commit, so the gates test what the skills
   repository tested.
-- What, from commit `de48fd01f5910507e1f9f67411af0352d11d9e71` (tag
-  v5.1.0), unmodified:
+- What, from commit `06ff72814c3497a23339385bfd7cd51ccfc4c299` (tag
+  v7.0.0), unmodified:
   - `.claude/skills/`: `agent-baseline`, `decision-core-architecture`,
     `effect-v4`,
     `readable-functional-code`, `proof-dossier`,
     `compose-published-primitives`, `adversarial-procedure-review`,
-    `gate-integrity`, `test-first`, `dependency-intake` and
-    `exact-and-total`. The plan
+    `gate-integrity`, `test-first`, `dependency-intake`,
+    `exact-and-total`, `humanized-prose-review` and `retrospective`. The plan
     named `property-based-testing`, which the skills repository does not
     hold.
   - `tools/lint-check/`: `checks/effect-v4-lint` (runner, module check,
@@ -214,6 +214,30 @@ reference config was checked against
   unchanged. Not adopted yet: v5.1.0's rule that TSDoc gives the reason
   for a rule and cites no internal ruling. heald's TSDoc cited
   the design by section until T08d removed the citations.
+  The owner approved v7.0.0 of the skills on 2026-12-28, and the coordinator
+  updated heald's vendored copies the same day. In this version:
+  - The shared block in AGENTS.md went from v4 to v6. An agent now runs a prose
+    review before it shows or commits prose. After finding a defect, the agent
+    says which check will stop the defect from recurring. After finding a
+    mistake of its own, the agent opens the skill `retrospective` before it
+    commits.
+  - `humanized-prose-review` and `retrospective` are new in heald. The block
+    tells agents to use both. A supervised agent can open only the skills in
+    this repository, so the coordinator copied both into it.
+  - `gate-integrity` has new rules, and heald breaks some of them. The task that
+    compares heald's gates with the rules is in `docs/backlog.md`.
+  - The prose linter has two new rules. `serial-comma` requires a comma before
+    the last "and" or "or" of a list. `quote-punctuation` requires commas and
+    periods inside the closing quotation mark. Neither rule blocks.
+  - `humanized-prose-review` includes a modified copy of Humanizer 4.0.0
+    (github.com/blader/humanizer, through commit 3e5f816), MIT, Copyright (c)
+    2025 Siqi Chen. `NOTICE.md`, in the skill's folder, lists the changes and has
+    the license text.
+  - With `scripts/detect.py` in `humanized-prose-review`, an agent can send
+    text to services on the internet that judge whether an AI wrote it. That
+    skill tells the agent to ask the owner for permission first. heald's
+    checks do not run that script.
+  - The files in `tools/lint-check/` and `tools/tsdoc/` are the same as at v5.1.0.
 
 ## Lean 4.35.0 and elan 4.2.4
 

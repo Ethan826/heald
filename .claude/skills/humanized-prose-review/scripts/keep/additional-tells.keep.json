@@ -1,0 +1,36 @@
+[
+  {
+    "rule": "figurative-carry",
+    "all": true,
+    "reason": "added 2026-12-07 under the good-patterns sources brief, approved by the owner 2026-12-07: A1 quotes the tell as an example"
+  },
+  {
+    "rule": "worth-phrase",
+    "text": "worth being honest about",
+    "count": 1,
+    "reason": "added 2026-12-07 under the good-patterns sources brief, approved by the owner 2026-12-07: A1 quotes the tell as an example"
+  },
+  {
+    "rule": "forward-closer",
+    "text": "We'll see how the next section closes that gap.",
+    "count": 1,
+    "reason": "added 2026-12-07 under the good-patterns sources brief, approved by the owner 2026-12-07: A4 quotes the tell as an example"
+  },
+  {
+    "rule": "personified",
+    "all": true,
+    "reason": "added 2026-12-07 under the good-patterns sources brief, approved by the owner 2026-12-07: A5 quotes the tell as an example"
+  },
+  {
+    "rule": "ai-word",
+    "text": "the type quietly lies",
+    "count": 1,
+    "reason": "added 2026-12-07 under the good-patterns sources brief, approved by the owner 2026-12-07: A5 quotes the tell as an example"
+  },
+  {
+    "rule": "instead-of-guessing",
+    "text": "instead of guessing",
+    "count": 1,
+    "reason": "added 2026-12-07 under the good-patterns sources brief, approved by the owner 2026-12-07: A6 quotes the tell as an example"
+  }
+]

@@ -1,7 +1,7 @@
 {
   "source": "https://github.com/Ethan826/skills",
-  "tag": "v5.1.0",
-  "commit": "de48fd01f5910507e1f9f67411af0352d11d9e71",
+  "tag": "v7.0.0",
+  "commit": "06ff72814c3497a23339385bfd7cd51ccfc4c299",
   "path": "skills/humanized-prose-review/scripts/ (LICENSE from the root)",
   "own": [
     "README.md",
@@ -10,6 +10,6 @@
   "files": {
     "LICENSE": "76e5143c7e30f9b135c74ac1a970ff9854ec7678e5e48bb55d3bcb5141a2e316",
     "tell_lint.py": "17c9d77b54bd00de0264c557bce8fdb9fe632e6a5897a9c44b037852ec63c7fe",
-    "tell_rules.json": "6240bf683b32da868bbc834dd9a6d6d8b8614d6b279018efe796d9cc788ee868"
+    "tell_rules.json": "7d2f6c36f2c5f219ca42611ed69c27a3991c4f365c8f1df7f0aa7562c6301d4f"
   }
 }

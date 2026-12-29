@@ -23,9 +23,17 @@ everything, so the failure hid no defect. What it did hide was cost,
 and the meaning of each shard's result: a green shard said nothing
 about its own share.
 
-**Rule.** Each shard reports what it collected; the gate asserts the
-shards are disjoint, non-empty and together equal the inventory
-(silent-green: shard flags).
+**Rule.** The final check must match runner-reported results to the
+case list, with exactly one result per case. A duplicate result exposes
+the wrapper bug. A missing result exposes a case that was collected and
+never run. A separate job must guard the list itself. Independently
+generated names catch a deletion paired with an addition, which a pinned
+count misses. The final check lists the expected shards and requires
+success from each shard and the list guard. Shards must have no skip
+condition or setting that ignores failure. Fail on skipped or canceled
+jobs, skipped tests, load failures and counts below each shard's
+positive floor (section 7 and
+[Shard flags that never reach the runner](silent-green.md#shard-flags-that-never-reach-the-runner)).
 
 ## 2. A hash lock that passed on an empty directory
 
@@ -163,13 +171,13 @@ runs at error level (section 9).
 meant to prove its test.
 
 **What went wrong.** The mutant broke the input parser, a stage before
-the validator. The test failed, so the row passed, but it failed
-because parsing broke, not because the validation defect was back. The
-row proved nothing about the fix.
+the validator. The test failed because parsing broke, and the row
+accepted that failure as evidence that the test caught the validation
+defect.
 
 **Evidence limits.** The fix itself may have been sound. The misplaced
 mutant could not show it either way, so the fix stood without evidence
 of detection until the mutant was moved to the validator and rerun.
 
-**Rule.** The mutant goes where the defect is raised, and the expected
-failure names the symptom (section 6).
+**Rule.** Restore the defect where it is raised and match the named
+test's complete assertion failure (section 6).

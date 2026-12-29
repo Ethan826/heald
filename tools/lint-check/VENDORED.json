@@ -1,7 +1,7 @@
 {
   "source": "https://github.com/Ethan826/skills",
-  "tag": "v5.1.0",
-  "commit": "de48fd01f5910507e1f9f67411af0352d11d9e71",
+  "tag": "v7.0.0",
+  "commit": "06ff72814c3497a23339385bfd7cd51ccfc4c299",
   "path": "checks/effect-v4-lint/ (bundle/ from skills/effect-v4/lint/, LICENSE from the root)",
   "own": [
     "check.sh"
