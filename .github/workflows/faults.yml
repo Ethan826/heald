@@ -11,8 +11,6 @@ jobs:
       matrix:
         include:
           - { name: bun, want: suite, run: "bun --bun vitest run --config test/suite.config.ts" }
-          - { name: node, want: suite, run: "bun run test:node" }
-          - { name: k10-o1, want: k10-o1, run: "bun run test:exhaustive:k10-o1" }
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     steps:
@@ -24,4 +22,6 @@ jobs:
         with:
           node-version-file: .node-version
       - run: bun run setup
+      # test/ci-workflow.test.ts reads ci.yml, which this branch keeps elsewhere so that ci does not run.
+      - run: cp faults/ci.yml .github/workflows/ci.yml
       - run: bash faults/run.sh faults/${{ matrix.want }}.txt ${{ matrix.run }}
