@@ -1011,20 +1011,32 @@ This was the first task whose implementer ran no full suites. Tarlatan allowed i
 for single test files, which the coordinator had not foreseen, so the coordinator ran
 those.
 
-P-f (`docs/plans/2026-12-28-pf-parser-task.md`) landed on 2026-12-28 as `76c1324`, in
-session `my7fh078-dqvw01`. Codex implemented, and Claude reviewed. It proves P1, P1f, P1p, P2
-and P3 for the Lean parser. On every grammar that `check` accepts, the parser never gets stuck,
-its fuel is enough, and it gives exactly the trees that derive the input, each with
-its value. CI ran the landed files in run 52327625784, and every planted fault is caught.
+P-f (`docs/plans/2026-12-28-pf-parser-task.md`) landed on 2026-12-28 as `76c1324`, in session
+`my7fh078-dqvw01`. The coordinator wrote the proofs as a patch. Codex reviewed the task and had
+eight findings, and the coordinator corrected the patch for them. Codex then applied the patch
+and wrote the dossier's text, and Claude reviewed the result. The proved theorems are P1, P1f,
+P1p, P2, and P3 for the Lean parser. On every grammar that `check` accepts, the parser never
+gets stuck, its fuel is enough, and it gives exactly the trees that derive the input, each with
+its value. CI ran the landed files in run 52327625784. The coordinator planted 40 faults in
+copies of the landed files. For each fault the task gives the check that must catch it and
+requires that check's own failure message. The checks caught all 40. For 16 faults the
+coordinator checked the message only after the landing, and all 16 messages were the required
+ones.
 
-heald has no parser in TypeScript yet. T06 writes it from these definitions and extends the
-comparison of T05b to it. A smaller fuel, 3 L n + 2 in place of 4 L n + 2, is enough by a
-proof in the coordinator's files. The design's bound stays.
+heald has no parser in TypeScript yet. In T06 the implementer will write one from the
+definitions in `proofs/heald/Heald/Parser.lean` and add it to T05b's comparison with Lean. The
+fuel that the owner approved is 4 L n + 2 for L nodes and n tokens. The coordinator proved in
+Lean that 3 L n + 2 is enough and kept the approved fuel. That proof is in the coordinator's
+own files, and no gate checks it. After the landing the owner decided to use the smaller fuel.
+`docs/backlog.md` has the task for this change, under "For T06 and T07."
 
-The proofs were joined to `Tables.lean`, where their helpers stay private. Lean gives a
-recursive definition an unsafe copy, which the identity check refuses, so four
-helpers are folds. This was the first session with tarlatan's test commands for single files
-(owner, 2026-12-28), and they worked under Bun and Node.
+The coordinator added the proofs to `Tables.lean`, where their helpers stay private. For a
+recursive definition Lean also makes a partial copy, named `_unsafe_rec`, and the identity
+check refuses a partial helper. So `Good` and `need` are written as folds, `symsOf` with
+`flatMap`, and `Placed` with `List.rec`.
+
+In P-f's session an implementer could run single test files for the first time, with commands
+that the owner had approved for tarlatan. The commands worked under Bun and Node.
 
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and
