@@ -116,7 +116,18 @@ and `Quot.sound`. The coordinator traced these dependencies with
 `#print axioms` on 2026-12-28. Each statement uses `check`, which already
 depends on all three.
 
-Every other statement in the table is proposed and unproved.
+Every other statement in the table is proposed and unproved. This dossier
+gives no argument for any of them. Their proofs will be added in the tasks P-g
+and P-h.
+
+Under `proof-dossier`, the owner approves the statements first and the finished
+dossier later. Only the statements are approved so far. The owner will review the
+finished dossier in task T11 of the design, and no release may rely on the proofs
+before the owner approves it.
+
+### Claims accepted without their proof
+
+None. No theorem depends on an escape hatch such as `native_decide`.
 
 ### Generated field accessors
 
@@ -335,15 +346,21 @@ controls, in
 [`docs/plans/2026-12-26-pc-witnesses.lean`](../../../docs/plans/2026-12-26-pc-witnesses.lean),
 whose header says how to check them.
 
-The coordinator checked the examples of three more tasks in Lean. The proofs of
-those examples are in these files:
+The coordinator also checked in Lean the examples of the tasks below. The proofs
+of those examples are in these files:
 
+- T02b, P-a1, P-a2, P-b1, P-b2 and P-i2, checked on 2026-12-30:
+  [`docs/plans/2026-12-30-dossier-witnesses.lean`](../../../docs/plans/2026-12-30-dossier-witnesses.lean)
 - P-d, checked on 2026-12-27:
   [`docs/plans/2026-12-27-pd-witnesses.lean`](../../../docs/plans/2026-12-27-pd-witnesses.lean)
 - P-e, checked on 2026-12-27:
   [`docs/plans/2026-12-27-pe-witnesses.lean`](../../../docs/plans/2026-12-27-pe-witnesses.lean)
 - P-f, checked on 2026-12-28:
   [`docs/plans/2026-12-28-pf-witnesses.lean`](../../../docs/plans/2026-12-28-pf-witnesses.lean)
+
+Some rows describe a faulty function, such as a `check` that keeps the lowered
+rows in another order. Unless one of these files defines that function, what the
+row says about it is an argument that Lean has not checked.
 
 In the rows of P1, P1f, P1p, P2, and P3 in the table under "Statements," R
 means the grammar `S -> a R`, `R -> ε` or `b`. The value of a sentence of this
@@ -438,13 +455,13 @@ distinct rule names for G2, G3 and G3c.
 | `L4_seq_pure_right` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L5_seq_assoc` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L6_seq_map` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
-| `L7_alt_comm` | 12 | derived: [`L7_alt_comm_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 1: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | The group's: L7 separates unordered from ordered choice; in a PEG the two orders can denote different languages (entry 13). It separates this law. |
+| `L7_alt_comm` | 12 | derived: [`L7_alt_comm_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 1: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | The group's: L7 separates unordered from ordered choice; in a PEG the two orders can denote different languages (entry 13). This example separates L7 from the same law for ordered choice. The languages of `a \| a b` and `a b \| a` both contain the word `ab`. On the input `ab`, ordered choice reads only `a` with the first form, and `ab` with the second. |
 | `L8_alt_assoc` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
-| `L9_alt_unit` | 12 | derived: [`L9_alt_unit_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 2: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | As for L1: no theorem-specific separating example yet. |
+| `L9_alt_unit` | 12 | derived: [`L9_alt_unit_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 2: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | For the class `a`, both sides contain the word `a`. With `pure 0` in place of the empty choice the law is false, since the choice then matches the empty word and `a` does not. |
 | `L10_seq_alt_left` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L11_seq_alt_right` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L12_seq_fail` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
-| `L13_label` | 12 | derived: [`L13_label_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 3: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | As for L1: no theorem-specific separating example yet. |
+| `L13_label` | 12 | derived: [`L13_label_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 3: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | For the class `a`, both sides contain the word `a` with the value 1. If a `map` that adds 1 replaces the label, that word has the value 2, so the law is false for `map`. The label adds a node to the tree, so the law is also false for trees. |
 | `L14_star` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L15_map_alt` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L16_seq_map_right` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
@@ -466,9 +483,13 @@ Design section 10.9 compares heald with the verified LL(1) work in
   expressions, proved unambiguous. heald takes unambiguity as a theorem
   to prove (U1).
 - Edelmann et al., PLDI 2020 (entry 4): LL(1) parsing with derivatives,
-  proved in Coq. heald reads what may come next from what is left to
-  parse, and proves that read-out exact (P5), which entry 4 does not
-  claim.
+  proved in Coq. heald computes the expected set from the part of the grammar
+  that is still to be matched. The set says which kinds may come next and
+  whether the input may end. P5 says that the set is exact. P5 is not proved
+  yet, and entry 4 does not claim exactness.
+
+heald relies on no published proof that Lean has not checked. Lean's kernel checks
+the theorems that heald takes from Mathlib.
 
 The fuel bound, the viability scan and the items table are heald's own.
 
