@@ -1038,6 +1038,50 @@ check refuses a partial helper. So `Good` and `need` are written as folds, `syms
 In P-f's session an implementer could run single test files for the first time, with commands
 that the owner had approved for tarlatan. The commands worked under Bun and Node.
 
+T-g1 (`docs/plans/2026-12-29-g1-task.md`) landed on 2026-12-29 as `e4017d3`,
+in session `my9cpz87-9edzak`. An agent had planted faults in heald's own
+checks and found gaps, and this task closes the first of three groups of them.
+The other two are in `docs/backlog.md`, under "The gaps in the gates". Codex
+wrote the code, and Claude reviewed it.
+
+Before T-g1, a run could pass although a test was skipped or deleted. Now the
+suite's reporter compares the tests that ran with the names in
+`test/suite-tests.json`. Other tests compare three more things with a reviewed
+copy: the whole CI workflow, Vitest's settings in every mode, and each command
+that `bun run check` runs. `proofs/check.sh` and `proofs/functions.sh` now
+stop before they delete anything when the folder that they run in is not
+heald's `proofs/`.
+
+The new check `tools/setup-failures/check.sh` covers the eight scripts that
+delete a folder. For each one it has a case that makes the script's setup fail
+and compares what the script then tries to delete with an expected list. It
+also searches the repository for a script that may delete a folder, and fails
+when that script has no case. The search reports every `rm` that is not
+plainly a deletion of files. The owner accepted a limit on 2026-12-29: the
+search does not find a command in a variable, another program that deletes, or
+an `rm` that is split up or written as a character code. A comment in
+`tools/setup-failures/scan.py` lists these forms.
+
+The coordinator had written a version of this check for the task. In its
+review of the task, Codex removed two protections from the proof scripts, one
+at a time, and the coordinator's check still passed. So the coordinator
+changed the task, and Codex wrote a stricter check. The first version by Codex
+passed in CI, but it failed under macOS's default temporary folder and missed
+two faults that the coordinator planted. Its search also listed bad spellings
+of `rm`, although the task said to accept `rm` only when it plainly deletes
+files. So it missed eight ways to write a deletion, and the second, third, and
+fourth reviews each found one more. The coordinator did not see until after
+the last review that this broke the task's own rule, and had asked the owner
+for a third correction as if it were a new rule. Tarlatan allows two
+corrections in a session, and the owner approved two more for T-g1. The final
+review had one minor finding, about a tracked file that is deleted and not
+staged, and the owner moved that finding to `docs/backlog.md`.
+
+CI passed on the landed files in run 52667545936. In copies of those files the
+coordinator planted 14 faults in the scripts and 39 in TypeScript and the
+workflow, and gave the search 36 ways to write a deletion. The checks caught
+every fault, and the search found all 36.
+
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and
 reported the owner's approval.

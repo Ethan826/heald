@@ -98,6 +98,83 @@ after T04e, and the Retrosheet spike before T06.
    section 11.7 gains the gap.
 6. The faster analysis, after T05b and before T06. Its section is below.
 
+## The gaps in the gates (owner, 2026-12-29)
+
+An agent planted faults in heald's checks on 2026-12-29, and the owner
+approved closing every gap that it found, in three groups. Group 1 has landed.
+Before each other group starts, the coordinator gives the owner its cost and
+waits for a yes.
+
+Group 2 is for checks that can fail for the wrong reason or cover too little:
+
+- Tests of the oracles and of the Lean checks that compare only part of a
+  message. Such a test still passes when the rest of the message is wrong.
+- The recursion check's own test, which passed with two recursive functions
+  where it expects one, and the prose check's own test, which passed with 1 of
+  its 96 rules left.
+- heald's own ESLint settings, which have no files that must fail and none
+  that must pass.
+- The prose check, which passed when it read 7 files in place of 94.
+- `test-baseline.sh` and `test-clean.sh`, the tests that come with the
+  vendored `baseline.sh` and `check-axioms.sh`. heald never runs them.
+
+Group 3 is for facts that nobody checks, and for one time limit:
+
+- The oracles use the function `productions` from the code that they test, and
+  no comment in them says so.
+- 48 `@mirrors` tags in `src/` name a Lean function, and a name can be wrong.
+- The counts in the comments of `test/oracle/limits.ts` can be wrong.
+- Most records of planted faults in `docs/landings.md` do not name the test
+  that failed or give its message.
+- AGENTS.md does not tell the author of a plan to name, for each oracle, the
+  code that the oracle checks.
+- A sound test can fail on a busy machine, since Vitest stops a test after 5
+  seconds.
+
+Two proposals are for the skills repository:
+
+- The lint check has 97 files that must fail, and it compares every finding
+  for only 43 of them. It should do so for all 97.
+- `baseline.sh` and `check-axioms.sh` should have a test in that repository
+  that makes their setup fail.
+
+The reviewers and the coordinator found three more gaps during group 1:
+
+- Seven scripts still run `cd` on `$(dirname "$0")` or a path below or above
+  it, without clearing `CDPATH` first. In `proofs/` they are
+  `differential.sh`, `controls.sh`, and `probes.sh`. In `tools/` they are the
+  `check.sh` of `recursion`, `tsdoc`, `lint-check`, and `prose`. When the
+  coordinator ran `proofs/differential.sh` with `CDPATH` set, the script
+  changed to another project's folder and ran there. The coordinator had put a
+  stand-in in place of `rm`. The script passed it only a temporary folder that
+  the script had made. Nobody has tried the other six. `proofs/check.sh`
+  clears `CDPATH` before it starts `probes.sh`.
+- No check enforces the limit of 250 lines for a module. 19 TypeScript files
+  in `test/` are longer, and none in `src/`. Add a check that lists those
+  files and fails when one of them gets longer.
+- When a tracked file is deleted and the deletion is not staged,
+  `tools/setup-failures/scan.py` stops with a Python traceback, and
+  `bun run check` fails. The traceback has the file's name, but the check's
+  own message does not explain the failure. The scan should skip a deleted
+  file or say that it is deleted. `tools/setup-failures/check.sh` needs a case
+  with a deleted file.
+
+## Small items (2026-12-29)
+
+- Move `effect` from 4.2.1 to 4.2.2. The agent of another project reported on
+  2026-12-29, from its own tests, that `Effect.forEach` with limited
+  concurrency can run an item twice before 4.2.2. heald does not set
+  `concurrency` today.
+- Replace `heald-parser` 0.0.0 on npm, a placeholder that only reserves the
+  name. [npm's policy](https://docs.npmjs.com/policies/disputes), read on
+  2026-12-29, forbids publishing a package only to reserve its name. It says
+  that accounts that do so "may be removed or renamed without notice". The
+  owner decides what to publish and when. The coordinator suggests an early
+  version when the parser of T06 works.
+- During P-g, correct the row for G2 in `proofs/heald/dossier/README.md`. The
+  row says that K10 "will compare" derivations, and K10 exists. Check first
+  whether some of that comparison still has to be written in T06.
+
 ## The faster analysis (owner, 2026-12-27)
 
 `check`
@@ -386,14 +463,6 @@ item's record is in `docs/landings.md` or under "Open items" above:
 
 Open in heald since skills v7.0.0:
 
-- The next task is an audit of heald's gates against the new rules of the skill
-  `gate-integrity`. heald breaks some of the rules, and nobody has tested every
-  gate against them. The owner decided on 2026-12-28 that an agent with no part
-  in the skills update does the audit. Rule by rule, that agent will change a
-  gate, or a file that the gate reads, in a copy of the repository, and record
-  which test fails. The owner will then decide which gaps to close. The
-  coordinator's draft page, and the test output saved so far, are in the folder
-  `heald-checks/GATEAUDIT`, outside this repository.
 - Before the coordinator opens P-g, the owner decides who runs the prose review
   for text that Codex writes. Version 6 of the block in AGENTS.md requires that
   review. In P-f the coordinator had that duty and landed the task without the

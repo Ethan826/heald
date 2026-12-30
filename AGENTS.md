@@ -31,8 +31,9 @@ queued tasks stay in `docs/backlog.md`, with the T04 split.
 
 T05 has landed: `bun run proofs` ends by comparing the analysis in TypeScript
 with the Lean model on every generated grammar. The order from here (owner,
-2026-12-25 and 2026-12-27): P-g, P-h and the faster analysis, then
-T06, rendering, T07, T09 and T10.
+2026-12-25, 2026-12-27, and 2026-12-29): P-g, P-h, the parser's smaller
+step limit, groups 2 and 3 of the gaps in the gates, and the faster
+analysis. Then come T06, rendering, T07, T09, and T10.
 T05 lands before fourth-out depends on heald. The queued small tasks
 in `docs/backlog.md` run between slices.
 
@@ -48,7 +49,7 @@ give the reason, and ask the owner.
 
 ```
 bun run setup        # dependencies, exactly as the lockfiles record them
-bun run check        # tsc, ESLint, the lint-rule, recursion, TSDoc and prose gates, the baseline check
+bun run check        # tsc, ESLint, the lint-rule, recursion, TSDoc and prose gates, the baseline check and the setup-failure check
 bun run test         # vitest: every test, with the oracles on a fixed sample of family E, then test:node
 bun run test:node    # vitest under Node: the same files, except the workflow test and nine that run oracle populations
 bun run test:exhaustive    # vitest: the oracles on all of family E
@@ -67,9 +68,14 @@ Before a commit lands on `main`, `bun run verify` must pass on exactly its
 files. CI (`.github/workflows/ci.yml`) runs all of it, the Lean gate
 included, on a pull request from a `ci/` branch, as the six jobs that
 `tools/ci/parts.json` lists. A pass of its last job, `verify`, is the one
-that counts. Its first job runs `test/suite-gates.test.ts` by name, so the
-tests that guard the list stay in that file. The owner's machine runs other work, so a time measured
-there proves nothing.
+that counts. The first job runs `test/suite-gates.test.ts` and
+`test/ci-workflow.test.ts` by name, so keep the tests of the list of
+parts and of the workflow in those files. The owner's machine runs other
+work, so a time measured there proves nothing.
+
+`test/suite-tests.json` lists every test by name, except the oracle
+batches. When you add, rename, or remove a test, change the list too.
+Otherwise the run fails and prints each name that differs.
 
 Oracle batches are limited by counted work and not by time. The oracles
 count their steps, `test/oracle/limits.ts` gives each kind of batch its limit,
