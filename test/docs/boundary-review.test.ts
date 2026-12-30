@@ -352,7 +352,12 @@ describe("S: shape", () => {
     { id: "S4", label: "an unknown literal kind", raw: withEntry((e) => (lit0(e).kind = "num")) },
     { id: "S4", label: "an unknown header kind", raw: withEntry((e) => (objOf(e.header).kind = "Lean.Parser.Module.other")) },
     { id: "S5", label: "commands empty for a source with commands", raw: withEntry((e) => (e.commands = [])) },
-    { id: "S5", label: "commands empty for a source with commands and no literals (nonl.lean)", raw: one({ ...nonl.entry, commands: [] }), text: nonl.text, plan: planFrom(nonl.text, nonl.entry), header: syntheticHeader },
+    {
+      id: "S5", label: "nonl.lean commands empty",
+      raw: one({ ...nonl.entry, commands: [] }),
+      text: nonl.text, plan: planFrom(nonl.text, nonl.entry),
+      header: syntheticHeader,
+    },
     { id: "S5", label: "no end command", raw: withEntry((e) => cmds(e).pop()) },
     {
       id: "S5",

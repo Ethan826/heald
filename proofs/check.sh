@@ -226,7 +226,15 @@
 # The bootstrap exception of T02a has ended (T02b): the axioms gate runs
 # on proofs/heald on every run, and this script prints no SKIP.
 set -u
-cd "$(dirname "$0")"
+fail() { echo "proofs: FAIL: $*" >&2; exit 1; }
+unset CDPATH
+directory=$(dirname "$0") || fail "cannot locate check.sh"
+cd -P "$directory" || fail "cannot enter the proofs directory"
+if [ "${PWD##*/}" != proofs ] || [ ! -f check.sh ] ||
+  [ ! -f heald/lean-toolchain ] ||
+  ! python3 -c 'import json, sys; sys.exit(json.load(open("../package.json"))["name"] != "heald-parser")' 2>/dev/null; then
+  fail "expected check.sh in heald-parser's proofs directory"
+fi
 started=$(date +%s)
 gate="$PWD/../.claude/skills/proof-dossier/check-axioms.sh"
 # Temporary files go in proofs/.tmp (ignored by git), never the system
@@ -234,12 +242,10 @@ gate="$PWD/../.claude/skills/proof-dossier/check-axioms.sh"
 # worktree, and check-axioms.sh makes its work directory under $TMPDIR.
 TMPDIR="$PWD/.tmp"
 export TMPDIR
-rm -rf "$TMPDIR"
-mkdir -p "$TMPDIR"
+rm -rf "$TMPDIR" || fail "cannot clear proofs/.tmp"
+mkdir -p "$TMPDIR" || fail "cannot create proofs/.tmp"
 log="$TMPDIR/gate.log"
 trap 'rm -rf "$TMPDIR"' EXIT
-
-fail() { echo "proofs: FAIL: $*" >&2; exit 1; }
 
 # probe_status <prefix> <name>: the exit status proofs/probes.sh recorded
 # for that probe (task T02g, ruling C1), or `none` when its status file is

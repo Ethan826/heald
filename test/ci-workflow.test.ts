@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import { Result, Schema } from "effect"
 import { expect, it } from "vitest"
+import expectedWorkflow from "./ci-workflow-expected.json"
 
 const timeouts = { plan: 15, part: 90, verify: 15 }
 const job = Schema.Struct({
@@ -24,6 +25,11 @@ const workflowErrors = (source: string): ReadonlyArray<string> => {
 }
 
 const workflow = readFileSync(".github/workflows/ci.yml", "utf8")
+
+// An edit to both copies can pass. The reviewer sees both in the diff.
+it("matches the whole reviewed CI workflow", () => {
+  expect(Bun.YAML.parse(workflow)).toEqual(expectedWorkflow)
+})
 
 it("pins the workflow's three job time limits", () => {
   expect(workflowErrors(workflow)).toEqual([])

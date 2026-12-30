@@ -78,10 +78,16 @@
 #    ruling R13): a missing name, an extra name, a repeated name, and their
 #    twin.
 set -u
-cd "$(dirname "$0")"
-started=$(date +%s)
-
 fail() { echo "proofs: FAIL: $*" >&2; exit 1; }
+unset CDPATH
+directory=$(dirname "$0") || fail "cannot locate functions.sh"
+cd -P "$directory" || fail "cannot enter the proofs directory"
+if [ "${PWD##*/}" != proofs ] || [ ! -f functions.sh ] ||
+  [ ! -f heald/lean-toolchain ] ||
+  ! python3 -c 'import json, sys; sys.exit(json.load(open("../package.json"))["name"] != "heald-parser")' 2>/dev/null; then
+  fail "expected functions.sh in heald-parser's proofs directory"
+fi
+started=$(date +%s)
 
 # fts <args>: test/support/functions.ts, run from the repository root.
 fts() { (cd .. && bun test/support/functions.ts "$@"); }
@@ -267,8 +273,8 @@ case ${1:-} in
   "")
     TMPDIR="$PWD/.tmp"
     export TMPDIR
-    rm -rf "$TMPDIR"
-    mkdir -p "$TMPDIR"
+    rm -rf "$TMPDIR" || fail "cannot clear proofs/.tmp"
+    mkdir -p "$TMPDIR" || fail "cannot create proofs/.tmp"
     trap 'rm -rf "$TMPDIR"' EXIT
     if ! (cd heald && lake build) >"$TMPDIR/functions-build.log" 2>&1; then
       cat "$TMPDIR/functions-build.log" >&2

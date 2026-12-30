@@ -68,7 +68,8 @@ const sharedBatches = [
   { file: oracleFile("k7"), name: "K7 R totals" },
   ...registrations("O4 E", familySize, widths.o4E, [oracleFile("o4")]),
   ...registrations("O4 R", 2_000, widths.o4R, [oracleFile("o4")]),
-  ...registrations("O4 rewriting", 10_914, widths.o4Rewriting, [oracleFile("o4")]),
+  ...registrations("O4 rewriting", 10_914, widths.o4Rewriting,
+    [oracleFile("o4")]),
   { file: oracleFile("o4"), name: "O4 E totals" },
   { file: oracleFile("o4"), name: "O4 R totals" },
   { file: oracleFile("o4"), name: "O4 rewriting totals" },
@@ -133,8 +134,13 @@ const key = ({ file, name }: Registration): string => `${file}: ${name}`
  * count assertions establish which comparisons those tests performed.
  */
 export const batchErrors = (command: Command,
+  completed: ReadonlyArray<Registration>): ReadonlyArray<string> =>
+  completedBatchErrors(expectedBatches(command), completed)
+
+/** Report missing or extra completed batches against the given plan. */
+export const completedBatchErrors = (expected: ReadonlyArray<Registration>,
   completed: ReadonlyArray<Registration>): ReadonlyArray<string> => {
-  const missing = new Set(expectedBatches(command).map(key))
+  const missing = new Set(expected.map(key))
   const errors: Array<string> = []
   for (const batch of completed) {
     const name = key(batch)
@@ -212,37 +218,4 @@ export const partListErrors = (source: string): ReadonlyArray<string> => {
   if (Result.isSuccess(list) && list.success.length === ciParts.length &&
     list.success.every((part, index) => part === ciParts[index])) return []
   return ["CI parts must match the six ordered scripts"]
-}
-
-const packageScripts = Schema.decodeUnknownResult(Schema.fromJsonString(
-  Schema.Struct({ scripts: Schema.Record(Schema.String, Schema.String) }),
-))
-
-const bunSuite = "bun --bun vitest run --config test/suite.config.ts"
-const exhaustive = `${bunSuite} --mode exhaustive`
-
-/** Commands pinned independently of the package scripts that execute them. */
-export const scripts = {
-  verify: "bun run check && bun run test && bun run test:exhaustive"
-    + " && bun run proofs",
-  check: "tsc --noEmit && bun run lint && bun run lint:rules"
-    + " && bun run recursion && bun run tsdoc && bun run prose"
-    + " && bun run baseline",
-  test: `${bunSuite} && bun run test:node`,
-  "test:node": "node node_modules/vitest/vitest.mjs run"
-    + " --config test/suite.config.ts --mode node",
-  "test:exhaustive": exhaustive,
-  "test:exhaustive:o3-a": `${exhaustive}:o3-a`,
-  "test:exhaustive:o3-b": `${exhaustive}:o3-b`,
-  "test:exhaustive:k10-o1": `${exhaustive}:k10-o1`,
-  proofs: "sh proofs/check.sh",
-}
-
-/** Refuse missing or changed commands required by CI and local verification. */
-export const scriptErrors = (source: string): ReadonlyArray<string> => {
-  const parsed = packageScripts(source)
-  if (Result.isFailure(parsed)) return ["invalid package.json scripts"]
-  return Object.entries(scripts)
-    .filter(([name, command]) => parsed.success.scripts[name] !== command)
-    .map(([name]) => `incorrect package script: ${name}`)
 }

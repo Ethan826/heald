@@ -2,13 +2,38 @@ import { readFileSync } from "node:fs"
 import { Result } from "effect"
 import { assert, expect, it } from "vitest"
 import { commandForMode, exhaustiveParts } from "./suite-parts.ts"
+import testNames from "./suite-tests.json"
 import {
   fileErrors, inventory, partitionErrors, selection,
 } from "./suite-selection.ts"
 import {
   ciParts, expectedBatches, partBatchErrors, partFileErrors,
-  partListErrors, scriptErrors, scripts,
+  partListErrors,
 } from "./suite-registration.ts"
+import { scriptErrors, scripts } from "./suite-scripts.ts"
+
+it("pins every command that check runs", () => {
+  for (const name of [
+    "lint", "lint:rules", "recursion", "tsdoc", "prose",
+    "baseline", "setup-failures",
+  ]) {
+    expect(scriptErrors(JSON.stringify({
+      scripts: { ...scripts, [name]: "true" },
+    }))).toEqual([`incorrect package script: ${name}`])
+  }
+})
+
+it("lists each ordinary test once and covers every selected file", () => {
+  const { fast, exhaustive, node } = selection()
+  expect(Object.keys(testNames).sort())
+    .toEqual([...new Set([...fast, ...exhaustive, ...node])].sort())
+  for (const [file, names] of Object.entries(testNames)) {
+    expect(new Set(names).size, file).toBe(names.length)
+  }
+  // A deletion paired with an addition keeps the count. The reporter
+  // compares the names to catch that change.
+  expect(Object.values(testNames).flat()).toHaveLength(2_497)
+})
 
 it("requires the exact CI parts in order", () => {
   expect(partListErrors(readFileSync("tools/ci/parts.json", "utf8")))
@@ -100,7 +125,9 @@ it.each(["test/docs/runner.test.ts", "test/differential/result.test.ts"])(
       ...selected,
       fast: selected.fast.filter((path) => path !== file),
       node: selected.node.filter((path) => path !== file),
-    })).toEqual([`unassigned: ${file}`, `named fast: ${file}`, `named node: ${file}`])
+    })).toEqual([
+      `unassigned: ${file}`, `named fast: ${file}`, `named node: ${file}`,
+    ])
   },
 )
 

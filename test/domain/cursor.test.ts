@@ -79,7 +79,7 @@ const refusesWrite = (object: object, key: PropertyKey, value: unknown) => {
 }
 
 it.each([{ values: [] }, { values: input }])(
-  "K20 freezes every cursor and step (M79)", ({ values }) => {
+  "K20 freezes every cursor and step (M79), case %#", ({ values }) => {
     let cursor = fromArray(values)
     for (const expected of values) {
       const step = cursor.next()

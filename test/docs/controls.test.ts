@@ -526,15 +526,35 @@ describe("Lean's placement of Examples.lean", () => {
 
     it.each([
       { label: "a declaration with all four declaration fields removed", index: 1, edit: bare },
-      { label: "a declaration with all four removed and tagged plain", index: 1, edit: (c: Record<string, unknown>): unknown => ({ ...bare(c), variant: "plain" }) },
-      { label: "a declaration with all four removed and tagged type", index: 1, edit: (c: Record<string, unknown>): unknown => ({ ...bare(c), variant: "type" }) },
-      { label: "a declaration with all four removed and no tag", index: 1, edit: (c: Record<string, unknown>): unknown => omitted(bare(c), "variant") },
+      {
+        label: "a bare declaration tagged plain", index: 1,
+        edit: (c: Record<string, unknown>): unknown =>
+          ({ ...bare(c), variant: "plain" }),
+      },
+      {
+        label: "a bare declaration tagged type", index: 1,
+        edit: (c: Record<string, unknown>): unknown =>
+          ({ ...bare(c), variant: "type" }),
+      },
+      {
+        label: "a bare declaration with no tag", index: 1,
+        edit: (c: Record<string, unknown>): unknown =>
+          omitted(bare(c), "variant"),
+      },
       { label: "a declaration without its tag", index: 1, edit: (c: Record<string, unknown>): unknown => omitted(c, "variant") },
       { label: "a declaration with an unknown tag", index: 1, edit: (c: Record<string, unknown>): unknown => ({ ...c, variant: "other" }) },
       { label: "a declaration with a null tag", index: 1, edit: (c: Record<string, unknown>): unknown => ({ ...c, variant: null }) },
       { label: "a declaration tagged plain with its fields", index: 1, edit: (c: Record<string, unknown>): unknown => ({ ...c, variant: "plain" }) },
-      { label: "a declaration whose declaration kind is bogus", index: 1, edit: (c: Record<string, unknown>): unknown => ({ ...c, declaration: "bogus" }) },
-      { label: "a declaration whose declaration kind is an inductive", index: 1, edit: (c: Record<string, unknown>): unknown => ({ ...c, declaration: "Lean.Parser.Command.inductive" }) },
+      {
+        label: "a declaration with a bogus kind", index: 1,
+        edit: (c: Record<string, unknown>): unknown =>
+          ({ ...c, declaration: "bogus" }),
+      },
+      {
+        label: "a declaration with an inductive kind", index: 1,
+        edit: (c: Record<string, unknown>): unknown =>
+          ({ ...c, declaration: "Lean.Parser.Command.inductive" }),
+      },
       { label: "a declaration whose command kind is bogus", index: 1, edit: (c: Record<string, unknown>): unknown => ({ ...c, kind: "bogus" }) },
       { label: "a declaration whose command kind is a namespace", index: 1, edit: (c: Record<string, unknown>): unknown => ({ ...c, kind: "Lean.Parser.Command.namespace" }) },
       {
