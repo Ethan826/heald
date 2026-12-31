@@ -10,16 +10,16 @@ export type RKind = EKind | "c" | "d"
 export type ReferenceOwner = 0 | 1
 
 /** A kind and a natural payload (design 11.3). */
-export interface Token<K extends RKind> {
+export interface Token<K extends string> {
   readonly kind: K
   readonly payload: Natural
 }
 
 /** Ordered input, including the empty word (design 11.5). */
-export type Input<K extends RKind> = ReadonlyArray<Token<K>>
+export type Input<K extends string> = ReadonlyArray<Token<K>>
 
 /** The distinct value forms of design 11.3, including empty lists. */
-export type Value<K extends RKind> =
+export type Value<K extends string> =
   | { readonly _tag: "Null" }
   | { readonly _tag: "Nat"; readonly value: Natural }
   | { readonly _tag: "Token"; readonly token: Token<K> }
@@ -31,7 +31,7 @@ export type Value<K extends RKind> =
       readonly values: ReadonlyArray<Value<K>> }
 
 /** Total unary action descriptions (design 11.3). */
-export type Unary<K extends RKind> =
+export type Unary<K extends string> =
   | { readonly _tag: "Id" }
   | { readonly _tag: "Tag"; readonly name: string }
   | { readonly _tag: "Fst" }
@@ -45,7 +45,7 @@ export type Binary = "pair" | "left" | "right"
 export type ListAction = "list" | "count"
 
 /** Finite source trees, including empty classes and choices (design 11.3). */
-export type Expr<K extends RKind> =
+export type Expr<K extends string> =
   | { readonly _tag: "Term"; readonly kinds: ReadonlyArray<K> }
   | { readonly _tag: "Pure"; readonly value: Value<K> }
   | { readonly _tag: "Map";
@@ -62,7 +62,7 @@ export type Expr<K extends RKind> =
       readonly owner: ReferenceOwner; readonly name: string }
 
 /** Ordered rules, possibly duplicated or missing the start (design 11.3). */
-export interface GrammarDescription<K extends RKind> {
+export interface GrammarDescription<K extends string> {
   readonly owner: 0
   readonly rules: ReadonlyArray<readonly [string, Expr<K>]>
   readonly start: string

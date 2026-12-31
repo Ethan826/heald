@@ -2591,6 +2591,13 @@
     "the first equal-length alternative wins",
     "missing definitions contribute no witness but alternatives survive"
   ],
+  "test/oracle/quotient.test.ts": [
+    "gives family E's single rules the language and check of their quotient",
+    "gives random grammars from 0 the language and check of their quotient",
+    "gives random grammars from 500 the language and check of their quotient",
+    "gives random grammars from 1000 the language and check of their quotient",
+    "gives random grammars from 1500 the language and check of their quotient"
+  ],
   "test/oracle/r-batch-plan.test.ts": [
     "K10 R batches account for all cases and tile split inputs once"
   ],

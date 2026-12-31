@@ -109,6 +109,7 @@ export const fastFiles = [
   "test/oracle/oracle-catalog.test.ts",
   "test/oracle/oracle-frozen.test.ts",
   "test/oracle/productivity.test.ts",
+  "test/oracle/quotient.test.ts",
   "test/oracle/r-batch-plan.test.ts",
   "test/oracle/random.test.ts",
   "test/oracle/sample-0.test.ts",

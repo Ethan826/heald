@@ -32,7 +32,7 @@ it("lists each ordinary test once and covers every selected file", () => {
   }
   // A deletion paired with an addition keeps the count. The reporter
   // compares the names to catch that change.
-  expect(Object.values(testNames).flat()).toHaveLength(2_497)
+  expect(Object.values(testNames).flat()).toHaveLength(2_502)
 })
 
 it("requires the exact CI parts in order", () => {
