@@ -13,25 +13,36 @@ import type {
 } from "./description.ts"
 import { binaryAction, listAction, tokenValue, unaryAction } from "./values.ts"
 
+/** The one operation a build needs, which gives the class of the kinds that
+ * the predicate accepts. */
+export interface ClassBuilder<K extends RKind, C> {
+  readonly satisfyKind: (predicate: (kind: K) => boolean) => C
+}
+
 /** A uniform Domain grammar (design 11.3). */
-export type GeneratedGrammar<K extends RKind> =
-  Grammar<Token<K>, KindClass<K>, Value<K>>
+export type GeneratedGrammar<K extends RKind, C = KindClass<K>> =
+  Grammar<Token<K>, C, Value<K>>
 
 /** Ordered uniform Domain rules (design 5.2). */
-export type GeneratedRules<K extends RKind> =
-  ListRules<Token<K>, KindClass<K>, Value<K>>
+export type GeneratedRules<K extends RKind, C = KindClass<K>> =
+  ListRules<Token<K>, C, Value<K>>
+
+/** Build a description over a kind algebra, as `buildOver` does. */
+export const buildGrammar = <K extends RKind>(
+  description: GrammarDescription<K>, algebra: KindAlgebra<Token<K>, K>,
+): GeneratedRules<K> => buildOver(description, algebra)
 
 /**
  * Build a description with its exact source structure (design 11.3).
  * Keep duplicate rule names, absent targets and foreign references.
  */
-export const buildGrammar = <K extends RKind>(
-  description: GrammarDescription<K>, algebra: KindAlgebra<Token<K>, K>,
-): GeneratedRules<K> => fromList((own) => {
-  const rules: Array<GeneratedRules<K>["rules"][number]> = []
-  fromList<Token<K>, KindClass<K>, Value<K>>((foreign) => {
-    const references = new Map<string, GeneratedGrammar<K>>()
-    const foreignRef = (name: string): GeneratedGrammar<K> => {
+export const buildOver = <K extends RKind, C>(
+  description: GrammarDescription<K>, algebra: ClassBuilder<K, C>,
+): GeneratedRules<K, C> => fromList((own) => {
+  const rules: Array<GeneratedRules<K, C>["rules"][number]> = []
+  fromList<Token<K>, C, Value<K>>((foreign) => {
+    const references = new Map<string, GeneratedGrammar<K, C>>()
+    const foreignRef = (name: string): GeneratedGrammar<K, C> => {
       const existing = references.get(name)
       if (existing !== undefined) return existing
       const node = foreign(name)
@@ -48,36 +59,37 @@ export const buildGrammar = <K extends RKind>(
   return rules
 }, description.start)
 
-type Reference<K extends RKind> = (name: string) => GeneratedGrammar<K>
-type Receive<K extends RKind> = (node: GeneratedGrammar<K>) => void
-type Schedule<K extends RKind> = (source: Expr<K>, done: Receive<K>) => void
+type Reference<K extends RKind, C> = (name: string) => GeneratedGrammar<K, C>
+type Receive<K extends RKind, C> = (node: GeneratedGrammar<K, C>) => void
+type Schedule<K extends RKind, C> =
+  (source: Expr<K>, done: Receive<K, C>) => void
 
-interface Builder<K extends RKind> {
-  readonly algebra: KindAlgebra<Token<K>, K>
+interface Builder<K extends RKind, C> {
+  readonly algebra: ClassBuilder<K, C>
   readonly reference: (
     owner: ReferenceOwner, name: string,
-  ) => GeneratedGrammar<K>
-  readonly schedule: Schedule<K>
+  ) => GeneratedGrammar<K, C>
+  readonly schedule: Schedule<K, C>
   readonly alternatives: (
-    sources: ReadonlyArray<Expr<K>>, done: Receive<K>,
+    sources: ReadonlyArray<Expr<K>>, done: Receive<K, C>,
   ) => void
 }
 
 // Each occurrence schedules one visit and one delivery. Deliveries are jobs
 // as well, so a deep unary chain never nests callbacks on the call stack.
-const buildBody = <K extends RKind>(
-  expression: Expr<K>, algebra: KindAlgebra<Token<K>, K>,
-  own: Reference<K>, foreign: Reference<K>, receive: Receive<K>,
+const buildBody = <K extends RKind, C>(
+  expression: Expr<K>, algebra: ClassBuilder<K, C>,
+  own: Reference<K, C>, foreign: Reference<K, C>, receive: Receive<K, C>,
 ): void => {
   const pending: Array<() => void> = []
-  const schedule: Schedule<K> = (source, deliver) => {
+  const schedule: Schedule<K, C> = (source, deliver) => {
     pending.push(() => {
       visit(builder, source, (node) => {
         pending.push(() => { deliver(node) })
       })
     })
   }
-  const builder: Builder<K> = {
+  const builder: Builder<K, C> = {
     algebra, schedule,
     reference: (owner, name) => owner === 0 ? own(name) : foreign(name),
     alternatives: (sources, done) => {
@@ -92,8 +104,8 @@ const buildBody = <K extends RKind>(
   }
 }
 
-const visit = <K extends RKind>(
-  builder: Builder<K>, source: Expr<K>, done: Receive<K>,
+const visit = <K extends RKind, C>(
+  builder: Builder<K, C>, source: Expr<K>, done: Receive<K, C>,
 ): void => {
   const { algebra, schedule, reference, alternatives } = builder
   Match.valueTags(source, {
@@ -116,9 +128,9 @@ const visit = <K extends RKind>(
   })
 }
 
-const sequence = <K extends RKind>(
-  schedule: Schedule<K>, left: Expr<K>, right: Expr<K>,
-  action: Binary, done: Receive<K>,
+const sequence = <K extends RKind, C>(
+  schedule: Schedule<K, C>, left: Expr<K>, right: Expr<K>,
+  action: Binary, done: Receive<K, C>,
 ): void => {
   schedule(left, (first) => {
     schedule(right, (second) => {
@@ -127,16 +139,16 @@ const sequence = <K extends RKind>(
   })
 }
 
-const choice = <K extends RKind>(
+const choice = <K extends RKind, C>(
   alternatives: ReadonlyArray<Expr<K>>,
-  schedule: Schedule<K>,
+  schedule: Schedule<K, C>,
   pending: Array<() => void>,
-  done: Receive<K>,
+  done: Receive<K, C>,
 ): void => {
-  const children: Array<GeneratedGrammar<K>> = []
-  const append: Receive<K> = (child) => { children.push(child) }
+  const children: Array<GeneratedGrammar<K, C>> = []
+  const append: Receive<K, C> = (child) => { children.push(child) }
   pending.push(() => {
-    const node: OneOfNode<Token<K>, KindClass<K>, Value<K>> = Object.freeze({
+    const node: OneOfNode<Token<K>, C, Value<K>> = Object.freeze({
       _tag: "OneOf", alternatives: Object.freeze([...children]),
     })
     done(node)
@@ -147,20 +159,20 @@ const choice = <K extends RKind>(
 }
 
 // The action changes directly on the terminal, preserving its class and path.
-const termNode = <K extends RKind>(
-  algebra: KindAlgebra<Token<K>, K>, kinds: ReadonlyArray<K>,
-): TermNode<Token<K>, KindClass<K>, Value<K>> => {
-  const node = terminal<Token<K>, KindClass<K>>(
+const termNode = <K extends RKind, C>(
+  algebra: ClassBuilder<K, C>, kinds: ReadonlyArray<K>,
+): TermNode<Token<K>, C, Value<K>> => {
+  const node = terminal<Token<K>, C>(
     algebra.satisfyKind((kind) => kinds.includes(kind)))
   return Object.freeze({ ...node, value: tokenValue })
 }
 
 // Compose beneath the existential visitor, retaining the original source.
-const starNode = <K extends RKind>(
-  source: GeneratedGrammar<K>, action: ListAction,
-): ManyNode<Token<K>, KindClass<K>, Value<K>> => {
+const starNode = <K extends RKind, C>(
+  source: GeneratedGrammar<K, C>, action: ListAction,
+): ManyNode<Token<K>, C, Value<K>> => {
   const node = many(source)
-  const open: ManyNode<Token<K>, KindClass<K>, Value<K>>["open"] =
+  const open: ManyNode<Token<K>, C, Value<K>>["open"] =
     (visit) => node.open((child, collect) =>
       visit(child, (values) => listAction<K>(action)(collect(values))))
   return Object.freeze({ _tag: "Many", open })
