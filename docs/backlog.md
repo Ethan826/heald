@@ -175,6 +175,55 @@ The reviewers and the coordinator found three more gaps during group 1:
   row says that K10 "will compare" derivations, and K10 exists. Check first
   whether some of that comparison still has to be written in T06.
 
+## Claims to prove before any release (owner, 2026-12-30)
+
+The owner accepted five claims without their proofs, on the condition that
+nobody releases heald until each is proved. The list is in
+`proofs/heald/dossier/README.md`, under "Claims accepted without their proof."
+The claim about `string` needs L3 and L5. Their proofs are part of task P-h.
+Each of the other four needs a task of its own, and the owner approves the Lean
+statements for the claim first:
+
+- Two entries that pass the comparison in `epsilonTable` are equal trees.
+- A grammar over `representatives` cannot separate two tokens in one block of
+  the quotient.
+- Every operation of the class algebra satisfies the laws of design 5.3 in each
+  of the three instances.
+- The Format layer decodes strings and gives positions as specified. A proof of
+  this claim needs a Lean model of the layer first.
+
+No check enforces the owner's condition. Today `"private": true` in `package.json` blocks a
+release. Add a check that fails if that line is removed while the dossier's table
+of accepted claims has rows.
+
+## Lessons from the second readers (2026-12-30)
+
+From group 1 of the gaps in the gates, to apply from P-g on:
+
+- Give the first review of a task no list of known gaps, and let the reviewer
+  run the changed check and single test files. In group 1 the coordinator gave
+  the first review four known gaps, and the reviewer reported only those four.
+- After a handoff that changes a script, the coordinator runs the affected check
+  on the owner's Mac before the review. In group 1 a check passed in CI and in
+  Codex's sandbox and failed on the Mac.
+- A task says which planted faults run on the Mac and which in CI. If the place
+  changes, the coordinator tells the owner. The task for group 1 said CI, the
+  faults ran on the Mac, and the coordinator did not tell the owner.
+
+From the update to skills v8.0.0:
+
+- No check compiles the example files that the dossier cites
+  (`docs/plans/*-witnesses.lean`), and in P-g the implementer changes the module
+  that they are appended to. Add a stage to `bun run proofs` that compiles each
+  file, with a false example that must fail. The new stage is a task of its own.
+  The coordinator suggests doing it before P-g.
+- For each negative control in the dossier, say whether Lean checks it or it is
+  an argument.
+- At each skills update, list every action that the changelog requires of a
+  project. Compare each row of the dossier's gap table with the code, and read
+  the dossier's prose for false sentences. After an edit to a comment in a Lean
+  file, run Lean again.
+
 ## The faster analysis (owner, 2026-12-27)
 
 `check`

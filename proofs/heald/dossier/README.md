@@ -116,7 +116,33 @@ and `Quot.sound`. The coordinator traced these dependencies with
 `#print axioms` on 2026-12-28. Each statement uses `check`, which already
 depends on all three.
 
-Every other statement in the table is proposed and unproved.
+Every other statement in the table is proposed and unproved. This dossier
+gives no argument for any of them. Their proofs will be added in the tasks P-g
+and P-h.
+
+Under `proof-dossier`, the owner approves the statements first and the finished
+dossier later. Only the statements are approved so far. The owner will review the
+finished dossier in task T11 of the design, and no release may rely on the proofs
+before the owner approves the finished dossier.
+
+### Claims accepted without their proof
+
+On 2026-12-30 the owner accepted these five claims by name, although they lack a
+proof. The owner's condition is that nobody releases heald until each one is
+proved. Code in `src/` relies on all five. The coordinator found four
+of them in the gap table below, and the one about `string` in
+`docs/landings.md`. If neither text mentions a
+claim, that claim may be missing here.
+
+| Claim | Evidence so far | What is missing |
+| --- | --- | --- |
+| `epsilonTable` can stop at the first round that changes nothing, and gives the same table as when it runs every round. | K14 compares the two tables on families E and R. I2 proves the step from an equal table to the last round. | A proof that two entries that pass the comparison in `epsilonTable` are equal trees |
+| For `representatives` over an infinite token type, the Lean theorems apply through a finite quotient, because a grammar cannot separate two tokens in one block (design 5.3). | The argument in design 5.3. `test/oracle/quotient.test.ts` compares the language and the result of `check` with those of the finite quotient, on 410 grammars with words of up to three tokens and 2,000 random ones with words of up to two. | A proof |
+| `string` matches and yields the same with its balanced nesting as with the nesting it had before. | The tests of `string` in `test/format/chars.test.ts` | Proofs of L3 and L5, which are in task P-h |
+| Every operation of the class algebra satisfies the laws of design 5.3 in all three instances. The operations include `only`, and `equivalence`, which decides when the rounds of FIRST and FOLLOW stop. | K2, K3 and the tests of each instance | A proof for all classes and tokens |
+| The Format layer decodes a string into the right code points and gives each the right position. | F1 to F4 and the tests in `test/format` | A Lean model of the layer, and a proof |
+
+No theorem depends on an escape hatch such as `native_decide`.
 
 ### Generated field accessors
 
@@ -335,15 +361,21 @@ controls, in
 [`docs/plans/2026-12-26-pc-witnesses.lean`](../../../docs/plans/2026-12-26-pc-witnesses.lean),
 whose header says how to check them.
 
-The coordinator checked the examples of three more tasks in Lean. The proofs of
-those examples are in these files:
+The coordinator also checked in Lean the examples of the tasks below. The proofs
+of those examples are in these files:
 
+- T02b, P-a1, P-a2, P-b1, P-b2 and P-i2, checked on 2026-12-30:
+  [`docs/plans/2026-12-30-dossier-witnesses.lean`](../../../docs/plans/2026-12-30-dossier-witnesses.lean)
 - P-d, checked on 2026-12-27:
   [`docs/plans/2026-12-27-pd-witnesses.lean`](../../../docs/plans/2026-12-27-pd-witnesses.lean)
 - P-e, checked on 2026-12-27:
   [`docs/plans/2026-12-27-pe-witnesses.lean`](../../../docs/plans/2026-12-27-pe-witnesses.lean)
 - P-f, checked on 2026-12-28:
   [`docs/plans/2026-12-28-pf-witnesses.lean`](../../../docs/plans/2026-12-28-pf-witnesses.lean)
+
+Some rows describe a faulty function, such as a `check` that keeps the lowered
+rows in another order. Unless one of these files defines that function, what the
+row says about it is an argument that Lean has not checked.
 
 In the rows of P1, P1f, P1p, P2, and P3 in the table under "Statements," R
 means the grammar `S -> a R`, `R -> ε` or `b`. The value of a sentence of this
@@ -438,13 +470,13 @@ distinct rule names for G2, G3 and G3c.
 | `L4_seq_pure_right` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L5_seq_assoc` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L6_seq_map` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
-| `L7_alt_comm` | 12 | derived: [`L7_alt_comm_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 1: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | The group's: L7 separates unordered from ordered choice; in a PEG the two orders can denote different languages (entry 13). It separates this law. |
+| `L7_alt_comm` | 12 | derived: [`L7_alt_comm_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 1: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | The group's: L7 separates unordered from ordered choice; in a PEG the two orders can denote different languages (entry 13). The choice between `a` and `a b` separates L7 from the same law for ordered choice. The languages of `a \| a b` and `a b \| a` both contain the word `ab`. On the input `ab`, ordered choice reads only `a` with the first form, and `ab` with the second. |
 | `L8_alt_assoc` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
-| `L9_alt_unit` | 12 | derived: [`L9_alt_unit_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 2: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | As for L1: no theorem-specific separating example yet. |
+| `L9_alt_unit` | 12 | derived: [`L9_alt_unit_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 2: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | For the class `a`, both sides contain the word `a`. With `pure 0` in place of the empty choice the law is false, since the choice then matches the empty word and `a` does not. |
 | `L10_seq_alt_left` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L11_seq_alt_right` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L12_seq_fail` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
-| `L13_label` | 12 | derived: [`L13_label_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 3: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | As for L1: no theorem-specific separating example yet. |
+| `L13_label` | 12 | derived: [`L13_label_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 3: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | For the class `a`, both sides contain the word `a` with the value 1. If a `map` that adds 1 replaces the label, that word has the value 2, so the law is false for `map`. The label adds a node to the tree, so the law is also false for trees. |
 | `L14_star` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L15_map_alt` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L16_seq_map_right` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
@@ -466,9 +498,13 @@ Design section 10.9 compares heald with the verified LL(1) work in
   expressions, proved unambiguous. heald takes unambiguity as a theorem
   to prove (U1).
 - Edelmann et al., PLDI 2020 (entry 4): LL(1) parsing with derivatives,
-  proved in Coq. heald reads what may come next from what is left to
-  parse, and proves that read-out exact (P5), which entry 4 does not
-  claim.
+  proved in Coq. heald computes the expected set from the part of the grammar
+  that is still to be matched. The set contains the kinds that may come
+  next, and an end-of-input mark if the input may end. P5 states that the set is
+  exact, but has no proof yet. The authors of entry 4 do not claim exactness.
+
+Every theorem that heald's proofs use, including those from Mathlib, is checked by
+Lean's kernel. heald does not rely on any other published proof.
 
 The fuel bound, the viability scan and the items table are heald's own.
 
@@ -481,20 +517,20 @@ what no proof covers and the check that covers it:
 | --- | --- |
 | TypeScript Features functions against their Lean counterparts | The last stage of `bun run proofs` compares the whole TypeScript analysis with Lean on families E, R, and D, by whole lines. Nothing compares the parsers yet, since heald has no parser in TypeScript. That comparison is part of T06. The correspondence gate of design section 11 does not exist yet. The current bounded checks are K4 to K8, K10, K14, and O4. K6 checks that each follower seen in an oracle derivation of a short member appears in the TypeScript FOLLOW table, and would not find an extra entry there. K8 compares the lookaheads denoted by the items with the TypeScript FIRST table on grammars where its oracle finds no left cycle. |
 | `indexTable` against I1's buckets | `test/domain/index-table.test.ts` compares lookup answers with `valueAt`, and K4 to K6 exercise them through the analyses. These checks give bounded evidence about answers. The bucket contents and order are established by reading the grouping loop in `src/domain/Checked.ts`. |
-| Bounded unfolds where Lean recurses; persistent lists where Lean has `List` | the same checks; step-count tests (K12) |
-| Fuel saturation at `Number.MAX_SAFE_INTEGER` in TypeScript | argument: unreachable below nine quadrillion steps |
-| The class algebra of each instance against `Finset K` | property tests of the laws in 5.3 per instance (K2, K3) |
-| The representatives instance's quotient argument (5.3) | argument, not yet checked; K3 |
-| The cursor and its input errors, which Lean does not model | Format tests F1 to F4 |
+| Bounded unfolds where Lean recurses; persistent lists where Lean has `List` | the same checks. K12, the test that counts steps, is part of T06. |
+| Fuel saturation at `Number.MAX_SAFE_INTEGER` in TypeScript | Nothing in `src/` relies on this yet, since heald has no parser there. The argument for T06 is that no run reaches nine quadrillion steps. |
+| The class algebra of each instance against `Finset K` | property tests of the laws in 5.3 per instance (K2, K3); accepted without a proof |
+| The representatives instance's quotient argument (5.3) | `test/oracle/quotient.test.ts`; accepted without a proof |
+| The cursor and its input errors, which Lean does not model | Format tests F1 to F4; accepted without a proof |
 | `evaluate`'s work list against Lean's `seval` | differential values; value tests on user functions |
 | Typed references in the record form (5.2) | the TypeScript compiler; the cross-rule example of 5.2 in the catalog |
 | Owners compared by identity in TypeScript and by number in Lean | R8 in both `check`s; the wire numbering (11.3); K18 |
 | Sharing of empty trees | equal results (D1); the allocation count of K14b |
-| Early stop for the empty-tree table | TypeScript's `epsilonTable` has stopped early since T04d2. That task argues that entries that pass the comparison are equal trees. K14 compares the table with the one after all `L + 1` rounds on families E and R. The comparison gives bounded evidence. The implication remains unproved. |
+| Early stop for the empty-tree table | TypeScript's `epsilonTable` has stopped early since T04d2. The plan of T04d2 has an argument that two entries that pass the function's comparison are equal trees. That argument has no proof, and the owner accepted the claim without one. K14 gives bounded evidence: on families E and R it compares the table with the one after all `L + 1` rounds. |
 | Fuel from the cursor's `bound` in place of the input length | internal, frozen cursors (7.4); theorem P1f; K17; K21 with M80 and M81 |
 | Immutability of a checked grammar | the builders' snapshots; K20 with M73 to M79; stated trust assumptions (11.7) |
 | User functions are pure and total | assumption (5.6) |
-| The Format layer, which Lean does not model | Format tests F1 to F6 |
+| The Format layer, which Lean does not model | Format tests F1 to F4 and the other tests in `test/format`; accepted without a proof. Rendering has no code yet. |
 | The wire readers and writers on both sides | round-trip tests on each side; the oracle and catalog read TypeScript values directly |
 | Lean's compiler against Lean's kernel | trusted |
 | Mathlib's definitions | trusted as the reference (owner ruling 1) |
