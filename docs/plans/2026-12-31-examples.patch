@@ -1,0 +1,54 @@
+diff --git a/proofs/heald/dossier/example-files.txt b/proofs/heald/dossier/example-files.txt
+new file mode 100644
+index 0000000..6c1b03e
+--- /dev/null
++++ b/proofs/heald/dossier/example-files.txt
+@@ -0,0 +1,5 @@
++docs/plans/2026-12-26-pc-witnesses.lean Tables 3
++docs/plans/2026-12-27-pd-witnesses.lean Tables 14
++docs/plans/2026-12-27-pe-witnesses.lean Tables 7
++docs/plans/2026-12-28-pf-witnesses.lean Tables 20
++docs/plans/2026-12-30-dossier-witnesses.lean Tables 41
+diff --git a/proofs/tools/ExamplesKeep.lean b/proofs/tools/ExamplesKeep.lean
+new file mode 100644
+index 0000000..117d3cb
+--- /dev/null
++++ b/proofs/tools/ExamplesKeep.lean
+@@ -0,0 +1,16 @@
++/-
++proofs/examples.sh puts this file between a copy of a proof module, without its last line, and an example file.
++-/
++/-! An `example` leaves no constant behind, so the check keeps each one, and reads its axioms at the end. -/
++open Lean Elab Command in
++@[command_elab Lean.Parser.Command.declaration] def keepExample : CommandElab := fun stx => do
++  let ex := stx[1]
++  unless ex.isOfKind ``Lean.Parser.Command.example do throwUnsupportedSyntax
++  let sig := ex[1]
++  let name := mkNode ``Lean.Parser.Command.declId
++    #[mkIdentFrom ex (.mkSimple s!"example_{(ex.getPos?.getD 0).byteIdx}"), mkNullNode]
++  -- Without a type it cannot be a theorem, so it is kept as a definition.
++  elabCommand (stx.setArg 1 (if sig[1].isNone then
++      mkNode ``Lean.Parser.Command.definition #[mkAtomFrom ex[0] "def ", name, sig, ex[2], mkNullNode]
++    else mkNode ``Lean.Parser.Command.theorem #[mkAtomFrom ex[0] "theorem ", name,
++      mkNode ``Lean.Parser.Command.declSig #[sig[0], sig[1][0]], ex[2]]))
+diff --git a/proofs/tools/ExamplesRead.lean b/proofs/tools/ExamplesRead.lean
+new file mode 100644
+index 0000000..81c09e6
+--- /dev/null
++++ b/proofs/tools/ExamplesRead.lean
+@@ -0,0 +1,15 @@
++/-
++proofs/examples.sh puts this file after the example file. It fails if a constant rests on an axiom outside the agreed
++three, and otherwise prints how many examples it kept.
++-/
++open Lean Elab Command in
++run_cmd do
++  let env ← getEnv
++  let agreed := [``propext, ``Classical.choice, ``Quot.sound]
++  let mut kept := 0
++  for (n, c) in env.constants.map₂.toList do
++    if c matches .axiomInfo _ then throwError "examples: {n} is an axiom"
++    let bad := (← liftCoreM (collectAxioms n)).filter (· ∉ agreed)
++    unless bad.isEmpty do throwError "examples: {n} rests on {bad}"
++    if let .str `Heald s := n then if s.startsWith "example_" then kept := kept + 1
++  logInfo m!"examples: OK: {kept}"
