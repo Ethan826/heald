@@ -129,21 +129,22 @@ reference config was checked against
 - Pinning: exact; `tools/tsdoc/check.sh` fails if the installed version
   differs from the pin.
 
-## Vendored code (github.com/Ethan826/skills, tag v7.0.0)
+## Vendored code (github.com/Ethan826/skills, tag v8.0.0)
 
 - Why: Claude Code launched by tarlatan reads only project and local
   settings, and Codex reads `.agents/skills`, so the house skills reach
   a supervised agent only as copies in the repository. The gates' fixtures
   and runners come from the same commit, so the gates test what the skills
   repository tested.
-- What, from commit `06ff72814c3497a23339385bfd7cd51ccfc4c299` (tag
-  v7.0.0), unmodified:
+- What, from commit `9830c545491904a1315b2a96935885cda69f54cf` (tag
+  v8.0.0), unmodified:
   - `.claude/skills/`: `agent-baseline`, `decision-core-architecture`,
     `effect-v4`,
     `readable-functional-code`, `proof-dossier`,
     `compose-published-primitives`, `adversarial-procedure-review`,
     `gate-integrity`, `test-first`, `dependency-intake`,
-    `exact-and-total`, `humanized-prose-review` and `retrospective`. The plan
+    `exact-and-total`, `humanized-prose-review`, `retrospective` and
+    `pyramid-of-proof`. The plan
     named `property-based-testing`, which the skills repository does not
     hold.
   - `tools/lint-check/`: `checks/effect-v4-lint` (runner, module check,
@@ -238,6 +239,35 @@ reference config was checked against
     skill tells the agent to ask the owner for permission first. heald's
     checks do not run that script.
   - The files in `tools/lint-check/` and `tools/tsdoc/` are the same as at v5.1.0.
+
+  The owner approved v8.0.0 on 2026-12-30, and the coordinator updated the
+  copies the same day. In this version:
+  - `pyramid-of-proof` is new. It says which claims need tests against the real
+    outside system, which need an exhaustive search within bounds, and which
+    need a proof. `proof-dossier` refers to it, so the coordinator copied it
+    into heald.
+  - `proof-dossier` says what evidence each label in a dossier needs. The
+    coordinator checked the 37 rows of heald's dossier that are labeled
+    "derived," and all of them keep the label. The rows for L9 and L13 had no
+    example and now have one. The coordinator also proved the examples of the tasks
+    T02b, P-a1, P-a2, P-b1, P-b2 and P-i2 in
+    `docs/plans/2026-12-30-dossier-witnesses.lean`.
+  - Three rules are looser. In v7.0.0, an agent could not close
+    a review finding by editing the document alone. Now it can in the cases that
+    `proof-dossier` lists. An agent used to need witnesses and negative controls
+    for every theorem, and now needs them only for a theorem that states a claim
+    in the dossier. A dossier is now only for a claim that needs a proof
+    under `pyramid-of-proof`. As the coordinator reads `pyramid-of-proof`,
+    fewer claims need a proof under it than under heald's principle. For
+    those claims, AGENTS.md tells agents to follow heald's principle.
+  - Under the changelog, each project has to check the claims that it relies on and
+    that have no dossier. The coordinator found four in heald that lack a proof. The
+    owner accepted them on 2026-12-30, and the dossier lists them.
+  - In `retrospective`, the second reader also gets the agent's messages to the
+    owner. The agent tells the owner about each failure before it lands the
+    work, whatever the reader's verdict is.
+  - The files in `tools/lint-check/`, `tools/prose/` and `tools/tsdoc/` are the
+    same as at v7.0.0.
 
 ## Lean 4.35.0 and elan 4.2.4
 

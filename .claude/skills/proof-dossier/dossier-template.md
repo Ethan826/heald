@@ -9,6 +9,9 @@ so that a reader can tell "none" from "not looked at".
 
 Approvals: <statements: who, when> / <dossier: who, when>  (rule: <from instruction file, or default two>)
 
+## Claims accepted without their proof
+| Id | Accepted by, and when | Evidence that is missing |
+
 ## Prior art
 Searched: <sources, queries, libraries>. Findings, each with its citation.
 
@@ -23,8 +26,11 @@ D1 ... Definitional choices to review: <finiteness, tie-breaking, classical vs c
 (Label: published / derived / experimentally checked / unresolved.
  Status: not started / in progress / proved / refuted / blocked.)
 
+## Published proofs
+For each published proof that you judged, including one that you did not find sound: the citation, and your judgment (published-proofs.md): where it was published, its reviewers and corrections; whether the theorem says what the claim says; steps you could not check; what supports each assumption.
+
 ## Non-vacuity
-For each theorem: the witness or instance showing the intended cases inhabit the model, and the negative controls.
+For each theorem that states a claim: the witness or instance showing the intended cases inhabit the model, and the negative controls. If the theorem assumes a statement that does not count as proved yet, say that the theorem may be vacuous.
 
 ## Axioms report
 Command, committed file, theorem list (every public theorem in the sources; the gate checks it against the prover), gate (check-axioms.sh or equivalent). Per theorem: axioms used and why.

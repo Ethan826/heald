@@ -116,7 +116,29 @@ and `Quot.sound`. The coordinator traced these dependencies with
 `#print axioms` on 2026-12-28. Each statement uses `check`, which already
 depends on all three.
 
-Every other statement in the table is proposed and unproved.
+Every other statement in the table is proposed and unproved. This dossier
+gives no argument for any of them. Their proofs will be added in the tasks P-g
+and P-h.
+
+Under `proof-dossier`, the owner approves the statements first and the finished
+dossier later. Only the statements are approved so far. The owner will review the
+finished dossier in task T11 of the design, and no release may rely on the proofs
+before the owner approves the finished dossier.
+
+### Claims accepted without their proof
+
+On 2026-12-30 the owner accepted these four claims by name, although they lack a
+proof. The owner's condition is that nobody releases heald until each one is
+proved. Code in `src/` relies on all four.
+
+| Claim | Evidence so far | What is missing |
+| --- | --- | --- |
+| `epsilonTable` can stop at the first round that changes nothing, and gives the same table as when it runs every round. | K14 compares the two tables on families E and R. I2 proves the step from an equal table to the last round. | A proof that two entries that pass the comparison in `epsilonTable` are equal trees |
+| For `representatives` over an infinite token type, the Lean theorems apply through a finite quotient, because a grammar cannot separate two tokens in one block (design 5.3). | The argument in design 5.3. The tests in `test/domain/terminal-algebra.test.ts` cover the laws of `representatives`, but do not test whether a grammar can separate two tokens in one block. | A direct test, and a proof |
+| `string` matches and yields the same with its balanced nesting as with the nesting it had before. | The tests of `string` in `test/format/chars.test.ts` | Proofs of L3 and L5, which are in task P-h |
+| Union, intersection and witness satisfy the laws of design 5.3 in all three instances. | K2, K3 and the tests of each instance | A proof for all classes and tokens |
+
+No theorem depends on an escape hatch such as `native_decide`.
 
 ### Generated field accessors
 
@@ -335,15 +357,21 @@ controls, in
 [`docs/plans/2026-12-26-pc-witnesses.lean`](../../../docs/plans/2026-12-26-pc-witnesses.lean),
 whose header says how to check them.
 
-The coordinator checked the examples of three more tasks in Lean. The proofs of
-those examples are in these files:
+The coordinator also checked in Lean the examples of the tasks below. The proofs
+of those examples are in these files:
 
+- T02b, P-a1, P-a2, P-b1, P-b2 and P-i2, checked on 2026-12-30:
+  [`docs/plans/2026-12-30-dossier-witnesses.lean`](../../../docs/plans/2026-12-30-dossier-witnesses.lean)
 - P-d, checked on 2026-12-27:
   [`docs/plans/2026-12-27-pd-witnesses.lean`](../../../docs/plans/2026-12-27-pd-witnesses.lean)
 - P-e, checked on 2026-12-27:
   [`docs/plans/2026-12-27-pe-witnesses.lean`](../../../docs/plans/2026-12-27-pe-witnesses.lean)
 - P-f, checked on 2026-12-28:
   [`docs/plans/2026-12-28-pf-witnesses.lean`](../../../docs/plans/2026-12-28-pf-witnesses.lean)
+
+Some rows describe a faulty function, such as a `check` that keeps the lowered
+rows in another order. Unless one of these files defines that function, what the
+row says about it is an argument that Lean has not checked.
 
 In the rows of P1, P1f, P1p, P2, and P3 in the table under "Statements," R
 means the grammar `S -> a R`, `R -> ε` or `b`. The value of a sentence of this
@@ -438,13 +466,13 @@ distinct rule names for G2, G3 and G3c.
 | `L4_seq_pure_right` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L5_seq_assoc` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L6_seq_map` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
-| `L7_alt_comm` | 12 | derived: [`L7_alt_comm_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 1: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | The group's: L7 separates unordered from ordered choice; in a PEG the two orders can denote different languages (entry 13). It separates this law. |
+| `L7_alt_comm` | 12 | derived: [`L7_alt_comm_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 1: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | The group's: L7 separates unordered from ordered choice; in a PEG the two orders can denote different languages (entry 13). The choice between `a` and `a b` separates L7 from the same law for ordered choice. The languages of `a \| a b` and `a b \| a` both contain the word `ab`. On the input `ab`, ordered choice reads only `a` with the first form, and `ab` with the second. |
 | `L8_alt_assoc` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
-| `L9_alt_unit` | 12 | derived: [`L9_alt_unit_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 2: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | As for L1: no theorem-specific separating example yet. |
+| `L9_alt_unit` | 12 | derived: [`L9_alt_unit_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 2: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | For the class `a`, both sides contain the word `a`. With `pure 0` in place of the empty choice the law is false, since the choice then matches the empty word and `a` does not. |
 | `L10_seq_alt_left` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L11_seq_alt_right` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L12_seq_fail` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
-| `L13_label` | 12 | derived: [`L13_label_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 3: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | As for L1: no theorem-specific separating example yet. |
+| `L13_label` | 12 | derived: [`L13_label_holds`](../Heald/Theorems/Laws.lean), axioms in [`axioms-report.txt`](../axioms-report.txt) line 3: `propext`, `Classical.choice`, `Quot.sound` | entry 8; entry 7 | proved | For the class `a`, both sides contain the word `a` with the value 1. If a `map` that adds 1 replaces the label, that word has the value 2, so the law is false for `map`. The label adds a node to the tree, so the law is also false for trees. |
 | `L14_star` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L15_map_alt` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
 | `L16_seq_map_right` | 12 | unresolved | entry 8; entry 7 | proposed | As for L1: no theorem-specific separating example yet. |
@@ -466,9 +494,13 @@ Design section 10.9 compares heald with the verified LL(1) work in
   expressions, proved unambiguous. heald takes unambiguity as a theorem
   to prove (U1).
 - Edelmann et al., PLDI 2020 (entry 4): LL(1) parsing with derivatives,
-  proved in Coq. heald reads what may come next from what is left to
-  parse, and proves that read-out exact (P5), which entry 4 does not
-  claim.
+  proved in Coq. heald computes the expected set from the part of the grammar
+  that is still to be matched. The set contains the kinds that may come
+  next, and an end-of-input mark if the input may end. P5 states that the set is
+  exact, but has no proof yet. The authors of entry 4 do not claim exactness.
+
+Every theorem that heald's proofs use, including those from Mathlib, is checked by
+Lean's kernel. heald does not rely on any other published proof.
 
 The fuel bound, the viability scan and the items table are heald's own.
 
