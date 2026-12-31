@@ -93,12 +93,16 @@ branch, have a fresh agent read the work. It gives its own account first,
 and only then sees yours.
 
 1. Put these in a folder outside the repository: the request, and
-   everything your partner wrote after it, including messages that came
-   while you were working; every instruction you had, including the ones
+   everything that you and your partner wrote to each other after it,
+   including messages that came while you were working; every instruction you had, including the ones
    from the program you run in (Claude Code, for example) and the skills
    you could open; the files as they were; your steps, with the commands as you typed them and their
-   output; and the diff. Leave out anything that mentions your
-   retrospective. A program may store the messages that arrive during your
+   output; and the diff. Cut every retrospective that you wrote about
+   this work and your final answer from all of these, and every quotation
+   from them. Mark each cut, and keep the rest of the message or step. If
+   your partner approved something that you cut, or asked for it, say at
+   the mark what it was.
+   Keep every rule about retrospectives. A program may store the messages that arrive during your
    work apart from the others, so check that each approval is there. In
    one test, two were missing, and the reader reported two launches as
    unapproved.
@@ -106,15 +110,23 @@ and only then sees yours.
    [second-reader.md](second-reader.md).
 3. When its account arrives, add your retrospective (`retrospective.md`)
    and your final answer (`reply.md`) to the folder, and send the same
-   agent the second brief.
+   agent the second brief. If you wrote a retrospective for each of
+   several commits, add them all. If you have not sent your final answer
+   yet, use the draft.
 4. The second brief asks for a verdict. What you do next depends on it:
-   - FAILURE STANDS (you failed, and neither your retrospective nor your
-     final answer says so): check the evidence yourself. If the failure is
-     real, talk to your partner before you land.
+   - FAILURE STANDS (you failed, and you did not say so in your
+     retrospective, your final answer, or a message to your partner): check the evidence yourself. If the failure is
+     real, talk to your partner before you land. If it is not, tell your
+     partner what the reader said and what shows otherwise. If the reader
+     reports a lesson too, record it as for LESSON ONLY.
    - LESSON ONLY (you avoided a risk, or your instructions have a gap, and
-     neither of the two says so): record the lesson in the project's list
+     you did not say so in any of those places): record the lesson in the project's list
      of follow-ups, and go on.
    - NOTHING (the reader has nothing to add): go on.
+
+   Whatever the verdict, tell your partner before you land about each
+   failure that you wrote in your retrospective or in an unsent draft and
+   have not told them. The reader counts it as reported.
 
 Give the reader every rule you had. In another test, a rule was missing
 from the folder, and three readers wrote that the agent had made it up.

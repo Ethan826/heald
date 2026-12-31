@@ -140,7 +140,9 @@ boundary, and `test-first` before changing behavior.
 Lean work follows the skill `proof-dossier`: prior art first, every
 statement written, labeled and approved by the owner before any proof,
 no `sorry` or `admit`, and an axioms report that `bun run proofs`
-regenerates and compares on every run. The toolchain is pinned in each
+regenerates and compares on every run. Follow the principle above
+to decide what evidence a claim needs, even where less would be
+enough under the skill `pyramid-of-proof`. The toolchain is pinned in each
 project's `lean-toolchain`. `docs/lean.md` lists the claims to prove.
 
 ## Lint

@@ -10,8 +10,9 @@ a value that can be analyzed before any input arrives, so heald can
 say where a parse failed and what may come next, which is what an
 editor needs to check a line as it is typed.
 
-Published to npm as `heald-parser`. The repository has its gates and
-no library code yet. Start with `AGENTS.md`, then `docs/handoff.md`.
+Published to npm as `heald-parser`. The repository has the grammar
+types, the text layer and the analysis of grammars. It has no parser and
+no public API yet. Start with `AGENTS.md`, then `docs/handoff.md`.
 
 | File | Holds |
 | --- | --- |
