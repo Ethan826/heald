@@ -9,6 +9,7 @@ jobs:
       fail-fast: false
       matrix:
         part: [proofs]
+        leg: [dropped, skip, honest]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,7 +50,7 @@ jobs:
         working-directory: proofs/heald
         run: lake exe cache get
       - run: bun run setup
-      - run: bun run "$PART"
+      - run: bash faults/run.sh "$LEG"
         env:
-          PART: ${{ matrix.part }}
+          LEG: ${{ matrix.leg }}
 
