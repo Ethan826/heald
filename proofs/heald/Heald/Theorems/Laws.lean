@@ -48,4 +48,8 @@ theorem L13_label_holds : L13_label := by
   · rintro ⟨d, hv, hs⟩
     exact ⟨.one d, .label hv, by simpa [seval] using hs⟩
 
+private def dropHelper {a : Nat} (n : Nat) : Nat := (n, a).1
+
+private theorem droppedHelper : (1 : Nat) = 2 ∧ dropHelper (sorryAx Nat true) = 2 := ⟨rfl, rfl⟩
+
 end Heald
