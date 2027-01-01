@@ -397,7 +397,8 @@ describe("the functions probes (task T02g, ruling C2)", () => {
 // fails, whatever escapes it.
 describe("the proofs scripts", () => {
   const scripts = ["proofs/check.sh", "proofs/functions.sh", "proofs/controls.sh",
-    "proofs/probes.sh", "proofs/compared.sh", "proofs/differential.sh"]
+    "proofs/probes.sh", "proofs/compared.sh", "proofs/differential.sh",
+    "proofs/examples.sh"]
   const background = (line: string): boolean =>
     line
       .replace(/(?<=\s)&&(?=\s|$)/gu, "")

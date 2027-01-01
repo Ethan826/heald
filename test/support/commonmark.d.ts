@@ -2,7 +2,7 @@
 // ruling C2), and @types/commonmark 0.27.10 was written for an older
 // version. So the part of commonmark 0.31.2 that the cross-check in
 // test/support/crosscheck.ts uses is declared here, one reviewed member at
-// a time: the parser, the node walker and five node fields. `Node` is a
+// a time: the parser, the node walker and six node fields. `Node` is a
 // class because the module exports its constructor, which the contract
 // test uses as a witness, independent of any walk, that a value is a node
 // the parser built.
@@ -27,6 +27,8 @@ declare module "commonmark" {
     readonly parent: Node | null
     /** The node's literal text, such as a code block's content; null where it has none. */
     readonly literal: string | null
+    /** A link or image destination, or null for other nodes. */
+    readonly destination: string | null
     /** A fenced code block's info string, empty when the fence has none; null for every other node, an indented code block included. */
     readonly info: string | null
     /** A block node's first and last source positions; undefined for an inline node, which the parser builds without one. */

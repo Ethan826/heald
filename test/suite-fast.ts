@@ -18,6 +18,7 @@ export const fastFiles = [
   "test/docs/boundary-review.test.ts",
   "test/docs/controls.test.ts",
   "test/docs/crosscheck.test.ts",
+  "test/docs/example-files.test.ts",
   "test/docs/examples.test.ts",
   "test/docs/functions.test.ts",
   "test/docs/identity.test.ts", "test/docs/layers.test.ts",

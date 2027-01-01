@@ -625,6 +625,8 @@ const nodeMembers: ReadonlyArray<Checked> = [
   property("type", "string", Predicate.isString),
   property("parent", "Node | null", (value, context) => (context.owner?.type === "document" ? value === null : isWalkedNode(value, context))),
   property("literal", "string | null", (value) => value === null || Predicate.isString(value)),
+  property("destination", "string | null", (value) =>
+    value === null || Predicate.isString(value)),
   property("info", "string | null", (value) => value === null || Predicate.isString(value)),
   property("sourcepos", "readonly [Position, Position] | undefined", isSourcepos),
   method("walker", [], "NodeWalker", Predicate.isFunction),
@@ -811,6 +813,7 @@ interface NodeShape {
   readonly type: string
   readonly parent: NodeShape | null
   readonly literal: string | null
+  readonly destination: string | null
   readonly info: string | null
   readonly sourcepos: commonmark.Node["sourcepos"]
   walker(): ShapeWalker
@@ -861,6 +864,7 @@ const plainCopy = (node: NodeShape, parent: NodeShape | null): NodeShape => ({
   type: node.type,
   parent,
   literal: node.literal,
+  destination: node.destination,
   info: node.info,
   sourcepos: node.sourcepos,
   walker: () => ({ next: () => null }),
@@ -990,6 +994,13 @@ describe("test/support/commonmark.d.ts against the installed package (ruling C3)
     const walk = checkWalk(exitSubstituting)
     expect(replaced).toEqual(["paragraph"])
     expect(walk).toEqual({ entered: 14246, nullAgain: true, problems: ["event: node"] })
+  })
+
+  it("reads a link destination from the installed parser", () => {
+    const document = new commonmark.Parser().parse("[label](./target.md)")
+    const links = nodesOf(document).filter((node) => node.type === "link")
+    expect(links.map((node) => node.destination)).toEqual(["./target.md"])
+    expect(document.destination).toBeNull()
   })
 
   it("a node reference must be a node of the walk, and a position two integer slots with no hole", () => {

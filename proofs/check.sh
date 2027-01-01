@@ -140,6 +140,12 @@
 #    describes them. This script fails unless the stage exits 0 and its
 #    last line is exactly `proofs: controls OK: 15 controls, by name,
 #    reachability, axioms, kernel and statement digest`.
+# 7c. The dossier examples stage, right after controls, runs on the same
+#    build. It compiles each witness against its listed proof module,
+#    reads the axioms of each example and checks the expected counts.
+#    The wrapper requires both a successful status and its final line.
+#    The fixture run completes before controls so the real stage can
+#    prepare its whole batch before it starts a probe.
 # 8. The command check (T02a, ruling R10): Lean's own parser decides
 #    where each command of Heald.lean and Heald/*.lean begins and ends.
 #    test/support/commands.ts writes one probe per file into proofs/.tmp:
@@ -275,6 +281,7 @@ build_sorry="proofs/heald, or something it uses, holds a placeholder (sorry or a
 closure_started="proofs: closure check"
 gate_ok="OK: own modules rebuilt, no placeholders, 61 theorems in an unchanged axioms report without sorryAx"
 controls_ok="proofs: controls OK: 15 controls, by name, reachability, axioms, kernel and statement digest"
+examples_ok="proofs: examples OK: 5 files, 85 examples"
 stale_name="heald-stale-file"
 
 # witness_before <project>: before the gate (ruling C2), the inventory of
@@ -657,6 +664,59 @@ EOF
     { cat "$TMPDIR/$1.log" >&2; echo "proofs: FAIL: the $1 report fixture failed for another reason" >&2; return 1; }
 }
 
+examples_stage() {
+  mkdir -p "$TMPDIR/examples" ||
+    { echo "proofs: FAIL: the examples stage's TMPDIR was not made" >&2; return 1; }
+  examples_stage_log="$TMPDIR/examples-stage.log"
+  examples_status=0
+  TMPDIR="$TMPDIR/examples" sh "$1" --stage >"$examples_stage_log" 2>&1 || examples_status=$?
+  cat "$examples_stage_log"
+  if [ "$examples_status" != 0 ]; then
+    echo "proofs: FAIL: the examples stage exited with $examples_status" >&2
+    return 1
+  fi
+  if [ "$(tail -n 1 "$examples_stage_log")" != "$examples_ok" ]; then
+    echo "proofs: FAIL: the examples stage did not end with \"$examples_ok\"" >&2
+    return 1
+  fi
+}
+
+examples_gate_fixtures() {
+  examples_fixture="$TMPDIR/examples-stand-in.sh"
+  examples_fixture_log="$TMPDIR/examples-stand-in.log"
+  for fault in status last_line empty; do
+    case "$fault" in
+      status)
+        printf "printf '%%s\\n' '%s'\nexit 1\n" "$examples_ok"
+        ;;
+      last_line)
+        printf "printf '%%s\\n' '%s' 'unexpected last line'\nexit 0\n" "$examples_ok"
+        ;;
+      empty)
+        printf 'exit 0\n' && cat examples.sh
+        ;;
+    esac >"$examples_fixture" || return 1
+    if examples_stage "$examples_fixture" >"$examples_fixture_log" 2>&1; then
+      echo "proofs: FAIL: examples gate fixture $fault passed" >&2
+      return 1
+    fi
+    case "$fault" in
+      status) expected="proofs: FAIL: the examples stage exited with 1" ;;
+      *) expected="proofs: FAIL: the examples stage did not end with \"$examples_ok\"" ;;
+    esac
+    [ "$(tail -n 1 "$examples_fixture_log")" = "$expected" ] ||
+      { cat "$examples_fixture_log" >&2; return 1; }
+    echo "examples: gate fixture $fault rejected"
+    cat "$examples_fixture_log"
+    printf "printf '%%s\\n' '%s'\nexit 0\n" "$examples_ok" >"$examples_fixture" ||
+      return 1
+    examples_stage "$examples_fixture" >"$examples_fixture_log" 2>&1 ||
+      { cat "$examples_fixture_log" >&2; return 1; }
+  done
+  mkdir -p "$TMPDIR/examples-fixtures" &&
+    TMPDIR="$TMPDIR/examples-fixtures" sh examples.sh --fixtures
+}
+
 # heald_stage: everything this script runs on proofs/heald, in order.
 heald_stage() {
   (cd .. && bun test/support/axioms.ts --theorems proofs/heald/theorems.txt) ||
@@ -714,6 +774,7 @@ heald_stage() {
   identity_stage || return 1
 
   sh functions.sh --stage || { echo "proofs: FAIL: the functions stage failed on proofs/heald" >&2; return 1; }
+  examples_gate_fixtures || return 1
 
   # The controls stage (T02e, ruling C4), with its own TMPDIR: it must exit
   # 0 and end with exactly $controls_ok.
@@ -729,6 +790,7 @@ heald_stage() {
     echo "proofs: FAIL: the controls stage did not end with \"$controls_ok\"" >&2
     return 1
   fi
+  examples_stage examples.sh || return 1
 
   literal_fixtures=$(cd .. && bun test/support/commands.ts --interpolated) && [ -n "$literal_fixtures" ] ||
     { echo "proofs: FAIL: the literal fixtures could not be listed" >&2; return 1; }

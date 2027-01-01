@@ -1,0 +1,5 @@
+docs/plans/2026-12-26-pc-witnesses.lean Tables 3
+docs/plans/2026-12-27-pd-witnesses.lean Tables 14
+docs/plans/2026-12-27-pe-witnesses.lean Tables 7
+docs/plans/2026-12-28-pf-witnesses.lean Tables 20
+docs/plans/2026-12-30-dossier-witnesses.lean Tables 41
