@@ -373,6 +373,9 @@ of those examples are in these files:
 - P-f, checked on 2026-12-28:
   [`docs/plans/2026-12-28-pf-witnesses.lean`](../../../docs/plans/2026-12-28-pf-witnesses.lean)
 
+`bun run proofs` compiles the five files linked in this section and reads the
+axioms of each example.
+
 Some rows describe a faulty function, such as a `check` that keeps the lowered
 rows in another order. Unless one of these files defines that function, what the
 row says about it is an argument that Lean has not checked.

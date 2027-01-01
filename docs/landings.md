@@ -1082,6 +1082,34 @@ coordinator planted 14 faults in the scripts and 39 in TypeScript and the
 workflow, and gave the search 36 ways to write a deletion. The checks caught
 every fault, and the search found all 36.
 
+The check of the dossier's example files
+(`docs/plans/2026-12-31-examples-task.md`) landed on 2026-12-31 as `8ee0156`,
+in session `myc5rpt0-fblhde`. Codex wrote the code, and Claude reviewed it.
+The owner approved one correction more than tarlatan's limit of two.
+
+`bun run proofs` now compiles the five files that the dossier links to. It
+fails if the number of examples in one differs from
+`proofs/heald/dossier/example-files.txt`, or if an example uses an axiom
+outside the allowed three. A document test requires the list, the folder, and
+the dossier's links to agree.
+
+Lean can run code from a file while it reads the file, and with the first
+version of the check, a false example passed in this way. Two corrections each
+left another way open. A test by the coordinator had shown one of them, and
+the coordinator did not report it until a review found it. An example file may
+now use only the kinds of syntax on a reviewed list in
+`proofs/tools/ExamplesKeep.lean`, and it may open only `Classical`, for one
+command at a time. The check cannot detect code that runs through syntax on
+the list.
+
+OpenAI's content filter stopped Codex twice before a handoff. The owner
+approved a second try, and later a Claude session, which changed none of
+Codex's code.
+
+CI passed on the landed files in run 53085712445. The coordinator ran 68 cases
+on them, the five real files included. Each gave the expected result, and no
+log shows code from a file running.
+
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and
 reported the owner's approval.

@@ -213,11 +213,10 @@ From group 1 of the gaps in the gates, to apply from P-g on:
 
 From the update to skills v8.0.0:
 
-- No check compiles the example files that the dossier cites
-  (`docs/plans/*-witnesses.lean`), and in P-g the implementer changes the module
-  that they are appended to. Add a stage to `bun run proofs` that compiles each
-  file, with a false example that must fail. The new stage is a task of its own.
-  The coordinator suggests doing it before P-g.
+- In P-g, correct three comments. Those at the top of
+  `proofs/tools/ExamplesKeep.lean` and `proofs/examples.sh` lack the rule on
+  `open` and `namespace`. Point 7c in `proofs/check.sh` gives a wrong reason
+  for running the fixtures first.
 - For each negative control in the dossier, say whether Lean checks it or it is
   an argument.
 - No check reads the dossier's gap table, and the table cited tests that did not
