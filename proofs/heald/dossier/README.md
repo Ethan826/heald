@@ -50,6 +50,20 @@ in the report are in the order of `theorems.txt`. The theorems of the proof
 modules are on lines 1 to 37, the generated field accessors on lines 38 to 46,
 and the controls on lines 47 to 61.
 
+`axioms-report.txt` does not show that the kernel checked a proof. On
+2027-01-01 the whole of `bun run proofs` passed, in CI run 53213451977, with a
+false helper theorem planted in `Laws.lean`. The helper's proof turned off the
+kernel's check with the option `debug.skipKernelTC`. The gate also passed with
+another false helper, which Lean had dropped without an error.
+
+The proofs in this dossier do not have either fault. No proof module sets that
+option, and Lean's `leanchecker` checked the compiled modules again in run
+53218529988 and accepted them. `leanchecker` does not detect a dropped
+theorem, so the coordinator also took the 289 theorems and helpers that
+`test/support/proofs.ts` lists and looked up each one in the compiled Lean
+modules on 2027-01-01. All of them are there. `docs/backlog.md` has the task
+that repairs the gate.
+
 Each of the three laws depends on `propext`, `Classical.choice` and
 `Quot.sound`, the set approved in design 10.8.
 
@@ -372,6 +386,15 @@ of those examples are in these files:
   [`docs/plans/2026-12-27-pe-witnesses.lean`](../../../docs/plans/2026-12-27-pe-witnesses.lean)
 - P-f, checked on 2026-12-28:
   [`docs/plans/2026-12-28-pf-witnesses.lean`](../../../docs/plans/2026-12-28-pf-witnesses.lean)
+
+`bun run proofs` compiles the five files linked in this section and reads the
+axioms of each example. Lean can discard an error inside a statement and prove
+another statement in its place, and the check does not detect that. To see
+what Lean proved, copy `proofs/heald/Heald/Theorems/Tables.lean` to a scratch
+file, and put the example file in place of its last line. Write
+`theorem shown` in place of `example` for the example in question, and add the
+line `#print shown` directly after its proof. Then run `lake env lean` on the
+scratch file in `proofs/heald`.
 
 Some rows describe a faulty function, such as a `check` that keeps the lowered
 rows in another order. Unless one of these files defines that function, what the

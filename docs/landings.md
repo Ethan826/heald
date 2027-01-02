@@ -1082,6 +1082,85 @@ coordinator planted 14 faults in the scripts and 39 in TypeScript and the
 workflow, and gave the search 36 ways to write a deletion. The checks caught
 every fault, and the search found all 36.
 
+The check of the dossier's example files landed on 2027-01-01 in two commits:
+`8ee0156`, from `docs/plans/2026-12-31-examples-task.md`, and `8d00871`, from
+`docs/plans/2027-01-01-example-names-task.md`. The sessions are
+`myc5rpt0-fblhde` for the first and `mydcwttc-a1ufs2` and `myddt543-ja0emd`
+for the second. In the first, the owner approved one correction more than
+tarlatan's limit of two.
+
+`bun run proofs` now compiles the five example files that the dossier links
+to. `proofs/heald/dossier/example-files.txt` gives each file's expected number
+of examples. The check fails if Lean finds another number, or if an example
+uses an axiom other than `propext`, `Classical.choice`, and `Quot.sound`. A
+document test requires that list, the files `docs/plans/*-witnesses.lean`, and
+the dossier's links to name the same files.
+
+Before Lean elaborates an example file, the check scans the file's syntax.
+Reviews and runs found five faults, one after another, with test files written
+to fool the check. Each is repaired:
+
+- A test file defined a tactic, Lean ran it, and a false example passed. Lean
+  still checks the definitions of an example file, but it no longer generates
+  code that could run.
+- Lean also ran code written inside a proof. An example file may now use only
+  the kinds of syntax on a fixed list. A run by the coordinator had shown this
+  fault, and the coordinator did not report it until a review found it.
+- A command that opens a namespace can turn on syntax for the lines after it,
+  and the scan did not take that into account. Only `open Classical in` is
+  allowed now.
+- A test file gave a definition the name of code that a library had compiled.
+  Lean ran the library's code, reported an internal error, and exited with 0,
+  and the check accepted the file. A declared name may now have only ASCII
+  letters, digits, `_`, `'`, and subscript digits, and may not start with `_`.
+  Lean also aborts at its first internal error.
+- Lean dropped a false theorem and reported no error, because it discards an
+  error whose message contains a certain placeholder for a missing proof.
+  After each declaration, the check now asks Lean's kernel whether the
+  declaration is there.
+
+The coordinator, a Claude session, designed the check and wrote the first
+versions of `proofs/tools/ExamplesKeep.lean`,
+`proofs/tools/ExamplesRead.lean`, and the list of files. Codex built the first
+commit from them, and Claude reviewed it, so Claude reviewed a design of
+Claude's. In the second commit, Codex wrote the two repairs for the fourth
+fault: the rule on names, and the setting that makes Lean abort. It declined
+to write or run tests that reproduce a working attack. Claude wrote those
+tests and the repair for the fifth fault. The coordinator had designed and
+tried out all three of these repairs. Codex and Claude both reviewed the
+second commit.
+
+AGENTS.md requires `adversarial-procedure-review` for a new decision
+procedure. The coordinator skipped it for the first version, and its
+retrospective said that no required step was missing. A second reader found
+the omission. The coordinator then ran the review with fresh agents. Their
+test files showed the last two faults in the list. The coordinator's scripts,
+which are outside this repository, now refuse to open a session for such a
+task without a record of that review.
+
+A sixth fault remains. In one test file, a theorem's statement named an
+identifier that does not exist. Lean discarded that error, replaced the faulty
+part, and proved `1 = 1` in place of the written statement. The check accepted
+the file. So an example file can show a reader a statement that Lean did not
+prove. A third agent found this fault. Neither that agent nor the coordinator
+could use the fault to get a false theorem past the check. Nobody has tested a
+repair. The owner accepted the fault on 2027-01-01.
+
+CI passed on the landed files in run 53209290506. Before the sixth fault was
+found, the coordinator made 184 runs against the final check, with the five
+real files, the coordinator's own test files, and those of the first two
+agents that tried to fool it. An expected result was written down for 73 of
+the runs, and each of them gave it. The other 111 runs, most of them on the
+agents' files, had no expected result. In 14 of them the check accepted the
+file, and the coordinator read each of these files and found only true
+statements. It refused the other 97. Eleven of those have a dropped
+declaration. For the other 86, nobody has confirmed on this version that the
+refusal is right. The coordinator also ran 65 test files with the scan and the
+rule against generated code turned off, and where needed with the axiom audit
+off too. In 39 of them, the file's code ran, a false statement passed, or only
+the audit or Lean's exit status stopped the file, so these files show that a
+part of the check is needed. The other 26 do not show that.
+
 heald's tarlatan wrapper moved from v0.3.15 to v0.3.17 (pin `2f719c3`) on
 2026-12-26, with no session open. The Tarlatan session made the switch and
 reported the owner's approval.

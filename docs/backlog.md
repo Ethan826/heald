@@ -213,11 +213,40 @@ From group 1 of the gaps in the gates, to apply from P-g on:
 
 From the update to skills v8.0.0:
 
-- No check compiles the example files that the dossier cites
-  (`docs/plans/*-witnesses.lean`), and in P-g the implementer changes the module
-  that they are appended to. Add a stage to `bun run proofs` that compiles each
-  file, with a false example that must fail. The new stage is a task of its own.
-  The coordinator suggests doing it before P-g.
+- In P-g, extend the list of allowed syntax in
+  `proofs/tools/ExamplesKeep.lean`. P-g's examples need `binderPred∈_`,
+  `term∀__,_`, and `term_∪_`. For each new entry, write in a comment whether
+  Lean can execute code that an example file puts inside that syntax. Add a
+  test that fails on an entry that no example file uses.
+- In P-g, make these changes to the check of the example files:
+  - When Lean has not added a declaration, print the messages that Lean has
+    recorded, and then exit.
+  - Add a fixture for the refusal of a name that is already declared.
+  - Refuse an example marked `private`. The check reads its axioms today but
+    leaves it out of the count.
+  - When Lean's kernel rejects a declaration, Lean can add an axiom with the
+    same name and type, so the question to the kernel finds the name. A line
+    in `ExamplesRead.lean` refuses every axiom of the file, and no fixture
+    tests that line. Add the fixture, and let the question to the kernel
+    refuse an axiom too. Write the three allowed axioms with `_root_`, since a
+    file can declare a theorem named `propext`.
+  - Say in the comments of `ExamplesKeep.lean` and `examples.sh` that Lean can
+    discard an error inside a statement.
+- Find a way to detect an error that Lean discards inside a statement or a
+  proof step. The note in `docs/landings.md` on the check of the dossier's
+  example files describes the fault.
+- When a reviewer says that a gate accepts something wrong, run the reviewer's
+  input before anyone decides how serious the fault is. Give a reviewer of a
+  Lean check a copy of the repository in which Lean runs. The reviewer's
+  report has to quote what the check printed for every input. Before the
+  coordinator passes the report on, the coordinator runs all of the inputs and
+  writes down for each finding whether it is repaired, in this file, or
+  dropped with a reason.
+- When a second fault has the same cause as an earlier one, propose a repair
+  of the cause to the owner, beside the repair of the one case. The fifth and
+  the sixth fault of the check of the example files are both errors that Lean
+  discards. After the last change to a check, let a fresh agent try to fool
+  the exact version that lands.
 - For each negative control in the dossier, say whether Lean checks it or it is
   an argument.
 - No check reads the dossier's gap table, and the table cited tests that did not
@@ -229,6 +258,27 @@ From the update to skills v8.0.0:
   project. Compare each row of the dossier's gap table with the code, and read
   the dossier's prose for false sentences. After an edit to a comment in a Lean
   file, run Lean again.
+
+## The proof gate accepts a false helper (2027-01-01)
+
+Repair this before P-g, in a task of its own. Before the task starts, the
+coordinator gives the owner its design and cost and waits for a yes.
+`bun run proofs` passed with each of two false helper theorems, planted in
+`Laws.lean` and listed in `test/support/proofs.ts`:
+
+- The proof `by set_option debug.skipKernelTC true in decide +kernel` of 1 =
+  2. Lean adds the theorem without the kernel's check, and `#print axioms`
+  reports that it depends on no axioms. `leanchecker`, which comes with Lean,
+  refuses the module. On heald's modules it took between 34 and 78 seconds and
+  8 to 9 GB of memory on GitHub. The owner's laptop has 16 GB, so no other
+  Lean process may run beside it there.
+- A theorem that Lean drops without an error, because the error's message
+  contains `sorryAx T true`. `leanchecker` does not detect the missing
+  theorem. The gate has to compare the declarations in the source with those
+  in the environment.
+
+In the same task, correct the dossier's sentence, under "Controls," that the
+kernel checks every proof against its statement.
 
 ## The faster analysis (owner, 2026-12-27)
 
