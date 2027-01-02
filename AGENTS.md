@@ -84,10 +84,10 @@ a change to an oracle, a corpus or a batch's width moves a maximum, set the
 limit from the new count and give the reason in the commit. Each CI job also
 has one time limit, as an alarm.
 
-Run `bun run check` locally before each commit, and for a change
-to Markdown also `bun --bun vitest run test/docs`, whose tests read the
-documents. Open no session on a commit until both have passed. The Node
-tests need the version in `.node-version`.
+Run no check, test or proof on the owner's machine. Push each commit to a
+`ci/` branch first. Merge it, or open a session on it, only after CI has
+passed on exactly its files. The Node tests need the version in
+`.node-version`.
 
 ## Architecture
 
@@ -190,12 +190,11 @@ These hold for every agent tarlatan launches here, and for anyone else:
   in the handoff report for the supervisor to make.
 - The sandbox has no network. Anything a session must cite goes into the
   repository as a cited note first.
-- Before a handoff the implementer runs `bun run check`, the test files
-  that cover its change, and `bun run proofs` only if it changed anything
-  under `proofs/`. The handoff names the test files it ran. CI runs the
-  full suites on the handoff's exact tree, and the review waits for it to
-  pass (owner, 2026-12-27). Wrap anything else that needs globs, redirects
-  or file arguments in a package script.
+- The implementer runs no check, test or proof. The handoff says so and
+  names the test files that cover the change. CI runs the full suites on
+  the handoff's exact tree, and the review waits for it to pass. Wrap
+  anything else that needs globs, redirects or file arguments in a package
+  script.
 
 ## Prior art and provenance
 
