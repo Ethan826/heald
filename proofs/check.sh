@@ -144,8 +144,7 @@
 #    build. It compiles each witness against its listed proof module,
 #    reads the axioms of each example and checks the expected counts.
 #    The wrapper requires both a successful status and its final line.
-#    The fixture run completes before controls so the real stage can
-#    prepare its whole batch before it starts a probe.
+#    The fixture run completes before controls.
 # 8. The command check (T02a, ruling R10): Lean's own parser decides
 #    where each command of Heald.lean and Heald/*.lean begins and ends.
 #    test/support/commands.ts writes one probe per file into proofs/.tmp:

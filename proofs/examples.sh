@@ -1,10 +1,26 @@
 #!/bin/sh
-# The scan rejects unlisted syntax before the witness commands elaborate.
-# The elaborator marks witness definitions, abbreviations and examples
-# noncomputable to keep Lean from compiling those declarations.
-# The stage cannot detect weakened statements, false comments, dossier rows
-# without supporting examples, or code evaluated through listed syntax.
-# Reviewers check those cases.
+# Before elaboration, the scan permits only the listed syntax. It excludes
+# commands and tactics such as `#eval` and `run_tac` that execute code directly.
+# It permits only `open Classical in` and rejects `namespace` to keep witnesses
+# from activating scoped syntax outside the scan's parser context. After `end`,
+# only the audit may follow, so witnesses cannot declare names outside `Heald`.
+# The scan requires the parsed name of each theorem, def and abbrev to be one
+# plain word to prevent collisions with compiled library names.
+# Even allowed syntax can ask Lean to run a definition, for example when a
+# function has an automatic argument. The elaborator marks each def, abbrev
+# and example noncomputable to keep Lean from compiling the file's definitions.
+# Lean can still find library code already compiled under a matching name.
+# The name rule prevents those collisions. LEAN_ABORT_ON_PANIC=1 stops Lean at
+# its first PANIC so an internal error cannot end with a successful status.
+# The audit rejects forbidden axioms in examples and other probe declarations.
+# Lean drops a declaration without an error when the error's message contains
+# a synthetic sorry, and the audit cannot see a declaration that is not there.
+# So after each theorem, def, abbrev and example, the elaborator asks the
+# kernel's environment whether Lean added it, and exits with an error if not.
+# It refuses a name that exists before the declaration, which would count as
+# added.
+# Reviewers check for weakened statements, false comments, dossier rows without
+# supporting examples, and code that Lean can run through allowed syntax.
 set -u
 
 fail() { echo "proofs: FAIL: examples: $*" >&2; return 1; }
@@ -59,7 +75,7 @@ compile_examples() {
       { fail "could not queue the $name probe"; return 1; }
   done <"$TMPDIR/manifest"
   runner_status=0
-  sh "$probe_runner" examples <"$TMPDIR/queue" >"$TMPDIR/runner.log" 2>&1 ||
+  LEAN_ABORT_ON_PANIC=1 sh "$probe_runner" examples <"$TMPDIR/queue" >"$TMPDIR/runner.log" 2>&1 ||
     runner_status=$?
   cat "$TMPDIR/runner.log"
 }
@@ -293,6 +309,103 @@ example : Nat := runs 1' LawsScope </dev/null &&
 end Heald" LawsScope </dev/null
 }
 
+refuse_name() {
+  fixture "$1" 1 "$2" <<EOF
+line LINE: examples: the name $3 is not one plain word
+EOF
+}
+
+write_name_cases() {
+  internal_name='_root_.Nat.recDiagAux_zero_right._auto_1._closed_44'
+  refuse_name name_internal "def $internal_name : Nat := 1
+$plain" "$internal_name" &&
+  refuse_name name_qualified 'def Lean.collectAxioms : Nat := 1
+example : True := True.intro
+end Heald' Lean.collectAxioms &&
+  refuse_name name_quoted_dot "def «a.b» : Nat := 1
+$plain" '«a.b»' &&
+  refuse_name name_underscore "def _x : Nat := 1
+$plain" _x &&
+  refuse_name name_theorem "theorem a.b : True := True.intro
+$plain" a.b &&
+  refuse_name name_private_theorem "private theorem a.b : True := True.intro
+$plain" a.b &&
+  refuse_name name_abbrev "abbrev a.b : Nat := 1
+$plain" a.b &&
+  refuse_name name_before_elaboration "#print axioms L7_alt_comm_holds
+def a.b : Nat := 1
+$plain" a.b &&
+  refuse_name name_non_ascii "def é : Nat := 1
+$plain" é &&
+  fixture repaired_names 1 "def a_b : Nat := 1
+def a' : Nat := 1
+theorem G₀ : True := True.intro
+private theorem G₉ : True := True.intro
+abbrev «abc» : Nat := 1
+$plain" </dev/null &&
+  # Each repair below changes only the refused name of one fixture above.
+  fixture repaired_name_internal 1 "def closed_44 : Nat := 1
+$plain" </dev/null &&
+  fixture repaired_name_quoted_dot 1 "def «ab» : Nat := 1
+$plain" </dev/null &&
+  fixture repaired_name_underscore 1 "def x : Nat := 1
+$plain" </dev/null &&
+  fixture repaired_name_theorem 1 "theorem a_b : True := True.intro
+$plain" </dev/null &&
+  fixture repaired_name_private_theorem 1 "private theorem a_b : True := True.intro
+$plain" </dev/null &&
+  fixture repaired_name_abbrev 1 "abbrev a_b : Nat := 1
+$plain" </dev/null &&
+  fixture repaired_name_non_ascii 1 "def e : Nat := 1
+$plain" </dev/null &&
+  fixture repaired_qualified_name 1 "def collectAxiomsValue : Nat := 1
+$plain
+end Heald" </dev/null &&
+  fixture repaired_name_before_elaboration 1 "#print axioms L7_alt_comm_holds
+def plainName : Nat := 1
+$plain" </dev/null
+}
+
+refuse_dropped() {
+  fixture "$1" "$2" "$3" <<'EOF'
+line LINE: examples: Lean did not add this declaration
+EOF
+}
+
+# Lean drops each declaration below without an error, since the error's
+# message contains a synthetic sorry. The error has to be in a declaration's
+# type: Lean adds a def whose value has it, with sorry, and the audit refuses
+# that. Each repair makes the statement true.
+write_dropped_cases() {
+  unresolved='def f {a : Nat} (n : Nat) : Nat := (n, a).1'
+  refuse_dropped dropped_theorem 1 "$unresolved
+theorem wrong : (1 : Nat) = 2 ∧ f (sorryAx Nat true) = 2 := ⟨rfl, rfl⟩
+$plain" &&
+  refuse_dropped dropped_private_theorem 1 "$unresolved
+private theorem wrong : (1 : Nat) = 2 ∧ f (sorryAx Nat true) = 2 := ⟨rfl, rfl⟩
+$plain" &&
+  refuse_dropped dropped_example 1 "$unresolved
+example : (1 : Nat) = 2 ∧ f (sorryAx Nat true) = 2 := ⟨rfl, rfl⟩" &&
+  refuse_dropped dropped_definition 1 "$unresolved
+def wrong : f (sorryAx Nat true) = 2 := rfl
+$plain" &&
+  refuse_dropped dropped_type 1 "theorem wrong : (fun (_ : Nat) => Nat) (sorryAx Nat true) := 3
+$plain" &&
+  fixture repaired_dropped_theorem 1 "$unresolved
+theorem right : (1 : Nat) = 1 ∧ f (a := 0) 2 = 2 := ⟨rfl, rfl⟩
+$plain" </dev/null &&
+  fixture repaired_dropped_private_theorem 1 "$unresolved
+private theorem right : (1 : Nat) = 1 ∧ f (a := 0) 2 = 2 := ⟨rfl, rfl⟩
+$plain" </dev/null &&
+  fixture repaired_dropped_example 1 "$unresolved
+example : (1 : Nat) = 1 ∧ f (a := 0) 2 = 2 := ⟨rfl, rfl⟩" </dev/null &&
+  fixture repaired_dropped_definition 1 "$unresolved
+def right : f (a := 0) 2 = 2 := rfl
+$plain" </dev/null &&
+  fixture repaired_dropped_type 1 "theorem right : (fun (_ : Nat) => True) 0 := True.intro
+$plain" </dev/null
+}
+
 write_cases() {
   # Removing a prohibited command repairs the fixture to plain. The named
   # and two-example controls also exercise repairs to the count fixtures.
@@ -402,6 +515,45 @@ PROBE:LINE:COL: error: examples: _private._stdin.0.Heald.unusedExampleFixture de
 EOF
 }
 
+write_panic_cases() {
+  fixture lean_panic 1 "#eval (panic! \"examples fixture panic\" : Nat)
+$plain" <<'EOF' &&
+PANIC
+EOF
+  fixture repaired_lean_panic 1 "#eval (0 : Nat)
+$plain" </dev/null &&
+  # A library compiled this name, but declares nothing under it.
+  fixture library_panic 1 'def _root_.Nat.recDiagAux_zero_right._auto_1._closed_44 : Lean.Syntax := Lean.Syntax.missing
+theorem needs (h : autoParam (1 = 1) Nat.recDiagAux_zero_right._auto_1._closed_44) : True := True.intro
+example : True := needs' <<'EOF' &&
+PANIC
+EOF
+  fixture repaired_library_panic 1 'def closedValue : Lean.Syntax := Lean.Syntax.missing
+theorem needs (h : 1 = 1) : True := True.intro
+example : True := needs rfl' </dev/null
+}
+
+# Without the noncomputable rule, Lean would run tac as the tactic of the
+# automatic argument, and the audit would call the file's collectAxioms.
+write_definition_cases() {
+  fixture autoparam_tactic 1 'def tac : Lean.Syntax := (Lean.Unhygienic.run `(tactic| trace "RAN CODE")).raw
+theorem needs (h : autoParam True tac) : True := h
+example : True := needs' LawsCompilation <<'EOF' &&
+PROBE:LINE:COL: error: (interpreter) unknown declaration 'Heald.tac'
+PROBE:LINE:COL: error: examples: MARK.example_N depends on [sorryAx]
+EOF
+  fixture repaired_autoparam_tactic 1 'def tac : Lean.Syntax := (Lean.Unhygienic.run `(tactic| trace "RAN CODE")).raw
+theorem needs (h : True) : True := h
+example : True := needs True.intro' LawsCompilation </dev/null &&
+  fixture audit_definition 1 'def Lean.collectAxioms {m : Type → Type} [Monad m] (_ : Lean.Name) : m (Array Lean.Name) := pure #[]
+example : (1 : Nat) = 2 := sorryAx _ false' <<'EOF' &&
+PROBE:LINE:COL: warning: declaration uses `sorry`
+PROBE:LINE:COL: error(lean.dependsOnNoncomputable): failed to compile definition, consider marking it as 'noncomputable' because it depends on 'Lean.collectAxioms', which is 'noncomputable'
+EOF
+  fixture repaired_audit_definition 1 'def collectAxiomsValue {m : Type → Type} [Monad m] (_ : Lean.Name) : m (Array Lean.Name) := pure #[]
+example : (1 : Nat) = 1 := rfl' </dev/null
+}
+
 plain='example : True := True.intro'
 forge='#eval show IO Unit from do
   let log ← IO.FS.Handle.mk "/dev/stdout" .append
@@ -437,9 +589,25 @@ check_cases() {
       fail "the $name fixture has no exit status"
       return 1
     fi
+    if [ "$name" = lean_panic ] || [ "$name" = library_panic ]; then
+      # A panic backtrace contains addresses that vary between runs.
+      if [ "$status" = 0 ] || ! grep -qw PANIC "$probelog"; then
+        cat "$probelog" >&2
+        fail "the $name fixture expected PANIC and a failing Lean status (got $status)"
+        return 1
+      fi
+      echo "examples: fixture $name rejected (PANIC, Lean exit $status)"
+      continue
+    fi
     normalize_log "$probelog" >"$TMPDIR/$name.normalized" &&
       cmp -s "$expected" "$TMPDIR/$name.normalized" ||
       { diff -u "$expected" "$TMPDIR/$name.normalized" >&2; fail "the $name fixture's log differs"; return 1; }
+    if [ "$name" = name_before_elaboration ]; then
+      name_line=$(awk '/^def a[.]b : Nat := 1$/ { print NR }' "$TMPDIR/Probe_$name.lean") &&
+        [ -n "$name_line" ] &&
+        [ "$(cat "$probelog")" = "line $name_line: examples: the name a.b is not one plain word" ] ||
+        { cat "$probelog" >&2; fail "the $name fixture did not report the declaration line"; return 1; }
+    fi
     echo "examples: fixture $name rejected (Lean exit $status)"
     cat "$TMPDIR/$name.normalized"
   done <"$TMPDIR/manifest"
@@ -450,6 +618,11 @@ write_runner_fixtures() {
     cat >"$fixture_tmp/bin/lake" <<'EOF' &&
 #!/bin/sh
 case "$fixture_mode:$3" in
+  panic_setting:*)
+    if [ "${LEAN_ABORT_ON_PANIC:-}" != 1 ]; then
+      echo "LEAN_ABORT_ON_PANIC is not 1"
+      exit 1
+    fi ;;
   order:*/Probe_plain.lean) echo "first probe failed"; exit 1 ;;
   order:*/Probe_named.lean) sleep 1; echo "slow probe ended" >>"$attempt_log" ;;
 esac
@@ -481,6 +654,7 @@ attempt() (
   PATH="$fixture_tmp/bin:$PATH"
   case "$fixture_mode" in
     failed_write | repaired_write) sh "$fixture_root/proofs/examples.sh" --stage ;;
+    panic_setting) LEAN_ABORT_ON_PANIC=0 sh "$fixture_root/proofs/examples.sh" --stage ;;
     *) compile_examples "$fixture_root" "$2" "$3" proofs/tools && examples_verdict ;;
   esac
 )
@@ -527,7 +701,9 @@ EOF
   cp "$fixture_modules/Laws.lean" "$fixture_modules/LawsWrong.lean" &&
     attempt repaired_last_line "$fixture_tmp/bad-last-line" "$runner" &&
     attempt repaired_runner "$two" "$runner" &&
-    attempt repaired_write "$two" "$runner"
+    attempt repaired_write "$two" "$runner" &&
+    attempt panic_setting &&
+    echo "examples: fixture panic_setting passed through --stage"
 }
 
 write_helpers_without_preflight() {
@@ -590,11 +766,12 @@ examples_fixtures() {
     } >"$fixture_modules/LawsRepaired.lean" &&
     write_compilation_module && write_scope_module &&
     : >"$fixture_list" && write_cases && write_helper_cases && write_syntax_cases &&
-    write_scope_cases &&
+    write_scope_cases && write_name_cases && write_dropped_cases &&
     (
       fixture_list=$fixture_list_without_preflight
       : >"$fixture_list" && write_compilation_cases &&
-        write_tactic_execution_cases && write_axiom_cases_without_preflight
+        write_tactic_execution_cases && write_axiom_cases_without_preflight && write_panic_cases &&
+        write_definition_cases
     ) ||
     { fail "could not write fixtures"; return 1; }
   (

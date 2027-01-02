@@ -1,10 +1,27 @@
 /- The probe appends this helper and a witness file to its proof module.
    RUNMARK gives the kept definitions and audit command names unique to the run.
-   The scan checks every parsed witness command before elaboration. It rejects
-   unlisted syntax, including tactics that evaluate terms and `where` or
-   `let rec` helpers. The elaborator makes witness definitions, abbreviations
-   and kept examples noncomputable so Lean does not compile those declarations.
-   The scan does not see code evaluated through syntax that it accepts. -/
+   Before elaboration, the scan permits only the listed syntax. This excludes
+   commands and tactics such as `#eval` and `run_tac` that execute code directly.
+   The scan permits only `open Classical in` and rejects `namespace` so witnesses
+   cannot activate scoped syntax outside the scan's parser context. After `end`,
+   only the audit may follow, so witnesses cannot declare names outside `Heald`.
+   The scan requires the parsed name of each theorem, def and abbrev to be one
+   plain word to prevent collisions with compiled library names.
+   Even allowed syntax can ask Lean to run a definition, for example when a
+   function has an automatic argument. The elaborator marks each def, abbrev
+   and example noncomputable to keep Lean from compiling the file's definitions.
+   Lean can still find library code already compiled under a matching name.
+   The name rule prevents those collisions. LEAN_ABORT_ON_PANIC=1 stops Lean at
+   its first PANIC so an internal error cannot end with a successful status.
+   The audit rejects forbidden axioms in examples and other probe declarations.
+   Lean drops a declaration without an error when the error's message contains
+   a synthetic sorry, and the audit cannot see a declaration that is not there.
+   So after each theorem, def, abbrev and example, the elaborator asks the
+   kernel's environment whether Lean added it, and exits with an error if not.
+   It refuses a name that exists before the declaration, which would count as
+   added.
+   Reviewers check for weakened statements, false comments, dossier rows without
+   supporting examples, and code that Lean can run through allowed syntax. -/
 set_option linter.defProp false
 set_option stderrAsMessages false
 
@@ -150,6 +167,14 @@ private def witnessSyntaxKinds : List Lean.Name := [
     `«term∅»
   ]
 
+private def isPlainWitnessName : Lean.Name → Bool
+  | .str .anonymous word =>
+    !word.isEmpty && !word.startsWith "_" &&
+      word.toList.all fun character =>
+        character.isAlphanum || character == '_' || character == '\'' ||
+          (character >= '₀' && character <= '₉')
+  | _ => false
+
 /- Parse through the audit before elaborating any witness command. Lean can
    continue after an error, so a refusal here exits the process. -/
 open Lean Elab Command Parser in
@@ -194,8 +219,14 @@ elab mark:"RUNMARK_refuse_other_commands" : command => do
         ``Command.printAxioms].contains command.getKind do refuse command
     if command.isOfKind ``Command.end then witnessEnded := true
     if command.isOfKind ``Command.declaration then
+      let declaration := command[1]
       unless [``Command.example, ``Command.theorem, ``Command.definition,
-          ``Command.abbrev].contains command[1].getKind do refuse command[1]
+          ``Command.abbrev].contains declaration.getKind do refuse declaration
+      unless declaration.isOfKind ``Command.example do
+        -- The declId node holds the parsed identifier and optional universe parameters.
+        let identifier := declaration[1][0]
+        unless isPlainWitnessName identifier.getId do
+          stop identifier s!"the name {identifier.getId} is not one plain word"
     for part in whole.topDown do
       if let .node _ kind _ := part then
         unless witnessSyntaxKinds.contains kind do refuse part
@@ -208,20 +239,41 @@ open Lean Elab Command Parser in
   let decl := stx[1]
   let modifiers := stx[0]
   let isExample := decl.isOfKind ``Command.example
-  unless isExample || [``Command.definition, ``Command.abbrev].contains decl.getKind do
+  unless isExample || [``Command.theorem, ``Command.definition, ``Command.abbrev].contains decl.getKind do
     throwUnsupportedSyntax
-  let computeKind := modifiers[4][0]
-  unless isExample || !computeKind.isOfKind ``Command.noncomputable do
-    throwUnsupportedSyntax
+  let stop (reason : String) : CommandElabM Unit := do
+    let line := ((← getFileMap).toPosition ((stx.getPos?).getD 0)).line
+    let log ← IO.getStderr
+    log.putStrLn s!"line {line}: examples: {reason}"
+    log.flush
+    IO.Process.exit 1
   -- The compute modifier occupies slot 4, including when it is `meta`.
   let noncomputableModifier := mkNullNode #[mkNode ``Command.noncomputable
     #[mkAtomFrom decl[0] "noncomputable"]]
-  let rewritten := stx.setArg 0 (modifiers.setArg 4 noncomputableModifier)
-  if isExample then
-    let name := `_root_ ++ `RUNMARK ++ .mkSimple s!"example_{(decl.getPos?.getD 0).byteIdx}"
-    elabCommand (rewritten.setArg 1 (mkNode ``Command.definition #[mkAtomFrom decl[0] "def ",
-      mkNode ``Command.declId #[mkIdentFrom decl name, mkNullNode], decl[1], decl[2], mkNullNode]))
-  else
-    elabCommand rewritten
+  let rewritten := if decl.isOfKind ``Command.theorem then stx
+    else stx.setArg 0 (modifiers.setArg 4 noncomputableModifier)
+  let (rewritten, shortName) := if isExample then
+      let name := `_root_ ++ `RUNMARK ++ .mkSimple s!"example_{(decl.getPos?.getD 0).byteIdx}"
+      (rewritten.setArg 1 (mkNode ``Command.definition #[mkAtomFrom decl[0] "def ",
+        mkNode ``Command.declId #[mkIdentFrom decl name, mkNullNode], decl[1], decl[2], mkNullNode]),
+        name)
+    else (rewritten, decl[1][0].getId)
+  -- Name the declaration as Lean does: `_root_` leaves the namespace, and
+  -- `private` (slot 2) makes a private name.
+  let namespace_ ← getCurrNamespace
+  let env ← getEnv
+  let fullName := if (`_root_).isPrefixOf shortName then shortName.replacePrefix `_root_ .anonymous
+    else namespace_ ++ shortName
+  let declName := if modifiers[2][0].isOfKind ``Command.private then mkPrivateName env fullName
+    else fullName
+  -- A name that is already there would count as added below.
+  if env.contains declName then stop s!"the name {declName} is already declared"
+  -- Lean drops a declaration without reporting the error when the message
+  -- contains a synthetic sorry, and an error there ends elabDeclaration by an
+  -- exception. The environment of getEnv lists a theorem before the kernel
+  -- has checked it, so ask the kernel's environment.
+  withLogging (elabDeclaration rewritten)
+  unless (((← getEnv).checked.get).find? declName).isSome do
+    stop "Lean did not add this declaration"
 
 RUNMARK_refuse_other_commands
