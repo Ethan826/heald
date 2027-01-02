@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run Lean's own two checks on heald, after planting a fault unless the leg is real. Print each exit code, time and memory.
 set -uo pipefail
-[ "$1" = real ] || python3 faults/plant.py "$1"
+case $1 in used|public|usedhonest) python3 faults/plant2.py "$1" ;; real) ;; *) python3 faults/plant.py "$1" ;; esac
 cd proofs/heald
 python3 - <<'P'
 import json,pathlib,re
@@ -14,4 +14,5 @@ run() { n=$1; shift; /usr/bin/time -v "$@" > "$n.out" 2> "$n.err"; x=$?; echo "=
 LEG=$1; df -h . | tail -1; lake build Heald > build.out 2>&1; echo "=== $1 build: exit $?"
 run check timeout 2400 lake check
 run comparator timeout 2400 lake comparator
+M=$(cd .lake/build/lib/lean && find . -name "*.olean" | sed "s#^\./##; s/\.olean$//; s#/#.#g" | sort | tr "\n" " "); run leanchecker lake env leanchecker $M
 df -h . | tail -1; exit 0

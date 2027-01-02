@@ -9,7 +9,7 @@ jobs:
       fail-fast: false
       matrix:
         part: [proofs]
-        leg: [real, skip, honest, dropped]
+        leg: [used, public, usedhonest, gate]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,7 +54,7 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -yq bubblewrap
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           bwrap --ro-bind / / true && echo "bwrap works"
-          bash faults/lake.sh "$LEG"
+          if [ "$LEG" = gate ]; then bash faults/gate.sh; else bash faults/lake.sh "$LEG"; fi
         env:
           LEG: ${{ matrix.leg }}
 
